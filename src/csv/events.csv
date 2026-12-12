@@ -1,0 +1,4 @@
+event_id,name,pickup_date,cutoff,status,slots,slot_capacity
+E1,Saturday Loaf Day,2026-12-19,2026-12-17T18:00:00Z,open,9:00 am to 10:00 am|10:00 am to 11:00 am|11:00 am to 12:00 pm,6
+E2,Midweek Festive Bake,2026-12-23,2026-12-21T18:00:00Z,open,4:00 pm to 5:00 pm|5:00 pm to 6:00 pm,5
+E3,New Year Bake,2026-12-30,2026-12-28T18:00:00Z,draft,10:00 am to 11:00 am|11:00 am to 12:00 pm,5

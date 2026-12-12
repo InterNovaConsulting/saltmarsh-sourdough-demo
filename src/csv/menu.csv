@@ -1,0 +1,9 @@
+event_id,sku,name,description,price,stock,max_per_order,active
+E1,COUNTRY,Country loaf,Classic tangy sourdough,6.50,12,4,YES
+E1,RYE,Seeded rye,Dark and nutty,7.25,8,3,YES
+E1,BUN,Honey rolls (box of 4),Soft and lightly sweet,5.00,3,2,YES
+E1,FOCACCIA,Rosemary focaccia,Sea salt and olive oil,8.00,6,2,YES
+E2,COUNTRY,Country loaf,Classic tangy sourdough,6.50,10,4,YES
+E2,STOLLEN,Fruit stollen,Spiced and buttery,12.50,5,2,YES
+E2,RYE,Seeded rye,Dark and nutty,7.25,6,3,YES
+E2,BUN,Honey rolls (box of 4),Soft and lightly sweet,5.00,8,3,YES

@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saltmarsh Sourdough | Order for pickup (InterNova demo build, invented data)</title>
+<meta name="description" content="InterNova demo build with invented data: an order page with stock limits for an invented micro-bakery.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{accent-color:#007B80;--ink:#262626;--navy:#111D36;--teal:#007B80;--aurora:#31D6CF;--a15:#E0F9F8;--a35:#B7F1EE;--gold:#F5D698;--gold20:#FDF7EA;--nebula:#4C68B7;--stardust:#F2F5FA;--maroon:#9B2335;--maroon-bg:#FBEAEC;--line:#B7F1EE;--r:12px;
+--sp-above:2.5rem;--sp-below:.75rem;--sp-label:.5rem;--sp-field:1.5rem;--sp-hint:.5rem}
+@media(max-width:640px){:root{--sp-above:2rem}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--stardust);color:var(--ink);line-height:1.5;font-size:16px;min-height:100vh;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+main{flex:1 0 auto;width:100%;box-sizing:border-box}footer{flex:none}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;line-height:1.15;margin:0;color:var(--teal)}
+h1{font-size:2.4rem;color:var(--navy);font-weight:700;margin:0 0 var(--sp-below)}h2{font-size:1.8rem;font-weight:700}h3{font-size:1.3rem;font-weight:700}
+p{margin:0}a{color:var(--teal)}
+.wrap{max-width:62rem;margin:0 auto;padding:0 1rem}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:50}
+:focus-visible{outline:2px solid var(--navy);outline-offset:2px}header :focus-visible,footer :focus-visible{outline-color:#fff}
+.hidden{display:none!important}
+/* header */
+header.top{background:var(--navy);color:#fff;padding:1.25rem 0 0}
+.hdr{position:relative}
+.logo-h{position:absolute;top:0;right:1rem;height:64px;width:auto}
+.brand{margin:0}.brandbtn{font:inherit;font-family:"Cormorant Garamond",Georgia,serif;font-size:2rem;font-weight:700;color:#fff;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+header.top .tag{color:#fff;font-size:.95rem;margin:0 0 .75rem}
+nav{display:flex;gap:.5rem;flex-wrap:wrap}
+nav button{font:inherit;font-weight:600;background:none;border:0;border-bottom:4px solid transparent;padding:.7rem 1rem;color:#fff;cursor:pointer;min-height:48px}
+nav button[aria-current=page]{border-bottom-color:var(--gold);background:rgba(255,255,255,.1)}
+@media(max-width:640px){.logo-h{position:static;display:block;height:48px;width:auto;margin:0 0 1rem auto}.brand{font-size:1.7rem}.wrap{padding:0 1.25rem}}
+main.wrap{padding-top:2rem;padding-bottom:3rem}
+/* spacing: all section and field spacing lives here */
+.sec{margin:var(--sp-above) 0 0;padding:0}
+.sec>h2{margin:0 0 var(--sp-below)}
+.sec>*+*{margin-top:var(--sp-field)}
+.sec>h2+*{margin-top:0}
+label,.lbl{display:block;font-weight:600;margin:0 0 var(--sp-label)}
+.field>.fe{margin:var(--sp-hint) 0 0}
+.secbody{padding-top:var(--sp-below)}.secbody>*+*{margin-top:var(--sp-field)}
+.hero{display:grid;gap:var(--sp-field);align-items:center}
+.hero>div>*+*{margin-top:var(--sp-field)}.hero>#hero-art{order:-1}
+.hero h1{margin-bottom:0}
+.lead{font-size:1.1rem}
+.hint{font-size:.9rem}
+/* controls */
+.btn{font:inherit;font-weight:700;font-size:.95rem;line-height:1;border-radius:6px;border:2px solid var(--navy);background:var(--navy);color:#fff;padding:0 1.25rem;cursor:pointer;height:46px;display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.btn:hover{background:var(--teal);border-color:var(--teal)}
+.btn.ghost{background:#fff;color:var(--navy)}.btn.ghost:hover{background:var(--a15);border-color:var(--navy);color:var(--navy)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn.wide{width:100%}
+input[type=text],input[type=email],textarea,select,input[type=number]{font:inherit;width:100%;padding:10px 12px;border:2px solid var(--teal);border-radius:6px;background:#fff;color:var(--ink);min-height:46px}
+textarea{min-height:90px;resize:none}select{appearance:none;-webkit-appearance:none;padding-right:2.5rem;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23007B80' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center}h1,h2,h3{text-wrap:balance;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1}.ref,.nw{white-space:nowrap}.datefield select{max-width:24rem}
+input.bad,textarea.bad{border-color:var(--maroon)}
+.fe{color:var(--maroon);font-weight:600;font-size:.92rem;display:flex;gap:6px}.fe::before{content:"\26A0"}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:1.5rem}
+.card.needs{border-left:6px solid var(--navy)}.needs .big{font-size:1.15rem}
+.cards{display:grid;gap:var(--sp-field)}.cards>.card{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem}.cards>.card .btn{margin-top:auto}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:.85rem;border-radius:999px;height:28px;width:136px;padding:0 8px;border:1px solid;white-space:nowrap;flex:none}
+.pill.available,.pill.open{background:var(--a15);color:var(--teal);border-color:var(--teal)}
+.pill.low{background:var(--gold20);color:var(--navy);border-color:var(--gold)}
+.pill.soldout,.pill.closed,.pill.draft{background:var(--stardust);color:rgba(0,0,0,.85);border-color:var(--nebula)}
+.tabs{display:grid;gap:var(--sp-field)}
+.tab{display:flex;flex-direction:column;justify-content:center;font:inherit;text-align:left;background:#fff;border:2px solid var(--line);border-radius:6px;padding:1rem;cursor:pointer;min-height:64px}
+.tab[aria-pressed=true]{border-color:var(--navy);background:var(--a15)}.tab b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-size:1.3rem;color:var(--navy)}
+.item{display:grid;grid-template-columns:64px 1fr;gap:1rem;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:1rem}
+.item.soldout{background:var(--stardust)}
+.thumb{position:relative;display:inline-block;flex:none;width:48px;height:48px;border-radius:6px;background:var(--stardust);border:1px solid var(--line);overflow:hidden;vertical-align:middle;box-sizing:border-box}
+.thumb.t64{width:64px;height:64px}
+.thumb svg{position:absolute;left:50%;top:50%;width:45%;height:45%;transform:translate(-50%,-50%)}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pcell{display:flex;align-items:center;gap:.75rem;min-width:0}.pcell input{min-width:0;flex:1}.imgbtns{display:flex;gap:.5rem}.imgbtns .btn{flex:1 1 0;white-space:nowrap}table.g td .imgbtns .btn{width:auto;padding:0 .375rem;flex:1 1 auto;min-height:40px;height:40px;font-size:.9rem}.imgbtns{gap:.375rem}.pcell{gap:.5rem}
+.herobox{position:relative;width:100%;aspect-ratio:3/2;border-radius:8px;background:var(--stardust);border:1px solid var(--line);overflow:hidden}
+.herobox svg{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%)}
+.herobox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%;display:block}
+.item h3{margin:0 0 .25rem;color:var(--navy)}.item .desc{margin:0 0 .75rem}
+.row{display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:center}.item .row+.row{margin-top:1rem}
+.price{font-weight:700}
+.stepper{display:inline-flex;align-items:center;border:2px solid var(--teal);border-radius:6px;overflow:hidden;background:#fff}
+.stepper button{font:inherit;font-size:1.3rem;width:46px;height:44px;border:0;background:var(--stardust);cursor:pointer;color:var(--ink)}
+.stepper button[disabled]{color:var(--nebula);cursor:not-allowed}
+.stepper output{min-width:40px;text-align:center;font-weight:700}
+.slots{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.slot{display:flex;gap:.75rem;align-items:center;border:2px solid var(--line);border-radius:6px;padding:.75rem 1rem;background:#fff;font-weight:600;margin:0;min-height:56px}
+.slot input{width:20px;height:20px;accent-color:var(--teal)}.slot.full{background:var(--stardust)}.slot span{white-space:nowrap}
+.alert{border-radius:var(--r);padding:1rem;border:2px solid;display:flex;gap:1rem}
+.alert>div>*+*{margin-top:.5rem}
+.alert.err{background:var(--maroon-bg);border-color:var(--maroon);color:var(--maroon)}.alert.err p,.alert.err li{color:var(--maroon);font-weight:600}
+.alert.ok{background:var(--a15);border-color:var(--teal);color:var(--navy)}
+.alert.info{background:var(--stardust);border-color:var(--nebula);color:var(--navy)}
+.alert .ic{font-size:1.3rem;line-height:1.2}.alert ul{margin:.5rem 0 0;padding-left:1.2rem}
+.basket table{width:100%;border-collapse:collapse}.basket td{padding:.5rem 0;vertical-align:top}.basket td:last-child{text-align:right;white-space:nowrap}.basket td.note{text-align:left;white-space:normal;font-size:.9rem;padding-top:0}
+.basket .tot td{border-top:2px solid var(--navy);font-weight:700;font-size:1.15rem;padding-top:1rem}
+.pay{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1rem}
+.onum{font-family:"Open Sans",system-ui,sans-serif;font-size:2rem;font-weight:700;color:var(--navy);white-space:nowrap}.refnum{font-family:"Open Sans",system-ui,sans-serif;font-weight:700;white-space:nowrap}
+.confirm>*+*{margin-top:.75rem}.confirm h2{margin:0}.confirm ul{margin:0;padding-left:1.2rem}
+details.calm>summary,details.sec-d>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'\25B6';display:inline-block;margin-right:.75rem;font-size:.8em;color:var(--teal);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details.card{padding:.5rem 1.5rem}details.flat{padding:.5rem 0;background:none;border:0}details.flat>summary{padding-left:0}
+ol.steps{margin:0;padding-left:1.2rem}ol.steps li+li{margin-top:.75rem}
+/* owner tables: fixed layout, three standard widths */
+.tw{overflow-x:auto}
+table.g{border-collapse:collapse;table-layout:fixed;width:100%;font-size:.9rem}
+table.g td.mono{white-space:nowrap}table.g th{background:var(--navy);color:#fff;text-align:left;font-weight:700;border:0;padding:.75rem .5rem;vertical-align:middle;white-space:normal;word-break:normal;overflow-wrap:normal}
+table.g td{border:0;border-bottom:1px solid var(--line);background:#fff;padding:.75rem .5rem;vertical-align:middle;overflow-wrap:anywhere;line-height:1.5}
+table.g .r{text-align:right}@media(min-width:760px){table.g th.r,table.g td.r{padding-right:1rem}table.g th.r+th,table.g td.r+td{padding-left:1rem}}table.g .c{text-align:center}
+
+table.g input[type=text],table.g input[type=number]{height:40px;min-height:40px;padding:4px 8px;width:100%}table.g input.num{text-align:right}
+table.g .pill{width:128px}table.g td .btn{width:100%;padding:0 .5rem;height:40px}
+.mono{font-family:inherit;font-variant-numeric:tabular-nums;font-size:.9rem}
+/* footer */
+footer{background:var(--navy);color:#fff;padding:2rem 0 2.5rem;font-size:.92rem}
+.footrow{display:flex;justify-content:space-between;align-items:flex-start;gap:1.5rem;flex-wrap:wrap}
+.logo-f{display:block;height:88px;width:auto;margin:0 0 .75rem}
+.slogan{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.4rem;font-weight:600;color:#fff}.slogan b{color:var(--aurora);font-weight:700}
+.tools{margin-left:auto;text-align:right;font-size:.85rem}
+.tools>summary{display:inline-block;cursor:pointer;color:#fff;text-decoration:underline;padding:.5rem 0;min-height:44px}.tools>summary::before{display:none}
+.toolpanel{text-align:left;background:#fff;color:var(--ink);border-radius:8px;padding:1.5rem;margin-top:.5rem;width:min(26rem,86vw)}
+.toolpanel>*+*{margin-top:1.5rem}.toolpanel .btn{width:100%}.toolpanel .stack>*+*{margin-top:1rem}
+.trace{font-family:inherit;font-variant-numeric:tabular-nums;font-size:.88rem;background:var(--navy);color:#fff;border-radius:10px;padding:1rem}.trace div{padding:.25rem 0}.trace b{color:var(--aurora)}
+.trace+.alert{margin-top:1rem}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:1rem 1.5rem;border-radius:10px;z-index:40;max-width:92vw;display:none}
+.spin{display:inline-block;width:14px;height:14px;border:3px solid #fff;border-top-color:transparent;border-radius:50%;animation:sp .8s linear infinite;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}html{scroll-behavior:auto}}
+@media(min-width:760px){.hero{display:grid;grid-template-columns:1fr;gap:0;position:relative;border-radius:8px;overflow:hidden}.hero>#hero-art,.hero>.herotxt{grid-area:1/1}.hero #hero-art .herobox{aspect-ratio:auto;height:100%;min-height:440px;border-radius:0;background:var(--navy);border:0}.herotxt{position:relative;z-index:2;padding:48px 0 48px 48px;max-width:44%;align-self:center;color:#fff}.herotxt h1{color:#fff}.herotxt .btn{background:#fff;color:var(--navy);border-color:#fff}.cards.two{grid-template-columns:repeat(2,1fr)}.tabs{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:759px){
+ details.card.flat{padding:.5rem 0}details.card.flat>summary{padding-left:0}
+ table.g td:empty{display:none!important}
+ table.g.plain{display:table}table.g.plain tbody{display:table-row-group}table.g.plain thead{position:static}table.g.plain tr{display:table-row;border:0;padding:0;margin:0}table.g.plain tr+tr{margin:0}table.g.plain td{display:table-cell;border:0!important;border-bottom:1px solid var(--line)!important;background:#fff!important;padding:.75rem .5rem;text-align:left!important}table.g.plain td.r{text-align:right!important}table.g.plain td::before{content:none}table.g.plain th{display:table-cell}
+ table.g td .pcell:has(input){flex-wrap:wrap}table.g td .pcell input{flex:1 1 100%}
+ table.g,table.g tbody,table.g tr,table.g td{display:block;width:100%}table.g thead{position:absolute;left:-9999px}
+ table.g tr{border:1px solid var(--line);border-radius:12px;padding:.5rem .75rem}table.g tr+tr{margin-top:1rem}
+ table.g td{border:0!important;background:none!important;display:grid;grid-template-columns:132px 1fr;gap:.5rem;align-items:center;padding:.5rem 0;min-height:44px;text-align:left!important}
+ table.g td::before{font-family:"Open Sans",system-ui,sans-serif;content:attr(data-label);font-weight:700;font-size:.85rem}
+ table.g .pill{width:136px}.item{grid-template-columns:64px 1fr}.card{padding:1.25rem}details.card{padding:.5rem 1rem}.slogan{font-size:1.15rem}.logo-f{height:64px}}
+.subtabs{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.subtab{font:inherit;font-weight:700;font-size:.95rem;height:48px;border-radius:6px;border:2px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 1rem}
+.subtab[aria-pressed=true]{background:var(--navy);color:#fff}
+.stack>*+*{margin-top:1rem}.stack .btn{width:100%}
+.needs .decide{margin-top:.5rem}
+@media(max-width:640px){.subtabs{grid-template-columns:1fr 1fr;gap:.5rem}.subtab{height:44px;font-size:15px;padding:0 .5rem}.subtabs>:last-child:nth-child(odd){grid-column:1/-1}}
+@media(max-width:640px){nav{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;margin-bottom:.75rem}nav button{min-height:44px;font-size:15px;padding:0 .5rem;text-align:center;display:flex;align-items:center;justify-content:center;background:transparent}nav button[aria-current=page]{background:rgba(255,255,255,.1)}nav button:last-child:nth-child(odd){grid-column:1/-1}.brandbtn{font-size:1.7rem}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap hdr">
+  <img class="logo-h" src="assets/internova-logo.png" alt="InterNova">
+  <p class="brand"><button class="brandbtn" data-go="home">Saltmarsh Sourdough</button></p>
+  <p class="tag">Small-batch sourdough, baked for pickup days.</p>
+  <nav aria-label="Roles"><button data-go="order">Order</button><button data-go="kitchen">Kitchen</button><button data-go="counter">Counter</button><button data-go="office">Back office</button><button data-go="reports">Reports</button></nav>
+</div></header>
+<main id="main" class="wrap" tabindex="-1">
+<section id="p-home" class="page" aria-labelledby="h-home">
+  <div class="sec"><div class="card needs" id="home-needs" role="status"></div></div>
+  <div class="sec"><div class="hero"><div class="herotxt"><h1 id="h-home">Slow bread, baked in small batches</h1><p class="lead">Pick a pickup day, choose your bread and collect it warm. Pay when you arrive.</p><p><button class="btn" data-go="order">Order for pickup</button></p></div><div id="hero-art" role="img" aria-label="A sourdough loaf on a floured board"></div></div></div>
+  <div class="sec"><h2>Open for orders</h2><div class="cards two" id="home-events"></div></div>
+  <div class="sec"><details class="card calm"><summary aria-expanded="false">How ordering works (3 steps)</summary><div class="secbody"><ol class="steps"><li>Choose a pickup date. Each date has its own menu and stock.</li><li>Pick your bread and a pickup time.</li><li>Collect and pay with cash, Zelle or Venmo.</li></ol></div></details></div>
+</section>
+<section id="p-order" class="page" aria-labelledby="h-order"><h1 id="h-order">Order for pickup</h1><div id="order-body"></div></section>
+<section id="p-kitchen" class="page" aria-labelledby="h-kitchen"><h1 id="h-kitchen">Kitchen</h1><div id="kitchen-body"></div></section>
+<section id="p-counter" class="page" aria-labelledby="h-counter"><h1 id="h-counter">Counter</h1><div id="counter-body"></div></section>
+<section id="p-office" class="page" aria-labelledby="h-office"><h1 id="h-office">Back office</h1><div id="office-body"></div></section>
+<section id="p-reports" class="page" aria-labelledby="h-reports"><h1 id="h-reports">Reports</h1><div id="reports-body"></div></section>
+</main>
+<footer><div class="wrap"><div class="footrow"><div class="brandblock"><img class="logo-f" src="assets/internova-logo.png" alt="InterNova"><p class="slogan"><b>Connecting</b> what is. <b>Creating</b> what's next.</p></div>
+<details class="tools" id="demo-tools"><summary aria-expanded="false">Demo tools</summary><div class="toolpanel">
+<p class="hint">InterNova demo build with invented data. Nothing is saved or sent.</p>
+<div class="field"><span class="lbl">Edge cases on the order page</span><div class="stack"><button class="btn ghost" data-trick="race" type="button">Simulate a sold-out loaf</button><button class="btn ghost" data-trick="norace" type="button">Same race with no lock</button><button class="btn ghost" data-trick="double" type="button">Tap Place order twice</button><button class="btn ghost" data-trick="cutoff" type="button">Cut-off passes as I press</button></div></div>
+<div id="trace-out" aria-live="polite"></div>
+<div class="field"><button class="btn" id="reset" type="button">Reset data</button></div>
+</div></details></div></div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/**
+ * Saltmarsh Sourdough (invented demo bakery).
+ * Core rules: money, stock, cut-off, validation, and the order handler.
+ * Plain JavaScript with no Google calls, so the same file runs in Apps Script,
+ * in the demo page and in the Node tests.
+ */
+var Core = (function () {
+  var LOW_STOCK_AT = 3;
+  var BUNDLE_MIN_ITEMS = 6;      // 6 or more items in one order
+  var BUNDLE_PERCENT = 5;        // 5 percent off, rounded half up to the cent
+  var MAX_NOTES = 300;
+  var MAX_NAME = 80;
+
+  /* ---------- money (always whole cents, never floats) ---------- */
+  function toCents(value) {
+    if (typeof value === 'number') {
+      return isFinite(value) && value >= 0 ? Math.round(value * 100) : NaN;
+    }
+    var s = String(value == null ? '' : value).trim().replace(/^\$/, '');
+    if (!/^\d+(\.\d{1,2})?$/.test(s)) return NaN;
+    var parts = s.split('.');
+    var frac = ((parts[1] || '') + '00').slice(0, 2);
+    return parseInt(parts[0], 10) * 100 + parseInt(frac, 10);
+  }
+  function formatCents(c) {
+    var sign = c < 0 ? '-' : '';
+    c = Math.abs(c);
+    var d = Math.floor(c / 100), r = c % 100;
+    return sign + '$' + d + '.' + (r < 10 ? '0' : '') + r;
+  }
+  function percentOf(cents, pct) {          // round half up, integers only
+    return Math.floor((cents * pct + 50) / 100);
+  }
+
+  /* ---------- stock and cut-off ---------- */
+  function stockLeft(stock, sold) { return Math.max(0, (stock | 0) - (sold | 0)); }
+  function itemStatus(left) {
+    if (left <= 0) return { key: 'soldout', label: 'Sold out' };
+    if (left <= LOW_STOCK_AT) return { key: 'low', label: 'Only ' + left + ' left' };
+    return { key: 'available', label: 'Available' };
+  }
+  function toMs(t) {
+    if (t instanceof Date) return t.getTime();
+    if (typeof t === 'number') return t;
+    return Date.parse(t);
+  }
+  function isOpen(event, nowMs) {
+    if (!event || String(event.status).toLowerCase() !== 'open') return false;
+    var c = toMs(event.cutoff);
+    if (isNaN(c)) return false;            // a bad date closes the event, never opens it
+    return nowMs < c;                       // at the exact cut-off it is closed
+  }
+
+  /* ---------- totals ---------- */
+  function computeTotals(lines, menu) {
+    var bySku = {}, i;
+    for (i = 0; i < menu.length; i++) bySku[menu[i].sku] = menu[i];
+    var subtotal = 0, units = 0, out = [];
+    for (i = 0; i < lines.length; i++) {
+      var m = bySku[lines[i].sku];
+      var q = lines[i].qty | 0;
+      if (!m || q < 1) continue;
+      var lineTotal = m.priceCents * q;
+      subtotal += lineTotal; units += q;
+      out.push({ sku: m.sku, name: m.name, qty: q, unitCents: m.priceCents, lineCents: lineTotal });
+    }
+    var saving = units >= BUNDLE_MIN_ITEMS ? percentOf(subtotal, BUNDLE_PERCENT) : 0;
+    return { lines: out, units: units, subtotalCents: subtotal, savingCents: saving, totalCents: subtotal - saving };
+  }
+
+  /* ---------- checks that need no stock data ---------- */
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  function checkForm(req, event, menu) {
+    var errs = [];
+    var name = String(req.name || '').trim();
+    if (!name) errs.push({ field: 'name', message: 'Fix: add your name so we can find your order at pickup.' });
+    else if (name.length > MAX_NAME) errs.push({ field: 'name', message: 'Fix: shorten your name to ' + MAX_NAME + ' letters or fewer.' });
+    var email = String(req.email || '').trim();
+    if (!email) errs.push({ field: 'email', message: 'Fix: add your email so we can send your order number.' });
+    else if (!EMAIL_RE.test(email)) errs.push({ field: 'email', message: 'Fix: check your email. It should look like name@example.com.' });
+    var slots = (event && event.slots) || [];
+    var slotOk = false;
+    for (var i = 0; i < slots.length; i++) if (slots[i].label === req.slot) slotOk = true;
+    if (!req.slot) errs.push({ field: 'slot', message: 'Fix: choose a pickup time.' });
+    else if (!slotOk) errs.push({ field: 'slot', message: 'Fix: that pickup time is not on offer for this event. Choose another.' });
+    if (String(req.notes || '').length > MAX_NOTES) errs.push({ field: 'notes', message: 'Fix: shorten your note to ' + MAX_NOTES + ' characters or fewer.' });
+    var lines = req.lines || [], any = false, seen = {};
+    for (var j = 0; j < lines.length; j++) {
+      var l = lines[j], q = l.qty;
+      if (q === 0 || q === undefined || q === null || q === '') continue;
+      var m = null;
+      for (var k = 0; k < menu.length; k++) if (menu[k].sku === l.sku) m = menu[k];
+      if (!m) { errs.push({ field: 'items', message: 'Fix: one item in your basket is not on this event\'s menu. Remove it.' }); continue; }
+      if (seen[l.sku]) { errs.push({ field: 'items', message: 'Fix: ' + m.name + ' appears twice. Combine it into one line.' }); continue; }
+      seen[l.sku] = true;
+      if (typeof q !== 'number' || q !== Math.floor(q) || q < 0) { errs.push({ field: 'items', sku: l.sku, message: 'Fix: use a whole number for ' + m.name + '.' }); continue; }
+      if (q > m.maxPerOrder) { errs.push({ field: 'items', sku: l.sku, message: 'Fix: the limit for ' + m.name + ' is ' + m.maxPerOrder + ' per order. Lower the number.' }); continue; }
+      any = true;
+    }
+    if (!any && !errs.some(function (e) { return e.field === 'items'; })) errs.push({ field: 'items', message: 'Fix: add at least one item to your basket.' });
+    if (!req.ref || !/^[A-Za-z0-9_-]{8,64}$/.test(String(req.ref))) errs.push({ field: 'ref', message: 'Fix: refresh the page and try again (order reference missing).' });
+    return errs;
+  }
+
+  /** Stops spreadsheet formulas sneaking in through names or notes. */
+  function safeCell(v) {
+    var s = String(v == null ? '' : v);
+    return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+  }
+
+  function nextOrderNumber(count) {
+    var n = String(count + 1);
+    while (n.length < 4) n = '0' + n;
+    return 'SM-' + n;
+  }
+
+  /* ---------- the order handler ----------
+   * A generator: each "yield" is a point where another order could slip in.
+   * Real run: runSync() drives it. Demo and tests: runInterleaved() mixes several.
+   * store needs: getEvent(id), getMenu(id), getSold(id), getSlotCounts(id),
+   *              findByRef(ref), appendOrder(order) -> saved order with number.
+   */
+  function* orderGen(store, req, opts) {
+    opts = opts || {};
+    var useLock = opts.useLock !== false;
+    var nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
+
+    if (!req || typeof req !== 'object') return { ok: false, code: 'BAD_REQUEST', message: 'Fix: the order did not arrive. Please try again.' };
+    if (useLock) yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
+
+    yield { op: 'read', what: 'reads the event, menu and what is already sold' };
+    var event = store.getEvent(req.eventId);
+    if (!event) return { ok: false, code: 'UNKNOWN_EVENT', message: 'That pickup event could not be found. Fix: go back and choose an event.' };
+
+    var dup = store.findByRef(req.ref);
+    if (dup) return { ok: true, duplicate: true, order: dup };
+
+    if (!isOpen(event, nowMs)) {
+      return { ok: false, code: 'CLOSED', message: 'Ordering for ' + event.name + ' has closed. Fix: choose another pickup event.' };
+    }
+    var menu = store.getMenu(req.eventId);
+    var sold = store.getSold(req.eventId);
+    var slotCounts = store.getSlotCounts(req.eventId);
+
+    var errs = checkForm(req, event, menu);
+    if (errs.length) return { ok: false, code: 'VALIDATION', errors: errs, message: errs[0].message };
+
+    var conflicts = [], lines = [];
+    for (var i = 0; i < req.lines.length; i++) {
+      var l = req.lines[i];
+      if (!l.qty) continue;
+      var m = menu.filter(function (x) { return x.sku === l.sku; })[0];
+      var left = stockLeft(m.stock, sold[m.sku] || 0);
+      if (l.qty > left) conflicts.push({ sku: m.sku, name: m.name, wanted: l.qty, left: left });
+      lines.push({ sku: l.sku, qty: l.qty });
+    }
+    if (conflicts.length) {
+      return { ok: false, code: 'STOCK', conflicts: conflicts, message: stockMessage(conflicts) };
+    }
+    var slot = event.slots.filter(function (s) { return s.label === req.slot; })[0];
+    if (slot.capacity && (slotCounts[slot.label] || 0) >= slot.capacity) {
+      return { ok: false, code: 'SLOT_FULL', slot: slot.label, message: 'The ' + slot.label + ' pickup time is now full. Fix: choose another time.' };
+    }
+    var totals = computeTotals(lines, menu);
+
+    yield { op: 'think', what: 'stock looks fine, getting ready to save' };
+
+    yield { op: 'write', what: 'writes the order into the log' };
+    var saved = store.appendOrder({
+      ref: req.ref, eventId: req.eventId, createdAt: new Date(nowMs).toISOString(),
+      name: safeCell(String(req.name).trim()), email: safeCell(String(req.email).trim()),
+      slot: req.slot, notes: safeCell(String(req.notes || '').trim()),
+      lines: lines, totalCents: totals.totalCents, payment: 'Pay at pickup', status: 'new'
+    });
+    return { ok: true, order: saved, totals: totals };
+  }
+
+  function stockMessage(conflicts) {
+    var parts = conflicts.map(function (c) {
+      return c.left === 0 ? c.name + ' has just sold out' : 'only ' + c.left + ' ' + c.name + ' left (you asked for ' + c.wanted + ')';
+    });
+    var gone = conflicts.some(function (c) { return c.left === 0; });
+    return 'Sorry, ' + parts.join(' and ') + '. Fix: ' + (gone ? 'choose something else, or lower the other numbers' : 'lower the number') + ', then place your order again.';
+  }
+
+  /** Runs one order start to finish. lock = { waitLock(), releaseLock() } (Apps Script style). */
+  function runSync(gen, lock) {
+    var held = false;
+    try {
+      var r = gen.next();
+      while (!r.done) {
+        if (r.value && r.value.op === 'lock' && !held) {
+          try { lock.waitLock(); held = true; }
+          catch (e) { return { ok: false, code: 'BUSY', message: 'We are busy saving other orders. Fix: wait a moment and press Place order again.' }; }
+        }
+        r = gen.next();
+      }
+      return r.value;
+    } finally { if (held) lock.releaseLock(); }
+  }
+
+  /** Mixes several orders one step at a time, like simultaneous visitors. */
+  function runInterleaved(threads) {
+    var holder = null, trace = [], round = 0, guard = 0;
+    var ts = threads.map(function (t) { return { name: t.name, gen: t.gen, done: false, result: null, next: null, waitLogged: false }; });
+    ts.forEach(function (t) { var r = t.gen.next(); if (r.done) { t.done = true; t.result = r.value; trace.push({ who: t.name, text: 'finished at once: ' + (t.result.ok ? 'saved' : t.result.code) }); } else t.next = r.value; });
+    while (ts.some(function (t) { return !t.done; }) && guard++ < 1000) {
+      round++;
+      ts.forEach(function (t) {
+        if (t.done) return;
+        if (t.next && t.next.op === 'lock') {
+          if (holder && holder !== t) { if (!t.waitLogged) { trace.push({ who: t.name, text: 'waits, the lock is busy' }); t.waitLogged = true; } return; }
+          holder = t; trace.push({ who: t.name, text: 'got the lock' });
+        } else if (t.next) trace.push({ who: t.name, text: t.next.what });
+        var r = t.gen.next();
+        if (r.done) {
+          t.done = true; t.result = r.value;
+          trace.push({ who: t.name, text: r.value.ok ? 'saved as ' + r.value.order.orderNumber : 'turned away (' + r.value.code + ')' });
+          if (holder === t) { holder = null; trace.push({ who: t.name, text: 'let go of the lock' }); }
+        } else t.next = r.value;
+      });
+    }
+    return { results: ts.map(function (t) { return { name: t.name, result: t.result }; }), trace: trace };
+  }
+
+
+  /* ---------- pickup day work: lists, counter actions, reports, setup checks ---------- */
+  var PAYMENT_METHODS = ['Cash', 'Zelle', 'Venmo'];
+
+  function ordersFor(orders, eventId) { return orders.filter(function (o) { return o.eventId === eventId; }); }
+  function liveOrders(orders, eventId) { return ordersFor(orders, eventId).filter(function (o) { return o.status !== 'cancelled'; }); }
+
+  /** What the kitchen bakes: total quantity of each item over all live orders. */
+  function productionList(orders, menu, eventId) {
+    var by = {};
+    liveOrders(orders, eventId).forEach(function (o) { o.lines.forEach(function (l) { by[l.sku] = (by[l.sku] || 0) + l.qty; }); });
+    return menu.filter(function (m) { return m.eventId === eventId && by[m.sku]; })
+      .map(function (m) { return { sku: m.sku, name: m.name, qty: by[m.sku] }; });
+  }
+
+  /** What goes in each bag: one row per live order, in pickup time order. */
+  function packingList(orders, menu, event) {
+    var names = {};
+    menu.forEach(function (m) { if (m.eventId === event.id) names[m.sku] = m.name; });
+    var order = {};
+    event.slots.forEach(function (s, i) { order[s.label] = i; });
+    return liveOrders(orders, event.id).map(function (o) {
+      return { slot: o.slot, orderNumber: o.orderNumber, name: o.name, notes: o.notes || '', status: o.status, totalCents: o.totalCents,
+        items: o.lines.map(function (l) { return { name: names[l.sku] || l.sku, qty: l.qty }; }) };
+    }).sort(function (a, b) {
+      var d = (order[a.slot] == null ? 99 : order[a.slot]) - (order[b.slot] == null ? 99 : order[b.slot]);
+      return d || (a.orderNumber < b.orderNumber ? -1 : 1);
+    });
+  }
+
+  function pickupCounts(orders, eventId) {
+    var r = { toCollect: 0, collected: 0, noshow: 0, dueCents: 0, takenCents: 0 };
+    liveOrders(orders, eventId).forEach(function (o) {
+      if (o.status === 'collected') { r.collected++; r.takenCents += o.paidCents || 0; }
+      else if (o.status === 'no-show') r.noshow++;
+      else { r.toCollect++; r.dueCents += o.totalCents; }
+    });
+    return r;
+  }
+
+  /** Counter staff actions. Returns {ok, fields} or {ok:false, message}. Pure: the store applies the fields. */
+  function actionOrder(order, action, opts) {
+    opts = opts || {};
+    var st = order.status;
+    if (st === 'cancelled') return { ok: false, message: 'Fix: this order was cancelled. It cannot be changed.' };
+    if (action === 'collect') {
+      if (st === 'collected') return { ok: false, message: 'Fix: this order is already collected and paid.' };
+      if (st === 'no-show') return { ok: false, message: 'Fix: this order is marked not collected. Press Undo first.' };
+      if (PAYMENT_METHODS.indexOf(opts.method) < 0) return { ok: false, message: 'Fix: choose how the customer paid: Cash, Zelle or Venmo.' };
+      return { ok: true, fields: { status: 'collected', paymentMethod: opts.method, paidCents: order.totalCents, collectedAt: new Date(opts.now || Date.now()).toISOString() } };
+    }
+    if (action === 'noshow') {
+      if (st !== 'new') return { ok: false, message: 'Fix: only an order still waiting to be collected can be marked not collected.' };
+      return { ok: true, fields: { status: 'no-show', paymentMethod: '', paidCents: 0, collectedAt: '' } };
+    }
+    if (action === 'undo') {
+      if (st === 'new') return { ok: false, message: 'Fix: this order is still waiting to be collected. There is nothing to undo.' };
+      return { ok: true, fields: { status: 'new', paymentMethod: '', paidCents: 0, collectedAt: '' } };
+    }
+    if (action === 'cancel') {
+      if (st !== 'new') return { ok: false, message: 'Fix: only an order still waiting to be collected can be cancelled. Press Undo first.' };
+      return { ok: true, fields: { status: 'cancelled', paymentMethod: '', paidCents: 0, collectedAt: '' } };
+    }
+    return { ok: false, message: 'Fix: that action is not known.' };
+  }
+
+  /** Same one-at-a-time rule for staff actions, so two counter devices cannot both take payment. */
+  function* actionGen(store, req, opts) {
+    opts = opts || {};
+    yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
+    yield { op: 'read', what: 'reads the order' };
+    var order = store.getOrder(req.orderNumber);
+    if (!order) return { ok: false, code: 'NOT_FOUND', message: 'Fix: that order number was not found.' };
+    var r = actionOrder(order, req.action, { method: req.method, now: typeof opts.now === 'function' ? opts.now() : Date.now() });
+    if (!r.ok) return { ok: false, code: 'STATE', message: r.message };
+    yield { op: 'write', what: 'saves the change to the order' };
+    return { ok: true, order: store.updateOrder(req.orderNumber, r.fields) };
+  }
+
+  function ratePercent(n, d) { return d > 0 ? Math.floor((n * 200 + d) / (2 * d)) : 0; }   // half up
+
+  /** Sales and waste by item. eventIds = list of pickup dates, or null for all. */
+  function salesReport(orders, menu, eventIds) {
+    var price = {}, name = {};
+    menu.forEach(function (m) { price[m.eventId + '|' + m.sku] = m.priceCents; if (!name[m.sku]) name[m.sku] = m.name; });
+    var rows = {}, t = { orders: 0, collectedOrders: 0, noshowOrders: 0, ordered: 0, collected: 0, uncollected: 0, waiting: 0, grossCents: 0, discountCents: 0, netCents: 0, wasteCents: 0 };
+    orders.forEach(function (o) {
+      if (o.status === 'cancelled' || (eventIds && eventIds.indexOf(o.eventId) < 0)) return;
+      t.orders++;
+      var gross = 0;
+      o.lines.forEach(function (l) {
+        var r = rows[l.sku] || (rows[l.sku] = { sku: l.sku, name: name[l.sku] || l.sku, ordered: 0, collected: 0, uncollected: 0, waiting: 0, salesCents: 0, wasteCents: 0 });
+        var p = price[o.eventId + '|' + l.sku] || 0;
+        r.ordered += l.qty; t.ordered += l.qty;
+        if (o.status === 'collected') { r.collected += l.qty; r.salesCents += p * l.qty; t.collected += l.qty; gross += p * l.qty; }
+        else if (o.status === 'no-show') { r.uncollected += l.qty; r.wasteCents += p * l.qty; t.uncollected += l.qty; t.wasteCents += p * l.qty; }
+        else { r.waiting += l.qty; t.waiting += l.qty; }
+      });
+      if (o.status === 'collected') { t.collectedOrders++; t.grossCents += gross; t.netCents += o.totalCents; t.discountCents += gross - o.totalCents; }
+      if (o.status === 'no-show') t.noshowOrders++;
+    });
+    var list = Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
+    return { rows: list, totals: t };
+  }
+
+  function bestSellers(rows) {
+    return rows.filter(function (r) { return r.collected > 0; }).slice()
+      .sort(function (a, b) { return (b.collected - a.collected) || (b.salesCents - a.salesCents) || (a.name < b.name ? -1 : 1); });
+  }
+
+  /** Back office data checks. Returns a list of {eventId, message}; empty means all clear. */
+  function checkSetup(events, menu) {
+    var out = [];
+    events.forEach(function (e) {
+      var nm = e.name || e.id, items = menu.filter(function (m) { return m.eventId === e.id && m.active !== false; });
+      function bad(msg) { out.push({ eventId: e.id, message: msg }); }
+      if (!String(e.name || '').trim()) bad('Fix: give pickup date ' + e.id + ' a name.');
+      if (!e.slots || !e.slots.length) bad('Fix: add at least one pickup time to ' + nm + '.');
+      else e.slots.forEach(function (s) { if (!(s.capacity >= 1)) bad('Fix: set how many orders the ' + s.label + ' pickup time can take for ' + nm + '.'); });
+      var cut = toMs(e.cutoff), pick = toMs(e.pickup != null ? e.pickup : e.pickupDate);
+      if (isNaN(cut)) bad('Fix: set a valid order cut-off for ' + nm + '.');
+      else if (!isNaN(pick) && cut > pick) bad('Fix: the order cut-off for ' + nm + ' must be before the pickup date.');
+      if (!items.length) bad('Fix: add at least one item to ' + nm + '.');
+      var seen = {};
+      items.forEach(function (m) {
+        if (seen[m.sku]) bad('Fix: ' + m.name + ' appears twice on ' + nm + '.'); seen[m.sku] = true;
+        if (!(m.priceCents >= 1)) bad('Fix: set a price for ' + m.name + ' on ' + nm + '.');
+        if (!(m.stock >= 0) || m.stock !== Math.floor(m.stock)) bad('Fix: stock for ' + m.name + ' on ' + nm + ' must be a whole number, 0 or more.');
+        if (!(m.maxPerOrder >= 1)) bad('Fix: the order limit for ' + m.name + ' on ' + nm + ' must be 1 or more.');
+      });
+    });
+    return out;
+  }
+
+  var IMAGE_TYPES = ['image/jpeg', 'image/png'], IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+  // Check a product image before it is kept. Returns '' when fine, else a plain Fix message.
+  function checkImage(file) {
+    if (!file || !file.name) return 'Fix: choose an image file.';
+    if (IMAGE_TYPES.indexOf(String(file.type || '').toLowerCase()) < 0) return 'Fix: the image must be a JPEG or PNG file.';
+    if (!(file.size > 0)) return 'Fix: this image file is empty. Choose another one.';
+    if (file.size > IMAGE_MAX_BYTES) return 'Fix: the image is over 2 MB. Choose a smaller file.';
+    return '';
+  }
+
+  return {
+    checkImage: checkImage, IMAGE_MAX_BYTES: IMAGE_MAX_BYTES,
+    PAYMENT_METHODS: PAYMENT_METHODS, productionList: productionList, packingList: packingList, pickupCounts: pickupCounts, actionOrder: actionOrder, actionGen: actionGen, ratePercent: ratePercent, salesReport: salesReport, bestSellers: bestSellers, checkSetup: checkSetup, ordersFor: ordersFor,
+    LOW_STOCK_AT: LOW_STOCK_AT, BUNDLE_MIN_ITEMS: BUNDLE_MIN_ITEMS, BUNDLE_PERCENT: BUNDLE_PERCENT,
+    toCents: toCents, formatCents: formatCents, percentOf: percentOf,
+    stockLeft: stockLeft, itemStatus: itemStatus, isOpen: isOpen, toMs: toMs,
+    computeTotals: computeTotals, checkForm: checkForm, safeCell: safeCell, nextOrderNumber: nextOrderNumber,
+    orderGen: orderGen, runSync: runSync, runInterleaved: runInterleaved, stockMessage: stockMessage
+  };
+})();
+
+/**
+ * In-memory store with the same methods as SheetStore.
+ * Used by the demo page and the tests. Not used in the real Apps Script project.
+ */
+function MemStore(events, menu, orders) {
+  this.events = events; this.menu = menu; this.orders = orders || [];
+}
+MemStore.prototype.getEvent = function (id) { return this.events.filter(function (e) { return e.id === id; })[0] || null; };
+MemStore.prototype.getMenu = function (id) { return this.menu.filter(function (m) { return m.eventId === id && m.active !== false; }); };
+MemStore.prototype.getSold = function (id) {
+  var sold = {};
+  this.orders.forEach(function (o) {
+    if (o.eventId !== id || o.status === 'cancelled') return;
+    o.lines.forEach(function (l) { sold[l.sku] = (sold[l.sku] || 0) + l.qty; });
+  });
+  return sold;
+};
+MemStore.prototype.getSlotCounts = function (id) {
+  var c = {};
+  this.orders.forEach(function (o) { if (o.eventId === id && o.status !== 'cancelled') c[o.slot] = (c[o.slot] || 0) + 1; });
+  return c;
+};
+MemStore.prototype.findByRef = function (ref) { return this.orders.filter(function (o) { return o.ref === ref; })[0] || null; };
+MemStore.prototype.appendOrder = function (o) {
+  var saved = Object.assign({}, o, { orderNumber: Core.nextOrderNumber(this.orders.length) });
+  this.orders.push(saved);
+  return saved;
+};
+MemStore.prototype.getOrders = function (id) { return this.orders.filter(function (o) { return !id || o.eventId === id; }); };
+MemStore.prototype.getOrder = function (num) { return this.orders.filter(function (o) { return o.orderNumber === num; })[0] || null; };
+MemStore.prototype.updateOrder = function (num, fields) { var o = this.getOrder(num); if (!o) return null; Object.keys(fields).forEach(function (k) { o[k] = fields[k]; }); return o; };
+
+</script>
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var DAY=86400000;
+var earlierOpen=false,imgMsg='',imgTarget=null;var staffEvent='E1',reportEvent='all',kitchenTab='production',counterTab='tocollect',officeTab='orders',reportTab='sales',counterSel=null,staffMsg='';
+var store,basket,form,refs,view='home',pending=false,currentEvent='E1',ownerEvent='E1',ownerOpen={menu:true},ownerAll=false,fieldErrors={},summaryErrors=[],banner=null,confirmation=null,announce=null,subscribers;
+var fakeLock={waitLock:function(){},releaseLock:function(){}};
+/* ---------- dates ---------- */
+function fmtDay(ms){return new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'}).format(new Date(ms))}
+function fmtTime(ms){return new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(ms)).replace(/\s?(AM|PM)/,function(x,a){return ' '+a.toLowerCase()})}
+function fmtStamp(iso){var m=Date.parse(iso);return fmtDay(m)+' '+fmtTime(m)}
+
+/* ---------- invented data (dates are relative to today so the demo is always open) ---------- */
+function seed(){
+  var now=new Date();
+  function sat(extra){var d=new Date(now);var add=(6-d.getDay()+7)%7;if(add===0)add=7;d.setDate(d.getDate()+add+extra);d.setHours(0,0,0,0);return d}
+  function cut(d){var c=new Date(d);c.setDate(c.getDate()-2);c.setHours(18,0,0,0);return c.toISOString()}
+  var p1=sat(0),p2=new Date(sat(0));p2.setDate(p2.getDate()+4);var p3=sat(7);
+  var p0=new Date(sat(0));p0.setDate(p0.getDate()-9);
+  var events=[
+   {id:'E0',name:'Saturday Loaf Day (last week)',pickup:p0.getTime(),cutoff:cut(p0),status:'closed',slots:[{label:'9:00 am to 10:00 am',capacity:6},{label:'10:00 am to 11:00 am',capacity:6},{label:'11:00 am to 12:00 pm',capacity:6}]},
+   {id:'E1',name:'Saturday Loaf Day',pickup:p1.getTime(),cutoff:cut(p1),status:'open',slots:[{label:'9:00 am to 10:00 am',capacity:6},{label:'10:00 am to 11:00 am',capacity:6},{label:'11:00 am to 12:00 pm',capacity:6}]},
+   {id:'E2',name:'Midweek Festive Bake',pickup:p2.getTime(),cutoff:cut(p2),status:'open',slots:[{label:'4:00 pm to 5:00 pm',capacity:5},{label:'5:00 pm to 6:00 pm',capacity:5}]},
+   {id:'E3',name:'Winter Warmer Saturday',pickup:p3.getTime(),cutoff:cut(p3),status:'draft',slots:[{label:'10:00 am to 11:00 am',capacity:5},{label:'11:00 am to 12:00 pm',capacity:5}]}];
+  function m(e,sku,name,desc,price,stock,max){return {eventId:e,sku:sku,name:name,description:desc,priceCents:Core.toCents(price),stock:stock,maxPerOrder:max,active:true}}
+  var menu=[
+   m('E0','COUNTRY','Country loaf','Classic tangy sourdough','6.50',12,4),m('E0','RYE','Seeded rye','Dark and nutty','7.25',8,3),m('E0','BUN','Honey rolls (box of 4)','Soft and lightly sweet','5.00',6,2),m('E0','FOCACCIA','Rosemary focaccia','Sea salt and olive oil','8.00',6,2),
+   m('E1','COUNTRY','Country loaf','Classic tangy sourdough','6.50',12,4),m('E1','RYE','Seeded rye','Dark and nutty','7.25',8,3),
+   m('E1','BUN','Honey rolls (box of 4)','Soft and lightly sweet','5.00',3,2),m('E1','FOCACCIA','Rosemary focaccia','Sea salt and olive oil','8.00',6,2),
+   m('E2','COUNTRY','Country loaf','Classic tangy sourdough','6.50',10,4),m('E2','STOLLEN','Fruit stollen','Spiced and buttery','12.50',5,2),
+   m('E2','RYE','Seeded rye','Dark and nutty','7.25',6,3),m('E2','BUN','Honey rolls (box of 4)','Soft and lightly sweet','5.00',8,3),
+   m('E3','COUNTRY','Country loaf','Classic tangy sourdough','6.50',12,4),m('E3','FOCACCIA','Rosemary focaccia','Sea salt and olive oil','8.00',6,2)];
+  store=new MemStore(events,menu,[]);
+  [['Maple Ashby','9:00 am to 10:00 am',[['COUNTRY',2],['RYE',1]],'collected','Cash'],['Jonas Pell','10:00 am to 11:00 am',[['COUNTRY',1],['BUN',1]],'collected','Venmo'],
+   ['Dee Okafor','10:00 am to 11:00 am',[['FOCACCIA',1]],'collected','Zelle'],['Rui Santos','11:00 am to 12:00 pm',[['RYE',2],['BUN',1]],'no-show',''],
+   ['Lena Fisk','9:00 am to 10:00 am',[['COUNTRY',3],['RYE',2],['BUN',1]],'collected','Cash']].forEach(function(o,i){
+    var lines=o[2].map(function(l){return {sku:l[0],qty:l[1]}}),t=Core.computeTotals(lines,menu.filter(function(x){return x.eventId==='E0'}));
+    store.orders.push({orderNumber:Core.nextOrderNumber(store.orders.length),ref:'old-ref-000'+i,eventId:'E0',createdAt:new Date(p0.getTime()-3*DAY+i*3600000).toISOString(),name:o[0],email:o[0].split(' ')[0].toLowerCase()+'@example.com',slot:o[1],notes:'',lines:lines,totalCents:t.totalCents,payment:'Pay at pickup',status:o[3],paymentMethod:o[4],paidCents:o[3]==='collected'?t.totalCents:0,collectedAt:o[3]==='collected'?new Date(p0.getTime()+9*3600000).toISOString():''});
+  });
+  [['E1','Maple Ashby','maple@example.com','9:00 am to 10:00 am','No bag please',[['COUNTRY',2],['RYE',1]]],
+   ['E1','Jonas Pell','jonas@example.com','10:00 am to 11:00 am','',[['COUNTRY',1],['BUN',1]]],
+   ['E2','Ines Marlow','ines@example.com','4:00 pm to 5:00 pm','Will pay with Zelle',[['STOLLEN',1],['COUNTRY',1]]]].forEach(function(s,i){
+    var r=Core.runSync(Core.orderGen(store,{ref:'seed-ref-000'+i,eventId:s[0],name:s[1],email:s[2],slot:s[3],notes:s[4],lines:s[5].map(function(l){return {sku:l[0],qty:l[1]}})}),fakeLock);
+    if(r.ok)r.order.createdAt=new Date(Date.now()-(3-i)*3600000*5).toISOString();
+  });
+  subscribers=[{name:'Maple Ashby',email:'maple@example.com',yes:true},{name:'Jonas Pell',email:'jonas@example.com',yes:true},{name:'Ines Marlow',email:'ines@example.com',yes:false}];
+}
+function newRef(){return 'web-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
+function resetState(){seed();basket={E1:{},E2:{},E3:{}};form={name:'',email:'',slot:'',notes:''};refs={E1:newRef(),E2:newRef(),E3:newRef()};fieldErrors={};summaryErrors=[];banner=null;confirmation=null;announce=null;pending=false}
+
+/* ---------- product images (photos arrive later; calm placeholder until then) ---------- */
+var IMG_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="#007B80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>';
+var userImgs={};try{userImgs=JSON.parse(localStorage.getItem('ss-images')||'{}')||{}}catch(x){userImgs={}}
+function imgSrc(sku){return userImgs[sku]===''?'':(userImgs[sku]||'assets/products/'+encodeURIComponent(sku)+'.jpg')}
+function thumb(sku,big){return '<span class="thumb'+(big?' t64':'')+'" data-thumb="'+esc(sku)+'">'+IMG_ICON+(imgSrc(sku)?'<img src="'+imgSrc(sku)+'" alt="" onerror="this.remove()">':'')+'</span>'}
+function art(sku){return thumb(sku,true)}
+function pcell(sku,name){return '<span class="pcell">'+thumb(sku)+'<span>'+nb(name)+'</span></span>'}
+function heroArt(){return '<div class="herobox">'+IMG_ICON+'<img src="assets/hero.jpg" alt="Fresh sourdough loaves on a wooden board" onerror="this.remove()"></div>'}
+
+/* ---------- helpers ---------- */
+function ev(id){return store.getEvent(id)}
+function soldFor(id){return store.getSold(id)}
+function upcoming(e){return e.status!=='draft'&&e.pickup+DAY>Date.now()}
+function isOpenNow(e){return Core.isOpen(e,Date.now())}
+function evState(e){return e.status==='draft'?'draft':(isOpenNow(e)?'open':'closed')}
+function stateWord(s){return {open:'Open',closed:'Closed',draft:'Not open yet'}[s]}
+function stateIcon(s){return {open:'✓ ',closed:'✕ ',draft:'○ '}[s]}
+function toast(t){var el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){el.style.display='none'},3500)}
+function basketLines(id){var b=basket[id],out=[];Object.keys(b).forEach(function(k){if(b[k]>0)out.push({sku:k,qty:b[k]})});return out}
+function clamp(id){ // keep basket inside stock and limits after any change
+  var sold=soldFor(id);store.getMenu(id).forEach(function(m){var left=Core.stockLeft(m.stock,sold[m.sku]||0),mx=Math.min(m.maxPerOrder,left);if((basket[id][m.sku]||0)>mx)basket[id][m.sku]=mx;if(!basket[id][m.sku])delete basket[id][m.sku]})
+}
+
+
+/* ---------- helpers ---------- */
+function ev(id){return store.getEvent(id)}
+function soldFor(id){return store.getSold(id)}
+function upcoming(e){return e.status!=='draft'&&e.pickup+DAY>Date.now()}
+function isOpenNow(e){return Core.isOpen(e,Date.now())}
+function evState(e){return e.status==='draft'?'draft':(isOpenNow(e)?'open':'closed')}
+function stateWord(s){return {open:'Open',closed:'Closed',draft:'Not open yet'}[s]}
+function stateIcon(s){return {open:'✓ ',closed:'✕ ',draft:'○ '}[s]}
+function pillHtml(key,label){return '<span class="pill '+key+'">'+({available:'✓ ',low:'⚠ ',soldout:'✕ '}[key])+label+'</span>'}
+function toast(t){var el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){el.style.display='none'},3500)}
+function basketLines(id){var b=basket[id],out=[];Object.keys(b).forEach(function(k){if(b[k]>0)out.push({sku:k,qty:b[k]})});return out}
+function clamp(id){var sold=soldFor(id);store.getMenu(id).forEach(function(m){var left=Core.stockLeft(m.stock,sold[m.sku]||0),mx=Math.min(m.maxPerOrder,left);if((basket[id][m.sku]||0)>mx)basket[id][m.sku]=mx;if(!basket[id][m.sku])delete basket[id][m.sku]})}
+function cutText(e){return fmtDay(Core.toMs(e.cutoff))+', '+fmtTime(Core.toMs(e.cutoff))}
+function setTrace(html){$('#trace-out').innerHTML=html}
+
+/* ---------- navigation ---------- */
+function go(v){view=v;staffMsg='';counterSel=null;['home','order','kitchen','counter','office','reports'].forEach(function(n){$('#p-'+n).classList.toggle('on',n===v);$('#p-'+n).style.display=n===v?'block':'none'});
+  document.querySelectorAll('nav button').forEach(function(b){if(b.dataset.go===(v==='home'?'order':v))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  render();window.scrollTo(0,0)}
+
+/* ---------- home ---------- */
+function renderHome(){
+  $('#hero-art').innerHTML=heroArt();
+  var open=store.events.filter(function(e){return evState(e)==='open'&&upcoming(e)}).sort(function(a,b){return Core.toMs(a.cutoff)-Core.toMs(b.cutoff)});
+  $('#home-needs').innerHTML=open.length?'<p class="big"><b>'+open.length+' pickup day'+(open.length===1?' is':'s are')+' open.</b> The next orders close '+cutText(open[0])+'.</p>':'<p class="big"><b>No pickup days are open right now.</b> Check back soon.</p>';
+  var h='';store.events.forEach(function(e){if(!upcoming(e))return;var st=evState(e);
+    h+='<div class="card"><span class="pill '+st+'">'+stateIcon(st)+stateWord(st)+'</span><h3>'+esc(e.name)+'</h3><p>Pickup <b>'+fmtDay(e.pickup)+'</b><br>Orders close '+cutText(e)+'</p><button class="btn" data-order="'+e.id+'">'+(st==='open'?'See the menu':'View day')+'</button></div>'});
+  $('#home-events').innerHTML=h;
+}
+
+/* ---------- order ---------- */
+function fe(f){return fieldErrors[f]?'<div class="fe" id="e-'+f+'">'+esc(fieldErrors[f])+'</div>':''}
+function renderOrder(){
+  var e=ev(currentEvent);if(!e||!upcoming(e)){currentEvent='E1';e=ev('E1')}
+  var st=evState(e),closed=st!=='open',menu=store.getMenu(e.id),sold=soldFor(e.id),counts=store.getSlotCounts(e.id);
+  var avail=menu.filter(function(m){return Core.stockLeft(m.stock,sold[m.sku]||0)>0}).length;
+  var msg='';
+  if(banner)msg+=banner;
+  if(closed)msg+='<div class="alert err" role="alert"><span class="ic" aria-hidden="true">⚠</span><div><p>Ordering for '+esc(e.name)+' has closed.</p><p>Fix: choose another pickup day.</p></div></div>';
+  if(confirmation&&confirmation.eventId===e.id)msg+=confirmHtml();
+  var h='<div class="sec"><div class="card needs" role="status"><p class="big">'+(closed?'Orders closed '+cutText(e)+'. Pickup was <b>'+fmtDay(e.pickup)+'</b>.':'<b>'+avail+' of '+menu.length+' items</b> available. Pickup <b>'+fmtDay(e.pickup)+'</b>. Orders close <b>'+cutText(e)+'</b>.')+'</p></div></div>';
+  if(msg)h+='<div class="sec" id="s-msg">'+msg+'</div>';
+  h+='<div class="sec"><h2>Pickup date</h2><div class="tabs" role="group" aria-label="Pickup dates">';
+  store.events.forEach(function(x){if(!upcoming(x))return;var s=evState(x);h+='<button class="tab" data-event="'+x.id+'" aria-pressed="'+(x.id===currentEvent)+'"><b>'+esc(x.name)+'</b>Pickup '+fmtDay(x.pickup)+' · '+stateIcon(s)+stateWord(s)+'</button>'});
+  h+='</div></div>';
+  h+='<div class="sec"><h2>Menu</h2>';
+  menu.forEach(function(m){
+    var left=Core.stockLeft(m.stock,sold[m.sku]||0),s=Core.itemStatus(left),q=basket[e.id][m.sku]||0,mx=Math.min(m.maxPerOrder,left);
+    h+='<div class="field item '+s.key+'" data-sku="'+m.sku+'">'+art(m.sku)+'<div><h3>'+esc(m.name)+'</h3><p class="desc">'+esc(m.description)+'</p>'+
+     '<div class="row"><span class="price">'+Core.formatCents(m.priceCents)+'</span>'+pillHtml(s.key,s.label)+'</div>'+
+     '<div class="row"><div class="stepper" role="group" aria-label="Quantity of '+esc(m.name)+'"><button type="button" data-dec="'+m.sku+'" aria-label="One fewer '+esc(m.name)+'"'+(q<1||closed?' disabled':'')+'>−</button><output aria-live="polite">'+q+'</output><button type="button" data-inc="'+m.sku+'" aria-label="One more '+esc(m.name)+'"'+(q>=mx||closed?' disabled':'')+'>+</button></div>'+
+     (left===0?'':'<span class="hint">Order limit '+m.maxPerOrder+'</span>')+'</div></div></div>'});
+  h+='</div>';
+  var dis=closed?' disabled':'';
+  h+='<div class="sec"><h2>Your details</h2>'+
+   '<div class="field"><label for="f-name">Your name</label><input type="text" id="f-name" autocomplete="name" value="'+esc(form.name)+'"'+(fieldErrors.name?' class="bad" aria-invalid="true" aria-describedby="e-name"':'')+dis+'>'+fe('name')+'</div>'+
+   '<div class="field"><label for="f-email">Your email</label><input type="email" id="f-email" autocomplete="email" inputmode="email" value="'+esc(form.email)+'"'+(fieldErrors.email?' class="bad" aria-invalid="true" aria-describedby="e-email"':'')+dis+'>'+fe('email')+'</div>'+
+   '<div class="field" role="radiogroup" aria-labelledby="slot-l"><span class="lbl" id="slot-l">Pickup time</span><div class="slots">';
+  e.slots.forEach(function(s){var n=counts[s.label]||0,full=s.capacity&&n>=s.capacity,left=s.capacity-n,note=full?'✕ Full':(left<=2?'⚠ '+left+' space'+(left===1?'':'s')+' left':'');
+    h+='<label class="slot'+(full?' full':'')+'"><input type="radio" name="slot" value="'+esc(s.label)+'"'+(form.slot===s.label?' checked':'')+(full||closed?' disabled':'')+'><span>'+esc(s.label)+(note?' · '+note:'')+'</span></label>'});
+  h+='</div>'+fe('slot')+'</div>'+
+   '<div class="field"><label for="f-notes">Notes (optional)</label><textarea id="f-notes" maxlength="400"'+dis+'>'+esc(form.notes)+'</textarea>'+fe('notes')+'</div></div>';
+  h+='<div class="sec basket"><h2>Your basket</h2>'+basketInner(e,menu)+'<div class="pay"><b>Pay at pickup</b> (cash, Zelle or Venmo).</div><div><button class="btn wide" id="place"'+(closed||pending?' disabled':'')+'>'+(pending?'<span class="spin" aria-hidden="true"></span>Saving your order...':'Place order')+'</button></div></div>';
+  $('#order-body').innerHTML=h;
+}
+function basketInner(e,menu){
+  var t=Core.computeTotals(basketLines(e.id),menu);
+  if(!t.lines.length)return '<p>Your basket is empty.</p>';
+  var h='<div><table><tbody>';t.lines.forEach(function(l){h+='<tr><td>'+l.qty+' × '+esc(l.name)+'</td><td>'+Core.formatCents(l.lineCents)+'</td></tr>'});
+  h+='<tr><td>Subtotal</td><td>'+Core.formatCents(t.subtotalCents)+'</td></tr>';
+  if(t.savingCents)h+='<tr><td>Discount ('+Core.BUNDLE_PERCENT+'% off 6 or more items)</td><td>−'+Core.formatCents(t.savingCents)+'</td></tr>';
+  else if(t.units>0)h+='<tr><td colspan="2" class="note">Add '+(Core.BUNDLE_MIN_ITEMS-t.units)+' more item'+(Core.BUNDLE_MIN_ITEMS-t.units===1?'':'s')+' for '+Core.BUNDLE_PERCENT+'% off.</td></tr>';
+  return h+'<tr class="tot"><td>Total to pay at pickup</td><td>'+Core.formatCents(t.totalCents)+'</td></tr></tbody></table></div>';
+}
+function confirmHtml(){
+  var c=confirmation,o=c.order,e=ev(o.eventId),t=Core.computeTotals(o.lines,store.getMenu(o.eventId));
+  return '<div class="card confirm" role="status" id="confirm" tabindex="-1"><h2>'+(c.duplicate?'We already have this order':'Your order is saved')+'</h2>'+
+   (c.duplicate?'<p>It was the same order sent twice, so nothing was added twice.</p>':'')+
+   '<p>Order number</p><div class="onum">'+esc(o.orderNumber)+'</div>'+
+   '<p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, <b>'+esc(o.slot)+'</b>.</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+
+   '<p>Total <b>'+Core.formatCents(o.totalCents)+'</b>, to pay at pickup (cash, Zelle or Venmo).</p></div>';
+}
+
+/* ---------- placing orders ---------- */
+function readForm(){var n=$('#f-name');if(!n)return;form.name=n.value;form.email=$('#f-email').value;form.notes=$('#f-notes').value;var r=document.querySelector('input[name=slot]:checked');form.slot=r?r.value:form.slot}
+function buildReq(id){return {ref:refs[id],eventId:id,name:form.name,email:form.email,slot:form.slot,notes:form.notes,lines:basketLines(id)}}
+function summaryBanner(msgs,extra){return '<div class="alert err" role="alert" id="err-summary" tabindex="-1"><span class="ic" aria-hidden="true">⚠</span><div>'+(extra||'<p>Your order is not placed yet. Please fix these:</p>')+(msgs&&msgs.length?'<ul>'+msgs.map(function(m){return '<li>'+esc(m)+'</li>'}).join('')+'</ul>':'')+'</div></div>'}
+function localCheck(){
+  var e=ev(currentEvent),errs=Core.checkForm(buildReq(e.id),e,store.getMenu(e.id));
+  fieldErrors={};summaryErrors=[];errs.forEach(function(x){if(x.field!=='ref'&&x.field!=='items')fieldErrors[x.field]=x.message;summaryErrors.push(x.message)});
+  return errs.length===0;
+}
+function showErrors(){banner=summaryBanner(summaryErrors);render();var s=$('#err-summary');if(s){s.scrollIntoView({block:'center'});s.focus()}}
+function submit(){
+  if(pending){toast('Still saving. One moment, please.');return}
+  readForm();banner=null;confirmation=null;
+  if(!localCheck()){showErrors();return}
+  fieldErrors={};summaryErrors=[];
+  var id=currentEvent,req=buildReq(id);
+  pending=true;render();
+  setTimeout(function(){var r=Core.runSync(Core.orderGen(store,req,{now:Date.now}),fakeLock);pending=false;handleResult(id,r)},900);
+}
+function handleResult(id,r){
+  if(r.ok){confirmation={order:r.order,duplicate:!!r.duplicate,eventId:id};banner=null;basket[id]={};refs[id]=newRef();form={name:'',email:'',slot:'',notes:''};render();var c=$('#confirm');if(c){c.scrollIntoView({block:'center'});c.focus()}return}
+  if(r.code==='VALIDATION'){fieldErrors={};summaryErrors=r.errors.map(function(x){return x.message});r.errors.forEach(function(x){if(x.field!=='items'&&x.field!=='ref')fieldErrors[x.field]=x.message});showErrors();return}
+  clamp(id);
+  var extra='<p>'+esc(r.message)+'</p>';
+  if(r.code==='STOCK'){extra+='<p>Your basket now shows what is left. Change it and press Place order again. Nothing was charged.</p>'}
+  if(r.code==='SLOT_FULL')form.slot='';
+  banner=summaryBanner(null,extra);
+  render();var s=$('#err-summary');if(s){s.scrollIntoView({block:'center'});s.focus()}
+}
+function traceBlock(title,out,note){
+  var h='<div class="trace"><div><b>'+esc(title)+'</b></div>';
+  out.trace.forEach(function(t){h+='<div><b>'+esc(t.who)+'</b> '+esc(t.text)+'</div>'});h+='</div>';
+  if(note)h+='<div class="alert info"><span class="ic" aria-hidden="true">ℹ</span><div>'+note+'</div></div>';
+  return h;
+}
+function prepDemoDetails(){
+  readForm();var e=ev(currentEvent);
+  if(!form.name)form.name='Maya Torres';if(!form.email)form.email='maya.torres@example.com';
+  if(!form.slot){var s=e.slots.filter(function(x){return (store.getSlotCounts(e.id)[x.label]||0)<x.capacity})[0];if(s)form.slot=s.label}
+}
+function pickRaceItem(id){var sold=soldFor(id);return store.getMenu(id).filter(function(m){return Core.stockLeft(m.stock,sold[m.sku]||0)>=1})[0]}
+function trick(kind){
+  if(pending)return;$('#demo-tools').open=false;
+  if(view!=='order')go('order');
+  var id=currentEvent;banner=null;confirmation=null;fieldErrors={};summaryErrors=[];
+  if(!isOpenNow(ev(id))){toast('Choose an open pickup day first, or reset the data.');render();return}
+  prepDemoDetails();
+  var it=pickRaceItem(id);if(!it){toast('Everything is sold out for this day. Use Reset data.');render();return}
+  if(kind==='cutoff'){
+    basket[id]={};basket[id][it.sku]=1;pending=true;render();
+    setTimeout(function(){ev(id).cutoff=new Date(Date.now()-1000).toISOString();var r=Core.runSync(Core.orderGen(store,buildReq(id),{now:Date.now}),fakeLock);pending=false;
+      setTrace('<div class="alert info"><span class="ic" aria-hidden="true">ℹ</span><div>The cut-off passed while the order was being sent. The time is checked again when the order is saved, so it was refused. Reset data opens the day again.</div></div>');
+      handleResult(id,r)},700);return}
+  var sold=soldFor(id)[it.sku]||0;
+  if(kind==='double'){
+    basket[id]={};basket[id][it.sku]=1;var req=buildReq(id);pending=true;render();
+    setTimeout(function(){
+      var out=Core.runInterleaved([{name:'Tap 1',gen:Core.orderGen(store,req,{now:Date.now})},{name:'Tap 2',gen:Core.orderGen(store,req,{now:Date.now})}]);
+      pending=false;var first=out.results[0].result;
+      setTrace(traceBlock('Two taps at the same moment',out,'Both taps got the same order number ('+esc(first.order.orderNumber)+') and one row was saved.'));
+      handleResult(id,out.results[1].result.duplicate?out.results[1].result:first);
+    },700);return}
+  var item=it,origStock=it.stock;item.stock=sold+1;
+  basket[id]={};basket[id][item.sku]=1;
+  var yourReq=buildReq(id);
+  var otherReq={ref:newRef(),eventId:id,name:'Priya Shah',email:'priya@example.com',slot:yourReq.slot,notes:'',lines:[{sku:item.sku,qty:1}]};
+  if(kind==='race'){
+    pending=true;render();
+    setTimeout(function(){
+      var out=Core.runInterleaved([{name:'Priya',gen:Core.orderGen(store,otherReq,{now:Date.now})},{name:'You',gen:Core.orderGen(store,yourReq,{now:Date.now})}]);
+      pending=false;
+      setTrace(traceBlock('Last '+item.name+': two orders at the same moment',out,'One '+esc(item.name)+' was left. Priya and you ordered together. The lock let one order through at a time, so it sold once.'));
+      handleResult(id,out.results[1].result);
+    },900);
+  }else{
+    var copy=new MemStore(JSON.parse(JSON.stringify(store.events)),JSON.parse(JSON.stringify(store.menu)),JSON.parse(JSON.stringify(store.orders)));
+    var out2=Core.runInterleaved([{name:'Priya',gen:Core.orderGen(copy,otherReq,{now:Date.now,useLock:false})},{name:'You',gen:Core.orderGen(copy,yourReq,{now:Date.now,useLock:false})}]);
+    var sellCount=(copy.getSold(id)[item.sku]||0)-sold;
+    item.stock=origStock;basket[id]={};render();
+    setTrace(traceBlock('Same race with no lock (a practice copy, nothing real changed)',out2,'<b>'+sellCount+' sold, but only 1 was in stock.</b> Both orders saw "1 left" before either one saved. The lock stops this.'));
+    $('#demo-tools').open=true;$('#demo-tools').scrollIntoView({block:'end'});
+  }
+}
+
+/* ---------- roles: kitchen, counter, back office, reports ---------- */
+var WCLASS={h:168,v:232,z:136,n:80,m:128,l:176,p:144,t:168,q:72,w:264,k:88,s:64,a:64,i:176};
+var HCLS={'SKU':'n','Name':'l','Product':'w','Image':'m','Change':'m','Item':'l','Price ($)':'k','Limit':'k','Stock':'k','Order limit':'k','Sold':'s','Remaining':'k','Availability':'p','Active':'a','Order number':'n','Event':'n','Created':'m','Pickup time':'t','Items':'w','Total ($)':'n','Due ($)':'n','Status':'p','Action':'m','Ref':'m','Email':'l','Notes':'l','Payment':'m','Pickup':'m','Order cut-off':'l','Quantity':'n','Paid ($)':'n','Paid ($)':'n','Ordered':'n','Collected':'n','Not collected':'n','To collect':'n','Sales ($)':'m','Rank':'n','Waste value ($)':'m','Share (%)':'n','Measure':'l','Amount ($)':'m','Payment method':'n'};
+function nOrders(id){return Core.ordersFor(store.orders,id).filter(function(o){return o.status!=='cancelled'}).length}
+function needsBox(big,decide){return '<div class="sec"><div class="card needs" role="status"><p class="big">'+big+'</p><p class="decide">'+decide+'</p></div></div>'}
+function dateField(id,value,withAll,drafts){
+  var h='<div class="field datefield"><label for="'+id+'">Pickup date</label><select id="'+id+'">';
+  if(withAll)h+='<option value="all"'+(value==='all'?' selected':'')+'>All pickup dates</option>';
+  store.events.forEach(function(e){if(!drafts&&e.status==='draft')return;h+='<option value="'+e.id+'"'+(e.id===value?' selected':'')+'>'+esc(e.name)+' ('+fmtDay(e.pickup)+')</option>'});
+  return h+'</select></div>';
+}
+function subtabs(group,items,cur){return '<div class="subtabs" role="group" aria-label="Views">'+items.map(function(i){return '<button type="button" class="subtab" data-sub="'+group+':'+i[0]+'" aria-pressed="'+(i[0]===cur)+'">'+i[1]+'</button>'}).join('')+'</div>'}
+function table(heads,rows,fit,cls){return '<div class="tw"><table class="g'+(fit?' fit':'')+(cls?' '+cls:'')+'"><thead><tr>'+heads.map(function(h){return '<th'+(h[1]?' class="'+h[1]+'"':'')+'>'+h[0]+'</th>'}).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
+function msgSec(){return staffMsg?'<div class="sec">'+staffMsg+'</div>':''}
+function errAlert(m){return '<div class="alert err" role="alert"><span class="ic" aria-hidden="true">⚠</span><div><p>'+esc(m)+'</p></div></div>'}
+function okAlert(h){return '<div class="alert ok" role="status"><span class="ic" aria-hidden="true">✓</span><div><p>'+h+'</p></div></div>'}
+function statusText(o){var k=o.status==='collected'?['available','✓ Collected']:o.status==='no-show'?['soldout','✕ Not collected']:o.status==='cancelled'?['soldout','✕ Cancelled']:['low','○ Waiting'];return '<span class="pill '+k[0]+'">'+k[1]+'</span>'}
+function nb(t){return esc(t).replace(/\(([^)]*)\)/g,function(m){return '<span class="nw">'+m+'</span>'})}
+function itemsHtml(o){var nm={};store.menu.forEach(function(m){if(m.eventId===o.eventId)nm[m.sku]=m.name});return '<span class="cv">'+o.lines.map(function(l){return esc(l.qty+' × ')+nb(nm[l.sku]||l.sku)}).join('<br>')+'</span>'}
+function fixWidths(root){
+  root.querySelectorAll('table.g').forEach(function(t){var heads=[].map.call(t.querySelectorAll('th'),function(th){return th.textContent.trim()});var w=0;
+    [].forEach.call(t.querySelectorAll('th'),function(th){var c=th.getAttribute('data-w')||HCLS[th.textContent.trim()];if(c){th.style.width=WCLASS[c]+'px';w+=WCLASS[c]}});
+    if(window.innerWidth>759)t.style.minWidth=w+'px';
+    t.querySelectorAll('tbody tr').forEach(function(tr){[].forEach.call(tr.children,function(td,i){td.setAttribute('data-label',heads[i]||'')})})});
+}
+
+function renderKitchen(){
+  var e=ev(staffEvent),prod=Core.productionList(store.orders,store.menu,e.id),items=prod.reduce(function(n,p){return n+p.qty},0),n=nOrders(e.id),open=isOpenNow(e);
+  var h=msgSec()+needsBox('<b>'+items+' item'+(items===1?'':'s')+' to bake</b> for '+n+' order'+(n===1?'':'s')+'. '+(open?'Orders close '+cutText(e)+', so quantities can still change.':'Orders are closed, so these quantities are final.'),'Use this to decide how much to bake and how to pack it.');
+  h+='<div class="sec">'+dateField('k-date',staffEvent,false,false)+subtabs('k',[['production','To bake'],['packing','Packing ('+n+')']],kitchenTab)+'</div>';
+  if(kitchenTab==='production'){
+    h+='<div class="sec"><h2>Production list</h2>'+(prod.length?table([['Item'],['SKU'],['Quantity','r']],prod.map(function(p){return '<tr><td>'+pcell(p.sku,p.name)+'</td><td class="mono">'+esc(p.sku)+'</td><td class="r"><b>'+p.qty+'</b></td></tr>'}),true):'<p>No orders yet for this pickup date.</p>')+'</div>';
+  }else{
+    var pk=Core.packingList(store.orders,store.menu,e);
+    h+='<div class="sec"><h2>Packing list by pickup time</h2>'+(pk.length?table([['Pickup time'],['Name'],['Items'],['Notes'],['Total ($)','r']],pk.map(function(r){return '<tr><td>'+esc(r.slot)+'</td><td>'+esc(r.name)+'</td><td>'+'<span class="cv">'+r.items.map(function(i){return esc(i.qty+' × ')+nb(i.name)}).join('<br>')+'</span>'+'</td><td>'+esc(r.notes)+'</td><td class="r">'+(r.totalCents/100).toFixed(2)+'</td></tr>'})):'<p>No orders yet for this pickup date.</p>')+'</div>';
+  }
+  $('#kitchen-body').innerHTML=h;fixWidths($('#kitchen-body'));
+}
+
+function renderCounter(){
+  var e=ev(staffEvent),c=Core.pickupCounts(store.orders,e.id),orders=Core.ordersFor(store.orders,e.id).filter(function(o){return o.status!=='cancelled'});
+  var big=c.toCollect?'<b>'+c.toCollect+' order'+(c.toCollect===1?'':'s')+' to collect</b>. '+Core.formatCents(c.dueCents)+' due at pickup.':'<b>Nothing is waiting to be collected.</b> '+Core.formatCents(c.takenCents)+' taken so far.';
+  var h=msgSec()+needsBox(big,'Use this to hand over orders and take payment.');
+  var tabs=[['tocollect','To collect ('+c.toCollect+')'],['collected','Collected ('+c.collected+')'],['noshow','Not collected ('+c.noshow+')']];
+  h+='<div class="sec">'+dateField('c-date',staffEvent,false,false)+subtabs('c',tabs,counterTab)+'</div>';
+  var want={tocollect:'new',collected:'collected',noshow:'no-show'}[counterTab];
+  var rows=orders.filter(function(o){return o.status===want}).sort(function(a,b){var sl=e.slots.map(function(x){return x.label}),d=sl.indexOf(a.slot)-sl.indexOf(b.slot);return d||(a.orderNumber<b.orderNumber?-1:1)});
+  h+='<div class="sec"><h2>'+{tocollect:'To collect',collected:'Collected',noshow:'Not collected'}[counterTab]+'</h2>'+(rows.length?table([['Name'],['Pickup time'],['Items']].concat(counterTab==='collected'?[['Payment method'],['Paid ($)','r']]:[['Due ($)','r']],[['Status'],['Action']]),rows.map(function(o){
+    return '<tr><td>'+esc(o.name)+'</td><td>'+esc(o.slot)+'</td><td>'+itemsHtml(o)+'</td>'+(counterTab==='collected'?'<td>'+esc(o.paymentMethod)+'</td><td class="r">'+(o.paidCents/100).toFixed(2)+'</td>':'<td class="r">'+(o.totalCents/100).toFixed(2)+'</td>')+'<td>'+statusText(o)+'</td><td>'+(o.status==='new'?'<button class="btn" data-open="'+o.orderNumber+'">Collect</button>':'<button class="btn ghost" data-act="undo" data-num="'+o.orderNumber+'">Undo</button>')+'</td></tr>'})):'<p>No orders here.</p>')+'</div>';
+  var sel=counterSel&&store.getOrder(counterSel);
+  if(sel&&sel.status==='new'){
+    h+='<div class="sec"><h2>Order <span class="refnum">'+esc(sel.orderNumber)+'</span></h2><div class="card"><p><b>'+esc(sel.name)+'</b>, '+esc(sel.slot)+'</p><p>'+itemsHtml(sel)+'</p>'+(sel.notes?'<p>Note: '+esc(sel.notes)+'</p>':'')+'<p>Amount due <b>'+Core.formatCents(sel.totalCents)+'</b></p></div>'+
+     '<div class="field"><span class="lbl">Payment received</span><div class="stack">'+Core.PAYMENT_METHODS.map(function(m){return '<button class="btn" data-act="collect" data-method="'+m+'" data-num="'+sel.orderNumber+'">Paid by '+(m==='Cash'?'cash':m)+'</button>'}).join('')+'</div></div>'+
+     '<div class="stack"><button class="btn ghost" data-act="noshow" data-num="'+sel.orderNumber+'">Not collected</button><button class="btn ghost" data-close="1">Close</button></div></div>';
+  }
+  $('#counter-body').innerHTML=h;fixWidths($('#counter-body'));
+}
+function doAction(num,action,method){
+  var r=Core.runSync(Core.actionGen(store,{orderNumber:num,action:action,method:method},{now:Date.now}),fakeLock);
+  if(r.ok){staffMsg='';counterSel=null;toast({collect:'Payment taken and order collected.',noshow:'Marked not collected.',undo:'Order is waiting to be collected again.',cancel:'Order cancelled. Stock given back.'}[action]||'Saved.')}
+  else staffMsg=errAlert(r.message);
+  render();
+}
+
+function setupProblems(){return Core.checkSetup(store.events,store.menu)}
+function renderOffice(){
+  var probs=setupProblems(),e=ev(staffEvent);
+  var nNew=store.orders.filter(function(o){return o.status==='new'}).length,nOpen=store.events.filter(function(x){return evState(x)==='open'}).length,fixTxt=probs.length?'<b>'+probs.length+' check'+(probs.length===1?'':'s')+' need'+(probs.length===1?'s':'')+' a fix</b> before the pickup dates are ready.':'<b>All data checks passed.</b> The pickup dates are ready.';
+  var box={menu:[fixTxt,'Use this to set prices, stock and order limits for each pickup date.'],dates:['<b>'+nOpen+' pickup date'+(nOpen===1?' is':'s are')+' open</b> for orders.','Use this to open or close a pickup date.'],orders:['<b>'+nNew+' open order'+(nNew===1?'':'s')+'</b> waiting to be collected. '+(store.orders.length-nNew)+' earlier.','Use this to check orders and cancel one if the customer asks.'],checks:[fixTxt,'Use this to fix setup mistakes before you open orders.']}[officeTab];
+  var h=msgSec()+needsBox(box[0],box[1]);
+  h+='<div class="sec">'+subtabs('o',[['orders','Orders ('+store.orders.length+')'],['menu','Menu'],['dates','Pickup days ('+store.events.length+')'],['checks','Checks ('+probs.length+')']],officeTab)+'</div>';
+  if(officeTab==='menu'){
+    var menu=store.menu.filter(function(m){return m.eventId===staffEvent}),sold=soldFor(staffEvent);
+    h+='<div class="sec"><h2>Menu and prices</h2>'+dateField('o-date',staffEvent,false,true)+'<div id="menu-err" aria-live="polite">'+(imgMsg?(imgMsg.indexOf('Fix:')===0?errAlert(imgMsg):okAlert(esc(imgMsg))):'')+'</div><div class="tw"><table class="g"><thead><tr><th data-w="v">Name</th><th>Price ($)</th><th>Stock</th><th>Limit</th><th data-w="k">Remaining</th><th data-w="z">Availability</th><th>Active</th><th data-w="h">Image</th></tr></thead><tbody>';
+    menu.forEach(function(m){var left=Core.stockLeft(m.stock,sold[m.sku]||0),s=Core.itemStatus(left),ix=store.menu.indexOf(m),has=userImgs[m.sku]!=='';
+      h+='<tr><td><span class="pcell">'+thumb(m.sku)+'<input type="text" data-m="'+ix+'" data-k="name" value="'+esc(m.name)+'" aria-label="Name of '+esc(m.name)+'"></span></td>'+
+       '<td><input type="text" inputmode="decimal" data-m="'+ix+'" class="num" data-k="price" value="'+(m.priceCents/100).toFixed(2)+'" aria-label="Price of '+esc(m.name)+'"></td>'+
+       '<td><input type="number" min="0" data-m="'+ix+'" class="num" data-k="stock" value="'+m.stock+'" aria-label="Stock of '+esc(m.name)+'"></td>'+
+       '<td><input type="number" min="1" data-m="'+ix+'" class="num" data-k="max" value="'+m.maxPerOrder+'" aria-label="Order limit of '+esc(m.name)+'"></td>'+
+       '<td class="r"><b>'+left+'</b></td><td>'+pillHtml(s.key,s.label)+'</td>'+
+       '<td class="c"><input type="checkbox" data-m="'+ix+'" data-k="active"'+(m.active?' checked':'')+' aria-label="Show '+esc(m.name)+' on the menu" style="width:22px;height:22px;accent-color:#007B80"></td>'+
+       '<td><span class="imgbtns"><button class="btn ghost" type="button" data-img="'+esc(m.sku)+'" aria-label="'+(has?'Change':'Add')+' image for '+esc(m.name)+'">'+(has?'Change':'Add image')+'</button>'+(has?'<button class="btn ghost" type="button" data-img-remove="'+esc(m.sku)+'" aria-label="Remove image for '+esc(m.name)+'">Remove</button>':'')+'</span></td></tr>'});
+    h+='</tbody></table></div><input type="file" id="img-file" accept="image/jpeg,image/png" class="hidden" aria-label="Choose a product image"></div>';
+  }
+  if(officeTab==='dates'){
+    h+='<div class="sec"><h2>Pickup dates</h2><div class="tw"><table class="g"><thead><tr><th>Name</th><th>Pickup</th><th>Order cut-off</th><th>Status</th><th>Action</th></tr></thead><tbody>';
+    store.events.forEach(function(x){var st=evState(x);
+      h+='<tr><td>'+esc(x.name)+'</td><td>'+fmtDay(x.pickup)+'</td><td>'+fmtDay(Core.toMs(x.cutoff))+', '+fmtTime(Core.toMs(x.cutoff))+'</td><td><span class="pill '+st+'">'+stateIcon(st)+stateWord(st)+'</span></td><td>'+
+       (x.status==='draft'?'<button class="btn" data-announce="'+x.id+'">Announce</button>':(st==='open'?'<button class="btn ghost" data-closenow="'+x.id+'">Close now</button>':'-'))+'</td></tr>'});
+    h+='</tbody></table></div></div>';
+  }
+  if(officeTab==='orders'){
+    var cols=[['Order number',1],['Ref',1],['Event',1],['Created',0],['Name',0],['Email',1],['Pickup time',1],['Notes',1],['Items',0],['Total ($)',0,'r'],['Payment',1],['Status',0],['Action',0]];
+    var ordTable=function(list){var withAct=list.some(function(o){return o.status==='new'});var cs=cols.filter(function(c,k){return (ownerAll||!c[1])&&(withAct||c[0]!=='Action')});
+      return '<div class="tw"><table class="g"><thead><tr>'+cs.map(function(c){return '<th'+(c[2]?' class="r"':'')+'>'+c[0]+'</th>'}).join('')+(withAct?'':'<th data-w="m" aria-hidden="true"></th>')+'</tr></thead><tbody>'+list.map(function(o){
+      var cells=['<td class="mono">'+esc(o.orderNumber)+'</td>','<td>'+esc(String(o.ref).slice(0,12))+'</td>','<td>'+esc(o.eventId)+'</td>','<td>'+esc(fmtDay(Date.parse(o.createdAt)))+'</td>','<td>'+esc(o.name)+'</td>','<td>'+esc(o.email)+'</td>','<td>'+esc(o.slot)+'</td>','<td>'+esc(o.notes)+'</td>','<td>'+itemsHtml(o)+'</td>','<td class="r">'+(o.totalCents/100).toFixed(2)+'</td>','<td>'+esc(o.payment)+'</td>','<td>'+statusText(o)+'</td>','<td>'+(o.status==='new'?'<button class="btn ghost" data-act="cancel" data-num="'+o.orderNumber+'">Cancel</button>':'')+'</td>'];
+      return '<tr>'+cells.filter(function(c,k){return (ownerAll||!cols[k][1])&&(withAct||cols[k][0]!=='Action')}).join('')+(withAct?'':'<td></td>')+'</tr>'}).join('')+'</tbody></table></div>'};
+    var openO=store.orders.filter(function(o){return o.status==='new'}),oldO=store.orders.filter(function(o){return o.status!=='new'});
+    h+='<div class="sec"><h2>Open orders ('+openO.length+')</h2><div><button class="btn ghost" id="allcols" aria-pressed="'+ownerAll+'">'+(ownerAll?'Show fewer columns':'Show all columns (13)')+'</button></div>'+
+      (openO.length?ordTable(openO):'<p>No open orders.</p>')+'</div>';
+    if(oldO.length)h+='<div class="sec"><details class="card calm flat" id="earlier"'+(earlierOpen?' open':'')+'><summary aria-expanded="'+earlierOpen+'">Earlier orders ('+oldO.length+')</summary><div class="secbody">'+ordTable(oldO)+'</div></details></div>';
+  }
+  if(officeTab==='checks'){
+    h+='<div class="sec"><h2>Data checks</h2>'+(probs.length?probs.map(function(p){return errAlert(p.message)}).join(''):okAlert('Every pickup date has a name, pickup times, a valid cut-off, and menu items with prices, stock and order limits.'))+'</div>';
+  }
+  $('#office-body').innerHTML=h;fixWidths($('#office-body'));
+}
+function ownerEdit(t){
+  var ix=+t.dataset.m,k=t.dataset.k,m=store.menu[ix],box=$('#menu-err'),msg='';
+  if(k==='active'){m.active=t.checked;toast('Saved.');return renderOffice()}
+  if(k==='name'){if(!t.value.trim())msg='Fix: the name cannot be empty.';else m.name=t.value.trim()}
+  if(k==='price'){var c=Core.toCents(t.value);if(isNaN(c)||c<1)msg='Fix: write the price like 6.50 (numbers and one dot only).';else m.priceCents=c}
+  if(k==='stock'){var n=Number(t.value);if(t.value===''||!isFinite(n)||n!==Math.floor(n)||n<0)msg='Fix: stock must be a whole number, 0 or more.';else{m.stock=n}}
+  if(k==='max'){var x=Number(t.value);if(t.value===''||!isFinite(x)||x!==Math.floor(x)||x<1)msg='Fix: the per-order limit must be a whole number, 1 or more.';else m.maxPerOrder=x}
+  if(msg){box.innerHTML='<div class="alert err" role="alert"><span class="ic" aria-hidden="true">⚠</span><div><p>'+esc(msg)+' Your old value is kept.</p></div></div>';t.classList.add('bad');t.setAttribute('aria-invalid','true');return}
+  var keep='';
+  if(k==='stock'){var sold=soldFor(m.eventId)[m.sku]||0;if(m.stock<sold)keep='<div class="alert info"><span class="ic" aria-hidden="true">\u2139</span><div>Stock ('+m.stock+') is below what is already sold ('+sold+'). New orders for this item will be refused. Existing orders stay.</div></div>'}
+  renderOffice();if(keep)$('#menu-err').innerHTML=keep;else toast('Saved.');
+}
+
+
+function announceEvent(id){
+  var e=ev(id),probs=Core.checkSetup([e],store.menu);
+  if(probs.length){staffMsg='<div class="alert err" role="alert"><span class="ic" aria-hidden="true">⚠</span><div><p>'+esc(e.name)+' cannot be announced yet.</p><ul>'+probs.map(function(p){return '<li>'+esc(p.message)+'</li>'}).join('')+'</ul></div></div>';return renderOffice()}
+  e.status='open';var n=subscribers.filter(function(s){return s.yes}).length;
+  staffMsg=okAlert('<b>'+esc(e.name)+'</b> is now open for orders. Email sent to '+n+' subscribers.');renderOffice();
+}
+
+function renderReports(){
+  var ids=reportEvent==='all'?null:[reportEvent],rep=Core.salesReport(store.orders,store.menu,ids),t=rep.totals;
+  var h=msgSec()+needsBox('<b>'+Core.formatCents(t.netCents)+' taken</b> from '+t.collectedOrders+' collected order'+(t.collectedOrders===1?'':'s')+'. '+t.uncollected+' item'+(t.uncollected===1?'':'s')+' not collected.','Use this to decide how much to bake next time.');
+  h+='<div class="sec">'+dateField('r-date',reportEvent,true,false)+subtabs('r',[['sales','Sales'],['best','Best sellers'],['waste','Waste']],reportTab)+'</div>';
+  if(reportTab==='sales'){
+    h+='<div class="sec"><h2>Sales by item</h2>'+(rep.rows.length?table([['Item'],['Ordered','r'],['Collected','r'],['Not collected','r'],['To collect','r'],['Sales ($)','r']],rep.rows.map(function(r){return '<tr><td>'+pcell(r.sku,r.name)+'</td><td class="r">'+r.ordered+'</td><td class="r">'+r.collected+'</td><td class="r">'+r.uncollected+'</td><td class="r">'+r.waiting+'</td><td class="r">'+(r.salesCents/100).toFixed(2)+'</td></tr>'}),true):'<p>No orders for this pickup date.</p>')+
+     table([['Measure'],['Amount ($)','r']],[['Gross sales',t.grossCents],['Discounts',-t.discountCents],['Net sales',t.netCents]].map(function(r){return '<tr><td>'+r[0]+'</td><td class="r">'+(r[1]/100).toFixed(2)+'</td></tr>'}),true,'plain')+'</div>';
+  }
+  if(reportTab==='best'){
+    var b=Core.bestSellers(rep.rows);
+    h+='<div class="sec"><h2>Best sellers</h2>'+(b.length?table([['Rank'],['Item'],['Collected','r'],['Sales ($)','r']],b.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+pcell(r.sku,r.name)+'</td><td class="r">'+r.collected+'</td><td class="r">'+(r.salesCents/100).toFixed(2)+'</td></tr>'}),true):'<p>Nothing collected yet.</p>')+'</div>';
+  }
+  if(reportTab==='waste'){
+    var w=rep.rows.filter(function(r){return r.uncollected>0});
+    h+='<div class="sec"><h2>Waste: baked but not collected</h2>'+(w.length?table([['Item'],['Not collected','r'],['Waste value ($)','r'],['Share (%)','r']],w.map(function(r){return '<tr><td>'+pcell(r.sku,r.name)+'</td><td class="r">'+r.uncollected+'</td><td class="r">'+(r.wasteCents/100).toFixed(2)+'</td><td class="r">'+Core.ratePercent(r.uncollected,r.ordered)+'</td></tr>'}),true):'<p>No waste. Every order was collected.</p>')+'</div>';
+  }
+  $('#reports-body').innerHTML=h;fixWidths($('#reports-body'));
+}
+
+/* ---------- render + events ---------- */
+function render(){({home:renderHome,order:renderOrder,kitchen:renderKitchen,counter:renderCounter,office:renderOffice,reports:renderReports})[view]()}
+function saveImgs(){try{localStorage.setItem('ss-images',JSON.stringify(userImgs));return true}catch(x){return false}}
+document.addEventListener('change',function(e){var t=e.target;if(t.id!=='img-file'||!t.files||!t.files[0]||!imgTarget)return;
+  var f=t.files[0],sku=imgTarget,bad=Core.checkImage({name:f.name,type:f.type,size:f.size});t.value='';
+  if(bad){imgMsg=bad;return render()}
+  var fr=new FileReader();fr.onload=function(){var old=userImgs[sku];userImgs[sku]=fr.result;
+    if(!saveImgs()){if(old)userImgs[sku]=old;else delete userImgs[sku];imgMsg='Fix: this browser has no room to keep the image. Choose a smaller file.'}
+    else imgMsg='Image added for '+sku+'.';render()};
+  fr.onerror=function(){imgMsg='Fix: the image could not be read. Choose another file.';render()};fr.readAsDataURL(f)});
+document.addEventListener('click',function(e0){
+  var t=e0.target.closest('button');if(!t)return;
+  if(t.dataset.go)return go(t.dataset.go);
+  if(t.dataset.order){currentEvent=t.dataset.order;return go('order')}
+  if(t.dataset.event){readForm();currentEvent=t.dataset.event;banner=null;confirmation=null;fieldErrors={};summaryErrors=[];return render()}
+  if(t.dataset.inc||t.dataset.dec){readForm();var id=currentEvent,sku=t.dataset.inc||t.dataset.dec,m=store.getMenu(id).filter(function(x){return x.sku===sku})[0];
+    var left=Core.stockLeft(m.stock,soldFor(id)[sku]||0),mx=Math.min(m.maxPerOrder,left),q=basket[id][sku]||0;
+    q=t.dataset.inc?Math.min(mx,q+1):Math.max(0,q-1);if(q)basket[id][sku]=q;else delete basket[id][sku];banner=null;render();
+    var again=document.querySelector('[data-'+(t.dataset.inc?'inc':'dec')+'="'+sku+'"]');if(again&&!again.disabled)again.focus();return}
+  if(t.dataset.sub){var p=t.dataset.sub.split(':');staffMsg='';counterSel=null;if(p[0]==='k')kitchenTab=p[1];if(p[0]==='c')counterTab=p[1];if(p[0]==='o')officeTab=p[1];if(p[0]==='r')reportTab=p[1];return render()}
+  if(t.dataset.open){counterSel=t.dataset.open;staffMsg='';render();var h2=document.querySelector('#counter-body .sec:last-child h2');if(h2)h2.scrollIntoView({block:'center'});return}
+  if(t.dataset.close){counterSel=null;return render()}
+  if(t.dataset.img){imgTarget=t.dataset.img;imgMsg='';var fi=document.getElementById('img-file');if(fi)fi.click();return}
+  if(t.dataset.imgRemove){userImgs[t.dataset.imgRemove]='';saveImgs();imgMsg='Image removed for '+t.dataset.imgRemove+'.';return render()}
+  if(t.dataset.act)return doAction(t.dataset.num,t.dataset.act,t.dataset.method);
+  if(t.id==='allcols'){ownerAll=!ownerAll;return renderOffice()}
+  if(t.id==='place')return submit();
+  if(t.dataset.trick)return trick(t.dataset.trick);
+  if(t.id==='reset'){userImgs={};try{localStorage.removeItem('ss-images')}catch(x){}imgMsg='';resetState();setTrace('');$('#demo-tools').open=false;toast('Data reset.');return render()}
+  if(t.dataset.announce)return announceEvent(t.dataset.announce);
+  if(t.dataset.closenow){ev(t.dataset.closenow).cutoff=new Date(Date.now()-1000).toISOString();staffMsg='';toast('Pickup date closed.');return renderOffice()}
+});
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(t.id==='k-date'||t.id==='c-date'||t.id==='o-date'){staffEvent=t.value;staffMsg='';counterSel=null;return render()}
+  if(t.id==='r-date'){reportEvent=t.value;return render()}
+  if(t.dataset&&t.dataset.m!==undefined)return ownerEdit(t);
+  if(t.name==='slot'){readForm();delete fieldErrors.slot;var x=document.getElementById('e-slot');if(x)x.remove()}
+});
+document.addEventListener('toggle',function(e){var d=e.target;if(!d.matches||!d.matches('details'))return;if(d.id==='earlier')earlierOpen=d.open;var sm=d.querySelector('summary');if(sm)sm.setAttribute('aria-expanded',String(d.open))},true);
+document.addEventListener('input',function(e){var t=e.target;if(t.id==='f-name'||t.id==='f-email'||t.id==='f-notes'){readForm();var f=t.id.slice(2);if(fieldErrors[f]){delete fieldErrors[f];t.classList.remove('bad');t.removeAttribute('aria-invalid');var x=document.getElementById('e-'+f);if(x)x.remove()}}});
+resetState();
+var start=(location.hash||'').replace('#','');go(['home','order','kitchen','counter','office','reports'].indexOf(start)>-1?start:'home');
+window.__demo={store:function(){return store},go:go};
+})();
+</script>
+</body>
+</html>
