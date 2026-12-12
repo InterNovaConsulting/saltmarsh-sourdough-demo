@@ -1,5 +1,8 @@
 # Saltmarsh Sourdough: order page with stock limits
 
+**Live demo:** https://internovaconsulting.github.io/saltmarsh-sourdough-demo/
+
+
 **InterNova demo build with invented data.** No real client. *Connecting what is. Creating what's next.* Saltmarsh Sourdough is an invented bakery. The people, prices, dates and emails (all example.com) are made up. No real payment handles are used.
 
 ## What it does
