@@ -6,7 +6,9 @@
 function SheetStore(spreadsheet) { this.ss = spreadsheet; }
 
 SheetStore.prototype._rows = function (tab) {
-  var values = this.ss.getSheetByName(tab).getDataRange().getValues();
+  var sheet = this.ss.getSheetByName(tab);
+  if (!sheet) return [];   // a tab that was never created (Users, Reconciliation) simply has no rows yet
+  var values = sheet.getDataRange().getValues();
   var head = values[0], out = [];
   for (var r = 1; r < values.length; r++) {
     if (values[r].every(function (c) { return c === '' || c === null; })) continue;
@@ -31,7 +33,7 @@ SheetStore.prototype.getMenu = function (id) {
   return this._rows('Menu').filter(function (m) { return String(m.event_id) === String(id) && String(m.active).toUpperCase() !== 'NO'; })
     .map(function (m) {
       return { eventId: String(m.event_id), sku: String(m.sku), name: m.name, description: m.description,
-        priceCents: Core.toCents(m.price), stock: parseInt(m.stock, 10) || 0, maxPerOrder: parseInt(m.max_per_order, 10) || 1, active: true };
+        priceCents: Core.toCents(m.price), baked: parseInt(m.baked, 10) || 0, stock: parseInt(m.stock, 10) || 0, maxPerOrder: parseInt(m.max_per_order, 10) || 1, active: true };
     });
 };
 
@@ -39,7 +41,8 @@ SheetStore.prototype._orders = function () {
   return this._rows('Orders').map(function (o) {
     return { orderNumber: o.order_number, ref: String(o.ref), eventId: String(o.event_id), slot: o.slot, status: o.status,
       name: o.name, email: o.email, notes: o.notes, createdAt: o.created_at instanceof Date ? o.created_at.toISOString() : String(o.created_at),
-      totalCents: Core.toCents(o.total), payment: o.payment, paymentMethod: o.payment_method || '', paidCents: Core.toCents(o.paid_amount || 0) || 0, collectedAt: o.collected_at || '',
+      totalCents: Core.toCents(o.total), payment: o.payment, paymentMethod: o.payment_method || '', paidCents: Core.toCents(o.paid_amount || 0) || 0, collectedAt: o.collected_at || '', refundedAt: o.refunded_at || '', refundedBy: o.refunded_by || '', packedAt: o.packed_at instanceof Date ? o.packed_at.toISOString() : String(o.packed_at || ''), token: String(o.token || ''),
+      discountCents: Core.toCents(o.discount_amount || 0) || 0, discountPercent: parseInt(o.discount_percent, 10) || 0, discountMinItems: parseInt(o.discount_min_items, 10) || 0,
       lines: String(o.items).split(';').filter(Boolean).map(function (p) { var a = p.split(':'); return { sku: a[0], qty: parseInt(a[1], 10) || 0 }; }) };
   });
 };
@@ -53,6 +56,10 @@ SheetStore.prototype.updateOrder = function (num, f) {
       if (f.status !== undefined) sheet.getRange(r + 1, col('status')).setValue(f.status);
       if (f.paymentMethod !== undefined) sheet.getRange(r + 1, col('payment_method')).setValue(f.paymentMethod);
       if (f.paidCents !== undefined) sheet.getRange(r + 1, col('paid_amount')).setValue((f.paidCents / 100).toFixed(2));
+      if (f.payment !== undefined) sheet.getRange(r + 1, col('payment')).setValue(f.payment);
+      if (f.packedAt !== undefined) sheet.getRange(r + 1, col('packed_at')).setValue(f.packedAt);
+      if (f.refundedAt !== undefined && col('refunded_at') > 0) sheet.getRange(r + 1, col('refunded_at')).setValue(f.refundedAt);
+      if (f.refundedBy !== undefined && col('refunded_by') > 0) sheet.getRange(r + 1, col('refunded_by')).setValue(f.refundedBy);
       if (f.collectedAt !== undefined) sheet.getRange(r + 1, col('collected_at')).setValue(f.collectedAt);
       return this.getOrder(num);
     }
@@ -86,6 +93,72 @@ SheetStore.prototype.appendOrder = function (o) {
   var orderNumber = Core.nextOrderNumber(count);
   var items = o.lines.map(function (l) { return l.sku + ':' + l.qty; }).join(';');
   sheet.appendRow([orderNumber, o.ref, o.eventId, o.createdAt, o.name, o.email, o.slot, o.notes, items,
-    (o.totalCents / 100).toFixed(2), o.payment, o.status, '', '', '']);
+    (o.totalCents / 100).toFixed(2), o.payment, o.status, '', '', '', o.token || '', '', o.discountPercent || 0, o.discountMinItems || 0, ((o.discountCents || 0) / 100).toFixed(2)]);
   return Object.assign({}, o, { orderNumber: orderNumber, paymentMethod: '', paidCents: 0, collectedAt: '' });
+};
+
+/** Users tab: name, email, role, status (active, invited, removed), last_active. */
+SheetStore.prototype.getUsers = function () {
+  return this._rows('Users').map(function (u) {
+    return { name: String(u.name), email: String(u.email), role: String(u.role).toLowerCase(), status: String(u.status).toLowerCase(),
+      lastActive: u.last_active instanceof Date ? u.last_active.toISOString() : String(u.last_active || '') };
+  });
+};
+/** Writes the whole Users list back (it is short). Called after Core.manageUsers or Core.signIn. */
+SheetStore.prototype.saveUsers = function (users) {
+  var sh = this.ss.getSheetByName('Users');
+  sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 5).clearContent();
+  if (users.length) sh.getRange(2, 1, users.length, 5).setValues(users.map(function (u) { return [u.name, u.email, u.role, u.status, u.lastActive || '']; }));
+};
+
+/** All menu rows (every pickup date), so the day summary can price old orders. */
+SheetStore.prototype.menuAll = function () {
+  var self = this;
+  return this._rows('Events').reduce(function (all, e) { return all.concat(self.getMenu(e.event_id)); }, []);
+};
+/** Locks the day: status becomes done (column E of Events) and the summary is kept on the DaySummaries tab. */
+SheetStore.prototype.closeEvent = function (id, summary, iso) {
+  var sheet = this.ss.getSheetByName('Events'), rows = sheet.getDataRange().getValues();
+  for (var r = 1; r < rows.length; r++) {
+    if (String(rows[r][0]) === String(id)) { sheet.getRange(r + 1, 5).setValue('done'); break; }
+  }
+  this.ss.getSheetByName('DaySummaries').appendRow([id, iso, summary.orders, summary.sold, summary.collected, summary.notCollected,
+    (summary.wasteCents / 100).toFixed(2), (summary.takingsCents / 100).toFixed(2)]);
+  return this.getEvent(id);
+};
+
+/** Kitchen progress: how many of one item are baked, kept in the Menu tab (column baked). */
+SheetStore.prototype.setBaked = function (eventId, sku, n) {
+  var sheet = this.ss.getSheetByName('Menu'), values = sheet.getDataRange().getValues(), head = values[0], c = head.indexOf('baked') + 1;
+  for (var r = 1; r < values.length; r++) {
+    if (String(values[r][head.indexOf('event_id')]) === String(eventId) && String(values[r][head.indexOf('sku')]) === String(sku)) sheet.getRange(r + 1, c).setValue(n);
+  }
+};
+
+/** Reconciliation tab: one row per payment method for a pickup day, with who and when. */
+SheetStore.prototype.getRecon = function (id) {
+  var rows = this._rows('Reconciliation').filter(function (r) { return String(r.event_id) === String(id); });
+  return rows.length ? { by: rows[0].reconciled_by, at: String(rows[0].reconciled_at), rows: rows } : null;
+};
+SheetStore.prototype.saveRecon = function (id, rec) {
+  var sh = this.ss.getSheetByName('Reconciliation');
+  rec.rows.forEach(function (r) {
+    sh.appendRow([id, r.method, r.orders, (r.expectedCents / 100).toFixed(2), (r.countedCents / 100).toFixed(2), (r.diffCents / 100).toFixed(2), r.note, rec.by, rec.at]);
+  });
+};
+
+/** Settings tab (key, value) holds the multi-buy discount. SettingsLog keeps who changed it and when. */
+SheetStore.prototype.getDiscountRule = function () {
+  var kv = {}; this._rows('Settings').forEach(function (r) { kv[r.key] = r.value; });
+  if (kv.discount_percent === undefined) return Core.DEFAULT_DISCOUNT;
+  return { on: String(kv.discount_on).toLowerCase() === 'yes', percent: parseInt(kv.discount_percent, 10), minItems: parseInt(kv.discount_min_items, 10) };
+};
+SheetStore.prototype.saveDiscount = function (rule, by, at) {
+  var sh = this.ss.getSheetByName('Settings');
+  sh.clearContents();
+  sh.getRange(1, 1, 4, 2).setValues([['key', 'value'], ['discount_on', rule.on ? 'yes' : 'no'], ['discount_percent', rule.percent], ['discount_min_items', rule.minItems]]);
+  this.ss.getSheetByName('SettingsLog').appendRow([at, by, 'Multi-buy discount', (rule.on ? 'On' : 'Off') + ', ' + rule.percent + '% off, at least ' + rule.minItems + ' items']);
+};
+SheetStore.prototype.getDiscountLog = function () {
+  return this._rows('SettingsLog').map(function (r) { return { at: String(r.changed_at), by: r.changed_by, text: r.change }; }).reverse();
 };

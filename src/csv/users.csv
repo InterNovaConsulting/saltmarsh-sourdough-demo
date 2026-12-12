@@ -1,0 +1,6 @@
+name,email,role,status,last_active
+Maple Ashby,maple.ashby@example.com,owner,active,2026-12-12T08:05:00Z
+Jonas Pell,jonas.pell@example.com,counter,active,2026-12-11T16:20:00Z
+Ines Marlow,ines.marlow@example.com,kitchen,active,2026-12-11T05:45:00Z
+Rafael Costa,rafael.costa@example.com,packing,active,2026-12-11T09:30:00Z
+Tomas Reyes,tomas.reyes@example.com,counter,removed,2026-11-20T10:00:00Z

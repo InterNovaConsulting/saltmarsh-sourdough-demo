@@ -14,9 +14,33 @@ function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** Website asks: what events are open, and how much is left? (no lock needed, read only) */
+/**
+ * Who is asking? Staff open the web app deployed as "User accessing the web app", so Google tells the
+ * script their email. A customer deployment runs as the owner and has no email, so customers are blank.
+ * The email always comes from here, never from the page.
+ */
+function actor_() {
+  try { return Session.getActiveUser().getEmail() || ''; } catch (err) { return ''; }
+}
+
+var STAFF_USER_OPS_ = { invite: 'invite', changeRole: 'changeRole', remove: 'remove' };
+
+/** Website asks: what events are open, and how much is left? Staff pages ask with ?view=... and are checked. */
 function doGet(e) {
   var store = getStore_();
+  var view = e && e.parameter && e.parameter.view;
+  if (view) {
+    var users = store.getUsers(), who = actor_();
+    if (view === 'me') {                                   // sign-in step for staff
+      var r = Core.signIn(users, who, Date.now());
+      if (r.ok) store.saveUsers(users);
+      return json_(r.ok ? { ok: true, name: r.user.name, role: r.user.role, views: Core.ROLE_VIEWS[r.user.role] } : { ok: false, code: 'NO_ACCESS', message: r.message });
+    }
+    var acc = Core.checkAccess(users, who, 'view:' + view);   // checked on every call
+    if (!acc.ok) return json_({ ok: false, code: 'NO_ACCESS', message: acc.message });
+    if (view === 'users') return json_({ ok: true, users: users });
+    return json_({ ok: true, events: store._rows('Events'), menu: store._rows('Menu'), orders: store.getOrders() });
+  }
   var events = store._rows('Events').filter(function (r) { return String(r.status).toLowerCase() === 'open'; });
   var out = events.map(function (r) {
     var ev = store.getEvent(r.event_id), sold = store.getSold(ev.id);
@@ -32,7 +56,19 @@ function doPost(e) {
   var req;
   try { req = JSON.parse(e.postData.contents); }
   catch (err) { return json_({ ok: false, code: 'BAD_REQUEST', message: 'Fix: the order did not arrive. Please try again.' }); }
+  req.actor = actor_();                                    // never trust an email sent by the page
+  if (STAFF_USER_OPS_[req.action]) {                       // Users and access: owner only, checked inside manageUsers
+    var store = getStore_(), users = store.getUsers();
+    var res = Core.manageUsers(users, req.actor, STAFF_USER_OPS_[req.action], req);
+    if (res.ok) store.saveUsers(users);
+    return json_(res);
+  }
   var lock = LockService.getScriptLock();
+  if (req.action === 'setDiscount') return json_(Core.runSync(Core.setDiscountGen(getStore_(), req), lock));  // owner only, checked inside
+  if (req.action === 'reconcile') return json_(Core.runSync(Core.reconcileGen(getStore_(), req), lock));  // owner only, checked inside
+  if (req.action === 'payOnline') return json_(Core.runSync(Core.payOnlineGen(getStore_(), req), lock));   // the customer's private token is checked inside
+  if (req.action === 'bake') return json_(Core.runSync(Core.bakeGen(getStore_(), req), lock));       // kitchen or owner, checked inside
+  if (req.action === 'closeDay') return json_(Core.runSync(Core.closeDayGen(getStore_(), req), lock));   // owner only, checked inside
   // Counter actions (collect, noshow, undo, cancel) and new orders use the same lock.
   var gen = req.action ? Core.actionGen(getStore_(), req) : Core.orderGen(getStore_(), req);
   var result = Core.runSync(gen, lock);

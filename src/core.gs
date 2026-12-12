@@ -52,7 +52,10 @@ var Core = (function () {
   }
 
   /* ---------- totals ---------- */
-  function computeTotals(lines, menu) {
+  /** The multi-buy discount rule. The owner sets it in Back office; new orders use whatever is set at the time. */
+  var DEFAULT_DISCOUNT = { on: true, percent: BUNDLE_PERCENT, minItems: BUNDLE_MIN_ITEMS };
+  function computeTotals(lines, menu, rule) {
+    rule = rule || DEFAULT_DISCOUNT;
     var bySku = {}, i;
     for (i = 0; i < menu.length; i++) bySku[menu[i].sku] = menu[i];
     var subtotal = 0, units = 0, out = [];
@@ -64,8 +67,9 @@ var Core = (function () {
       subtotal += lineTotal; units += q;
       out.push({ sku: m.sku, name: m.name, qty: q, unitCents: m.priceCents, lineCents: lineTotal });
     }
-    var saving = units >= BUNDLE_MIN_ITEMS ? percentOf(subtotal, BUNDLE_PERCENT) : 0;
-    return { lines: out, units: units, subtotalCents: subtotal, savingCents: saving, totalCents: subtotal - saving };
+    var saving = rule.on && units >= rule.minItems ? percentOf(subtotal, rule.percent) : 0;
+    return { lines: out, units: units, subtotalCents: subtotal, savingCents: saving, totalCents: subtotal - saving,
+      discountPercent: saving ? rule.percent : 0, discountMinItems: rule.minItems, ruleOn: !!rule.on, rulePercent: rule.percent };
   }
 
   /* ---------- checks that need no stock data ---------- */
@@ -94,7 +98,7 @@ var Core = (function () {
       if (seen[l.sku]) { errs.push({ field: 'items', message: 'Fix: ' + m.name + ' appears twice. Combine it into one line.' }); continue; }
       seen[l.sku] = true;
       if (typeof q !== 'number' || q !== Math.floor(q) || q < 0) { errs.push({ field: 'items', sku: l.sku, message: 'Fix: use a whole number for ' + m.name + '.' }); continue; }
-      if (q > m.maxPerOrder) { errs.push({ field: 'items', sku: l.sku, message: 'Fix: the limit for ' + m.name + ' is ' + m.maxPerOrder + ' per order. Lower the number.' }); continue; }
+      if (q > m.maxPerOrder) { errs.push({ field: 'items', sku: l.sku, message: 'Fix: Max per order for ' + m.name + ' is ' + m.maxPerOrder + '. Lower the number.' }); continue; }
       any = true;
     }
     if (!any && !errs.some(function (e) { return e.field === 'items'; })) errs.push({ field: 'items', message: 'Fix: add at least one item to your basket.' });
@@ -161,7 +165,7 @@ var Core = (function () {
     if (slot.capacity && (slotCounts[slot.label] || 0) >= slot.capacity) {
       return { ok: false, code: 'SLOT_FULL', slot: slot.label, message: 'The ' + slot.label + ' pickup time is now full. Fix: choose another time.' };
     }
-    var totals = computeTotals(lines, menu);
+    var totals = computeTotals(lines, menu, store.getDiscountRule ? store.getDiscountRule() : DEFAULT_DISCOUNT);
 
     yield { op: 'think', what: 'stock looks fine, getting ready to save' };
 
@@ -170,7 +174,9 @@ var Core = (function () {
       ref: req.ref, eventId: req.eventId, createdAt: new Date(nowMs).toISOString(),
       name: safeCell(String(req.name).trim()), email: safeCell(String(req.email).trim()),
       slot: req.slot, notes: safeCell(String(req.notes || '').trim()),
-      lines: lines, totalCents: totals.totalCents, payment: 'Pay at pickup', status: 'new'
+      lines: lines, totalCents: totals.totalCents, discountCents: totals.savingCents, discountPercent: totals.discountPercent, discountMinItems: totals.discountMinItems,
+      payment: req.pay === 'card' ? 'Card online (pending)' : 'Pay at pickup', status: 'new',
+      token: opts.token || makeToken(req.ref)
     });
     return { ok: true, order: saved, totals: totals };
   }
@@ -225,7 +231,79 @@ var Core = (function () {
 
 
   /* ---------- pickup day work: lists, counter actions, reports, setup checks ---------- */
-  var PAYMENT_METHODS = ['Cash', 'Zelle', 'Venmo'];
+  var PAYMENT_METHODS = ['Cash', 'Card', 'Zelle', 'Venmo'];
+  var RECON_METHODS = ['Cash', 'Zelle', 'Venmo', 'Card in person', 'Card online'];
+  /** How an order is being paid: pickup, pending (card checkout open), paid (online), unpaid (checkout cancelled), refunded. Kept in the order's payment column. */
+  function payState(o) {
+    var p = String(o.payment || '');
+    return p === 'Card online (paid)' ? 'paid' : p === 'Card online (pending)' ? 'pending' : p === 'Card online (not paid)' ? 'unpaid' : p === 'Card online (refunded)' ? 'refunded' : p === 'Card online (credit)' ? 'credit' : 'pickup';
+  }
+  function paidOnline(o) { return payState(o) === 'paid'; }
+  /** Money received online and still held: paid, or kept as credit after a no-show. */
+  function onlineHeld(o) { var k = payState(o); return k === 'paid' || k === 'credit'; }
+  /** Demo checkout result. The customer proves it is their order with the private token. A real build gets this from the payment provider. */
+  function* payOnlineGen(store, req, opts) {
+    opts = opts || {};
+    yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
+    var o = store.getOrder(req.orderNumber);
+    if (!o) return { ok: false, code: 'NOT_FOUND', message: 'Fix: that order number was not found.' };
+    if (!req.token || o.token !== req.token) return { ok: false, code: 'NO_ACCESS', message: NO_ACCESS };
+    if (o.status !== 'new') return { ok: false, code: 'STATE', message: 'Fix: only an order still waiting to be collected can be paid for online.' };
+    var st = payState(o);
+    if (st === 'paid') return { ok: true, duplicate: true, order: o };
+    var f;
+    if (req.result === 'paid') f = { payment: 'Card online (paid)', paymentMethod: 'Card', paidCents: o.totalCents };
+    else if (req.result === 'cancel') f = { payment: 'Card online (not paid)', paymentMethod: '', paidCents: 0 };
+    else if (req.result === 'retry') f = { payment: 'Card online (pending)' };
+    else if (req.result === 'pickup') f = { payment: 'Pay at pickup' };
+    else return { ok: false, code: 'VALUE', message: 'Fix: that payment result is not known.' };
+    yield { op: 'write', what: 'saves the payment result' };
+    return { ok: true, order: store.updateOrder(req.orderNumber, f) };
+  }
+  /** Which takings row an order's money belongs in. Null when nothing was paid. */
+  function takingKey(o) {
+    if (!(o.paidCents > 0) || o.status === 'cancelled') return null;
+    if (o.paymentMethod === 'Card') return onlineHeld(o) ? 'Card online' : 'Card in person';
+    return o.paymentMethod;
+  }
+  /** Demo sign-in for customers: an email and a 6-digit code. The page shows the code as "Demo code". A real build emails it. */
+  function demoCode(email) {
+    var h = 7, str = String(email || '').trim().toLowerCase() + '|demo-code';
+    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return String(100000 + (h % 900000));
+  }
+  function customerSignIn(email, code) {
+    var e = String(email || '').trim();
+    if (!EMAIL_RE.test(e)) return { ok: false, field: 'email', message: 'Fix: write your email like name@example.com.' };
+    var c = String(code || '').trim();
+    if (!/^\d{6}$/.test(c)) return { ok: false, field: 'code', message: 'Fix: write the 6-digit code.' };
+    if (c !== demoCode(e)) return { ok: false, field: 'code', message: 'Fix: that code does not match. Use the Demo code shown on this page.' };
+    return { ok: true, email: e.toLowerCase() };
+  }
+  function ordersOfCustomer(orders, email) {
+    var e = String(email || '').trim().toLowerCase();
+    return orders.filter(function (o) { return e && String(o.email).toLowerCase() === e; });
+  }
+  /** Steps a customer sees: Ordered, Paid (or Pay at pickup), Being baked, Packed, Ready to collect, Collected. */
+  function orderProgress(o, orders, menu) {
+    var gone = o.status === 'cancelled' || o.status === 'no-show', col = o.status === 'collected';
+    var steps = [
+      { key: 'ordered', label: 'Ordered', done: true },
+      { key: 'paid', label: paidOnline(o) || col ? 'Paid' : 'Pay at pickup', done: paidOnline(o) || col },
+      { key: 'baked', label: 'Being baked', done: col || !!o.packedAt || bakedGate(o, orders, menu) === '' },
+      { key: 'packed', label: 'Packed', done: col || !!o.packedAt },
+      { key: 'ready', label: 'Ready to collect', done: col || !!o.packedAt },
+      { key: 'collected', label: 'Collected', done: col }
+    ];
+    var cur = -1; steps.forEach(function (x, i) { if (cur < 0 && !x.done && x.key !== 'paid') cur = i; });
+    steps.forEach(function (x, i) { x.current = !gone && i === cur; });
+    return { steps: steps, ended: gone ? (o.status === 'cancelled' ? 'Cancelled' : 'Not collected') : '' };
+  }
+  /** The next pickup day customers can still order for, else the next one coming, else the latest. */
+  function nextOpenEvent(events, nowMs) {
+    var live = events.filter(function (e) { return String(e.status).toLowerCase() !== 'draft'; }).sort(function (a, b) { return toMs(a.pickup != null ? a.pickup : a.pickupDate) - toMs(b.pickup != null ? b.pickup : b.pickupDate); });
+    return live.filter(function (e) { return isOpen(e, nowMs); })[0] || live.filter(function (e) { return toMs(e.pickup != null ? e.pickup : e.pickupDate) >= nowMs - 86400000 && String(e.status).toLowerCase() !== 'done'; })[0] || live[live.length - 1] || null;
+  }
 
   function ordersFor(orders, eventId) { return orders.filter(function (o) { return o.eventId === eventId; }); }
   function liveOrders(orders, eventId) { return ordersFor(orders, eventId).filter(function (o) { return o.status !== 'cancelled'; }); }
@@ -263,43 +341,329 @@ var Core = (function () {
     return r;
   }
 
+
+  /* ---------- sign-in and roles ----------
+   * Four roles. Customers have no account: they see the Order page and, through a private link
+   * in their confirmation, their own order. Staff are people in the Users tab.
+   * Every server call goes through checkAccess. The page is never trusted. */
+  var ROLES = ['customer', 'kitchen', 'packing', 'counter', 'owner'];
+  var STAFF_ROLES = ['kitchen', 'packing', 'counter', 'owner'];
+  var ROLE_LABELS = { customer: 'Customer', kitchen: 'Kitchen', packing: 'Packing', counter: 'Counter', owner: 'Owner' };
+  var ROLE_VIEWS = { customer: ['order', 'orders'], kitchen: ['kitchen'], packing: ['packing'], counter: ['counter'], owner: ['kitchen', 'packing', 'counter', 'office', 'reports', 'users'] };
+  var ACTION_ROLES = { collect: ['counter', 'owner'], noshow: ['counter', 'owner'], undo: ['counter', 'owner'], cancel: ['owner'], refund: ['owner'], credit: ['owner'], closeday: ['owner'], discount: ['owner'], reconcile: ['owner'], bake: ['kitchen', 'owner'], pack: ['packing', 'owner'] };
+  var ROLE_INFO = {
+    customer: { sees: 'Order, and My orders after signing in with an email and a code', does: 'Place an order, pay now by card or at pickup, follow and cancel their own orders.' },
+    kitchen: { sees: 'Kitchen', does: 'See what to bake and record how much is baked.' },
+    packing: { sees: 'Packing', does: 'See each order and mark it packed once its items are baked.' },
+    counter: { sees: 'Counter', does: 'Hand over orders, take payment, mark not collected.' },
+    owner: { sees: 'Kitchen, Packing, Counter, Back office, Reports, Users and access', does: 'Everything above, plus prices, stock, pickup days, cancelling orders and managing users.' }
+  };
+  var NO_ACCESS = "You don't have access to this. Ask your admin.";
+
+  function makeToken(ref) {   // demo token. A real build uses Utilities.getUuid() so it cannot be guessed.
+    var h = 5381, str = String(ref) + '|saltmarsh';
+    for (var i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+    return 'p-' + h.toString(36) + String(ref).replace(/[^a-z0-9]/gi, '').slice(-6).toLowerCase();
+  }
+  function findUser(users, email) {
+    var e = String(email || '').trim().toLowerCase();
+    return (users || []).filter(function (u) { return String(u.email).toLowerCase() === e; })[0] || null;
+  }
+  /** Role of whoever is asking. No email = a customer. Unknown or removed staff = null (blocked). */
+  function roleOf(users, email) {
+    if (!email) return 'customer';
+    var u = findUser(users, email);
+    return u && u.status !== 'removed' ? u.role : null;
+  }
+  function canView(role, view) { return !!role && (ROLE_VIEWS[role] || []).indexOf(view) > -1; }
+  function canDo(role, action) { return !!role && (ACTION_ROLES[action] || []).indexOf(role) > -1; }
+  /** need = 'view:kitchen' or 'action:collect'. Returns {ok, role} or {ok:false, message}. */
+  function checkAccess(users, email, need) {
+    var role = roleOf(users, email), p = String(need).split(':');
+    var ok = p[0] === 'view' ? canView(role, p[1]) : p[0] === 'action' ? canDo(role, p[1]) : false;
+    return ok ? { ok: true, role: role } : { ok: false, role: role, message: NO_ACCESS };
+  }
+  /** Demo sign-in. Real staff use Google sign-in; the script then reads the signed-in email. */
+  function signIn(users, email, nowMs) {
+    var u = findUser(users, email);
+    if (!u) return { ok: false, message: 'Fix: this email has no access. Ask your admin to invite you.' };
+    if (u.status === 'removed') return { ok: false, message: 'Fix: your access was removed. Ask your admin.' };
+    u.status = 'active'; u.lastActive = new Date(nowMs || Date.now()).toISOString();
+    return { ok: true, user: u };
+  }
+  var USER_EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[A-Za-z]{2,}$/;
+  function activeOwners(users) { return users.filter(function (u) { return u.role === 'owner' && u.status !== 'removed'; }); }
+  /** Owner-only user changes. op: invite | changeRole | remove. Changes the list in place. */
+  function manageUsers(users, actorEmail, op, a) {
+    var acc = checkAccess(users, actorEmail, 'view:users');
+    if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: NO_ACCESS };
+    a = a || {};
+    var u;
+    if (op === 'invite') {
+      var name = String(a.name || '').trim(), email = String(a.email || '').trim();
+      if (!name) return { ok: false, message: 'Fix: add the name of the person you are inviting.' };
+      if (!USER_EMAIL_RE.test(email)) return { ok: false, message: 'Fix: write the email like name@example.com.' };
+      if (STAFF_ROLES.indexOf(a.role) < 0) return { ok: false, message: 'Fix: choose a role: Kitchen, Packing, Counter or Owner.' };
+      u = findUser(users, email);
+      if (u && u.status !== 'removed') return { ok: false, message: 'Fix: ' + u.email + ' already has access. Use Change role instead.' };
+      if (u) { u.name = safeCell(name); u.role = a.role; u.status = 'invited'; u.lastActive = ''; return { ok: true, user: u, message: 'Invite saved for ' + u.name + '.' }; }
+      u = { name: safeCell(name), email: email, role: a.role, status: 'invited', lastActive: '' };
+      users.push(u);
+      return { ok: true, user: u, message: 'Invite saved for ' + u.name + '.' };
+    }
+    u = findUser(users, a.email);
+    if (!u || u.status === 'removed') return { ok: false, message: 'Fix: that person was not found.' };
+    var lastOwner = u.role === 'owner' && activeOwners(users).length < 2;
+    if (op === 'changeRole') {
+      if (STAFF_ROLES.indexOf(a.role) < 0) return { ok: false, message: 'Fix: choose a role: Kitchen, Packing, Counter or Owner.' };
+      if (lastOwner && a.role !== 'owner') return { ok: false, message: 'Fix: there must be at least one Owner. Make someone else an Owner first.' };
+      u.role = a.role;
+      return { ok: true, user: u, message: u.name + ' is now ' + ROLE_LABELS[u.role] + '.' };
+    }
+    if (op === 'remove') {
+      if (String(u.email).toLowerCase() === String(actorEmail).toLowerCase()) return { ok: false, message: 'Fix: you cannot remove your own access.' };
+      if (lastOwner) return { ok: false, message: 'Fix: there must be at least one Owner.' };
+      u.status = 'removed';
+      return { ok: true, user: u, message: u.name + ' no longer has access.' };
+    }
+    return { ok: false, message: 'Fix: that change is not known.' };
+  }
+  /** Customer cancel from the private link: the token must match, and only before the cut-off. */
+  function customerCancelOk(order, token, event, nowMs) {
+    if (!order || !token || order.token !== token) return { ok: false, message: NO_ACCESS };
+    if (nowMs >= toMs(event.cutoff)) return { ok: false, message: 'Fix: orders for this pickup day have closed. Please ask at the counter.' };
+    return { ok: true };
+  }
+
+
+  /* ---------- kitchen progress ---------- */
+  function bakeStatus(qty, baked) { return !(baked > 0) ? 'notstarted' : baked >= qty ? 'baked' : 'inprogress'; }
+  /** To bake list with progress. baked lives on the menu item (Menu tab, column baked). */
+  function productionProgress(orders, menu, eventId) {
+    var rows = productionList(orders, menu, eventId).map(function (r) {
+      var m = menu.filter(function (x) { return x.eventId === eventId && x.sku === r.sku; })[0], b = (m && m.baked) || 0;
+      return { sku: r.sku, name: r.name, qty: r.qty, baked: b, status: bakeStatus(r.qty, b) };
+    });
+    var items = 0, done = 0;
+    rows.forEach(function (r) { items += r.qty; done += Math.min(r.baked, r.qty); });
+    return { rows: rows, items: items, bakedItems: done, toGo: items - done };
+  }
+  /** Is every item of this order baked? Returns '' or a plain Fix message. */
+  function bakedGate(order, orders, menu) {
+    var prog = productionProgress(orders, menu, order.eventId).rows, msg = '';
+    order.lines.forEach(function (l) {
+      var r = prog.filter(function (x) { return x.sku === l.sku; })[0];
+      if (r && r.status !== 'baked' && !msg) msg = 'Fix: bake the items first. ' + r.name + ' is ' + Math.min(r.baked, r.qty) + ' of ' + r.qty + ' baked.';
+    });
+    return msg;
+  }
+  /** What an order is, in plain words: waiting-not-packed, ready, collected, noshow, cancelled. */
+  function orderStage(o) {
+    return o.status === 'new' ? (o.packedAt ? 'ready' : 'notpacked') : o.status === 'collected' ? 'collected' : o.status === 'no-show' ? 'noshow' : 'cancelled';
+  }
+  /** Kitchen sets how many of one item are baked. */
+  function* bakeGen(store, req, opts) {
+    opts = opts || {};
+    var acc = checkAccess(store.getUsers ? store.getUsers() : [], req.actor, 'action:bake');
+    if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
+    yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
+    var ev = store.getEvent(req.eventId);
+    if (ev && String(ev.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'Fix: this pickup day is closed and locked.' };
+    var row = productionProgress(store.getOrders(req.eventId), store.menuAll ? store.menuAll() : store.getMenu(req.eventId), req.eventId).rows.filter(function (r) { return r.sku === req.sku; })[0];
+    if (!row) return { ok: false, code: 'NOT_FOUND', message: 'Fix: nobody has ordered that item for this pickup date.' };
+    var n = Number(req.baked);
+    if (req.baked === '' || req.baked == null || !isFinite(n) || n !== Math.floor(n) || n < 0 || n > row.qty)
+      return { ok: false, code: 'VALUE', message: 'Fix: baked must be a whole number from 0 to ' + row.qty + '.' };
+    yield { op: 'write', what: 'saves how many are baked' };
+    store.setBaked(req.eventId, req.sku, n);
+    return { ok: true, baked: n, qty: row.qty, status: bakeStatus(row.qty, n) };
+  }
+
   /** Counter staff actions. Returns {ok, fields} or {ok:false, message}. Pure: the store applies the fields. */
   function actionOrder(order, action, opts) {
     opts = opts || {};
     var st = order.status;
     if (st === 'cancelled') return { ok: false, message: 'Fix: this order was cancelled. It cannot be changed.' };
+    if (action === 'pack') {
+      if (st !== 'new') return { ok: false, message: 'Fix: only an order still waiting to be collected can be packed.' };
+      if (order.packedAt) return { ok: false, message: 'Fix: this order is already packed.' };
+      if (opts.bakedGate) return { ok: false, message: opts.bakedGate };
+      return { ok: true, fields: { packedAt: new Date(opts.now || Date.now()).toISOString() } };
+    }
     if (action === 'collect') {
       if (st === 'collected') return { ok: false, message: 'Fix: this order is already collected and paid.' };
       if (st === 'no-show') return { ok: false, message: 'Fix: this order is marked not collected. Press Undo first.' };
-      if (PAYMENT_METHODS.indexOf(opts.method) < 0) return { ok: false, message: 'Fix: choose how the customer paid: Cash, Zelle or Venmo.' };
+      if (st === 'new' && !order.packedAt) return { ok: false, message: 'Fix: this order is not packed yet. The kitchen marks it packed first.' };
+      if (paidOnline(order)) return { ok: true, fields: { status: 'collected', paymentMethod: 'Card', paidCents: order.totalCents, collectedAt: new Date(opts.now || Date.now()).toISOString() } };
+      if (PAYMENT_METHODS.indexOf(opts.method) < 0) return { ok: false, message: 'Fix: choose how the customer paid: Cash, Card, Zelle or Venmo.' };
       return { ok: true, fields: { status: 'collected', paymentMethod: opts.method, paidCents: order.totalCents, collectedAt: new Date(opts.now || Date.now()).toISOString() } };
     }
     if (action === 'noshow') {
       if (st !== 'new') return { ok: false, message: 'Fix: only an order still waiting to be collected can be marked not collected.' };
+      if (paidOnline(order)) return { ok: true, fields: { status: 'no-show', collectedAt: '' } };
       return { ok: true, fields: { status: 'no-show', paymentMethod: '', paidCents: 0, collectedAt: '' } };
     }
     if (action === 'undo') {
       if (st === 'new') return { ok: false, message: 'Fix: this order is still waiting to be collected. There is nothing to undo.' };
+      if (payState(order) === 'refunded') return { ok: false, message: 'Fix: this payment was already refunded, so the order cannot go back to Ready to collect.' };
+      if (payState(order) === 'credit') return { ok: true, fields: { status: 'new', collectedAt: '', payment: 'Card online (paid)' } };
+      if (paidOnline(order)) return { ok: true, fields: { status: 'new', collectedAt: '' } };
       return { ok: true, fields: { status: 'new', paymentMethod: '', paidCents: 0, collectedAt: '' } };
+    }
+    if (action === 'refund' || action === 'credit') {
+      if (st !== 'no-show' || payState(order) !== 'paid') return { ok: false, message: 'Fix: only a paid-online order marked not collected can be refunded or kept as credit.' };
+      if (action === 'credit') return { ok: true, fields: { payment: 'Card online (credit)' } };
+      return { ok: true, fields: { payment: 'Card online (refunded)', paymentMethod: '', paidCents: 0, refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: opts.by || '' } };
     }
     if (action === 'cancel') {
       if (st !== 'new') return { ok: false, message: 'Fix: only an order still waiting to be collected can be cancelled. Press Undo first.' };
+      if (paidOnline(order)) return { ok: true, fields: { status: 'cancelled', payment: 'Card online (refunded)', paymentMethod: '', paidCents: 0, collectedAt: '' } };
       return { ok: true, fields: { status: 'cancelled', paymentMethod: '', paidCents: 0, collectedAt: '' } };
     }
     return { ok: false, message: 'Fix: that action is not known.' };
   }
 
+
+
+  /** Plain Fix message, or '' when the discount rule is fine. */
+  function checkDiscountRule(r) {
+    var p = Number(r.percent), n = Number(r.minItems);
+    if (r.percent === '' || r.percent == null || !isFinite(p) || p !== Math.floor(p) || p < 1 || p > 50) return 'Fix: % off must be a whole number from 1 to 50.';
+    if (r.minItems === '' || r.minItems == null || !isFinite(n) || n !== Math.floor(n) || n < 2 || n > 99) return 'Fix: the number of items must be a whole number, 2 or more.';
+    return '';
+  }
+  /** Owner changes the multi-buy discount. New orders use it; existing orders keep what they were placed with. Logged. */
+  function* setDiscountGen(store, req, opts) {
+    opts = opts || {};
+    var nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
+    var users = store.getUsers ? store.getUsers() : [], acc = checkAccess(users, req.actor, 'action:discount');
+    if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
+    var bad = checkDiscountRule(req);
+    if (bad) return { ok: false, code: 'CHECK', message: bad };
+    yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
+    var rule = { on: req.on === true || req.on === 'on', percent: Number(req.percent), minItems: Number(req.minItems) };
+    var who = findUser(users, req.actor);
+    yield { op: 'write', what: 'saves the rule and the log line' };
+    store.saveDiscount(rule, who ? who.name : String(req.actor), new Date(nowMs).toISOString());
+    return { ok: true, rule: rule };
+  }
+
+  /* ---------- takings and end-of-day reconciliation ---------- */
+  /** Money taken for one pickup day, by payment method, from the payments recorded at the counter. */
+  function takingsByMethod(orders, eventId) {
+    var out = { methods: {}, totalCents: 0, orders: 0 };
+    RECON_METHODS.forEach(function (m) { out.methods[m] = { method: m, orders: 0, cents: 0 }; });
+    orders.forEach(function (o) {
+      if (o.eventId !== eventId) return;
+      var m = out.methods[takingKey(o)]; if (!m) return;
+      m.orders++; m.cents += o.paidCents || 0; out.orders++; out.totalCents += o.paidCents || 0;
+    });
+    return out;
+  }
+  /**
+   * Compare what the app recorded with what was counted. input = { floatCents, counted: {Cash, Zelle, Venmo} (cents),
+   * notes: {Cash, Zelle, Venmo} }. Expected cash = float + cash takings. Any difference needs a note.
+   * Returns { ok, rows, totals, problems } where problems are plain Fix messages.
+   */
+  function reconcile(takings, input) {
+    var problems = [], rows = [], tot = { orders: 0, takenCents: 0, expectedCents: 0, countedCents: 0, diffCents: 0 };
+    var fl = input.floatCents;
+    if (!(fl >= 0)) problems.push('Fix: write the float like 50.00. It is the cash in the till before the first customer.');
+    RECON_METHODS.forEach(function (m) {
+      var t = takings.methods[m], exp = t.cents + (m === 'Cash' && fl >= 0 ? fl : 0), c = input.counted ? input.counted[m] : null, note = String((input.notes && input.notes[m]) || '').trim();
+      if ((c == null || isNaN(c)) && exp === 0) c = 0;   // nothing expected, nothing to count
+      var have = c != null && !isNaN(c) && c >= 0, diff = have ? c - exp : null;
+      if (!have) problems.push('Fix: write the ' + (m === 'Cash' ? 'cash counted in the drawer' : m + ' amount received') + ', like 0.00.');
+      else if (diff !== 0 && !note) problems.push('Fix: write a note to explain the ' + formatCents(Math.abs(diff)) + (diff < 0 ? ' short' : ' over') + ' for ' + m + '.');
+      rows.push({ method: m, orders: t.orders, takingsCents: t.cents, expectedCents: exp, countedCents: have ? c : null, diffCents: diff, note: note });
+      tot.orders += t.orders; tot.expectedCents += exp; tot.takenCents += t.cents;
+      if (have) { tot.countedCents += c; tot.diffCents += diff; }
+    });
+    return { ok: problems.length === 0, rows: rows, totals: tot, problems: problems };
+  }
+  /** Owner marks the takings reconciled. Records who and when. The day's payments are then locked. */
+  function* reconcileGen(store, req, opts) {
+    opts = opts || {};
+    var nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
+    var users = store.getUsers ? store.getUsers() : [], acc = checkAccess(users, req.actor, 'action:reconcile');
+    if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
+    yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
+    var ev = store.getEvent(req.eventId);
+    if (!ev) return { ok: false, code: 'NOT_FOUND', message: 'Fix: that pickup date was not found.' };
+    if (String(ev.status).toLowerCase() === 'done' || store.getRecon(req.eventId)) return { ok: false, code: 'LOCKED', message: 'Fix: the takings for this day are already reconciled and locked.' };
+    if (String(ev.status).toLowerCase() === 'draft' || isOpen(ev, nowMs)) return { ok: false, code: 'STATE', message: 'Fix: close orders for ' + ev.name + ' before you reconcile the takings.' };
+    var waiting = store.getOrders(req.eventId).filter(function (o) { return o.status === 'new'; }).length;
+    if (waiting) return { ok: false, code: 'STATE', message: 'Fix: ' + waiting + ' order' + (waiting === 1 ? ' is' : 's are') + ' still waiting to be collected. Mark each one at the Counter first.' };
+    var r = reconcile(takingsByMethod(store.getOrders(req.eventId), req.eventId), req);
+    if (!r.ok) return { ok: false, code: 'CHECK', message: r.problems[0], problems: r.problems };
+    var who = findUser(users, req.actor);
+    yield { op: 'write', what: 'saves the reconciliation' };
+    var rec = { floatCents: req.floatCents, rows: r.rows, totals: r.totals, by: who ? who.name : String(req.actor), byEmail: String(req.actor), at: new Date(nowMs).toISOString() };
+    store.saveRecon(req.eventId, rec);
+    return { ok: true, recon: rec };
+  }
+
   /** Same one-at-a-time rule for staff actions, so two counter devices cannot both take payment. */
   function* actionGen(store, req, opts) {
     opts = opts || {};
+    var nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
+    // Access is checked first, on the server, for every call. req.actor is set by the script, not the page.
+    if (!req.token) {
+      var acc = checkAccess(store.getUsers ? store.getUsers() : [], req.actor, 'action:' + req.action);
+      if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
+    } else if (req.action !== 'cancel') return { ok: false, code: 'NO_ACCESS', message: NO_ACCESS };
     yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
     yield { op: 'read', what: 'reads the order' };
     var order = store.getOrder(req.orderNumber);
     if (!order) return { ok: false, code: 'NOT_FOUND', message: 'Fix: that order number was not found.' };
-    var r = actionOrder(order, req.action, { method: req.method, now: typeof opts.now === 'function' ? opts.now() : Date.now() });
+    if (req.token) {
+      var c = customerCancelOk(order, req.token, store.getEvent(order.eventId), nowMs);
+      if (!c.ok) return { ok: false, code: 'NO_ACCESS', message: c.message };
+    }
+    var evt = store.getEvent(order.eventId);
+    if (evt && String(evt.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'Fix: this pickup day is closed and locked. Orders can no longer change.' };
+    if (store.getRecon && store.getRecon(order.eventId) && req.action !== 'pack') return { ok: false, code: 'LOCKED', message: 'Fix: the takings for this day are reconciled and locked. Orders can no longer change.' };
+    var who = findUser(store.getUsers ? store.getUsers() : [], req.actor);
+    var r = actionOrder(order, req.action, { method: req.method, now: nowMs, by: who ? who.name : '', bakedGate: req.action === 'pack' ? bakedGate(order, store.getOrders(order.eventId), store.menuAll ? store.menuAll() : store.getMenu(order.eventId)) : '' });
     if (!r.ok) return { ok: false, code: 'STATE', message: r.message };
     yield { op: 'write', what: 'saves the change to the order' };
     return { ok: true, order: store.updateOrder(req.orderNumber, r.fields) };
+  }
+
+
+  /* ---------- end of the pickup day ---------- */
+  /** The day's numbers. Cancelled orders are left out. takings = money received for the day: card paid online plus payments taken at collection (one rule, shared with Reports). */
+  function daySummary(orders, menu, eventId) {
+    var t = salesReport(orders, menu, [eventId]).totals;
+    return { orders: t.orders, sold: t.ordered, collectedOrders: t.collectedOrders, collected: t.collected, notCollectedOrders: t.noshowOrders,
+      notCollected: t.uncollected, waiting: t.waiting, wasteCents: t.wasteCents, takingsCents: takingsByMethod(orders, eventId).totalCents };
+  }
+  /** '' when the day can be closed, else a plain Fix message. */
+  function closeDayCheck(event, orders, menu, nowMs, recon) {
+    if (!event) return 'Fix: that pickup date was not found.';
+    if (String(event.status).toLowerCase() === 'done') return 'Fix: this day is already closed and locked.';
+    if (String(event.status).toLowerCase() === 'draft') return 'Fix: this pickup date was never opened for orders.';
+    if (isOpen(event, nowMs)) return 'Fix: orders are still open for ' + event.name + '. Press Close now on the Pickup days tab first.';
+    var w = daySummary(orders, menu, event.id).waiting, n = orders.filter(function (o) { return o.eventId === event.id && o.status === 'new'; }).length;
+    if (n > 0 || w > 0) return 'Fix: ' + n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting to be collected. Mark each one as collected or not collected at the Counter first.';
+    if (!recon) return 'Fix: reconcile the takings first. Open Reports, then Takings.';
+    return '';
+  }
+  /** Owner closes the day: the summary is saved with the day and the day is locked. Same lock as orders. */
+  function* closeDayGen(store, req, opts) {
+    opts = opts || {};
+    var nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
+    var acc = checkAccess(store.getUsers ? store.getUsers() : [], req.actor, 'action:closeday');
+    if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
+    yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
+    yield { op: 'read', what: 'reads the day' };
+    var ev = store.getEvent(req.eventId), orders = store.getOrders(req.eventId), menu = store.getMenu(req.eventId);
+    var bad = closeDayCheck(ev, orders, menu, nowMs, store.getRecon ? store.getRecon(req.eventId) : null);
+    if (bad) return { ok: false, code: 'STATE', message: bad };
+    var summary = daySummary(store.getOrders(), store.menuAll ? store.menuAll() : menu, req.eventId);
+    yield { op: 'write', what: 'saves the summary and locks the day' };
+    store.closeEvent(req.eventId, summary, new Date(nowMs).toISOString());
+    return { ok: true, summary: summary, event: store.getEvent(req.eventId) };
   }
 
   function ratePercent(n, d) { return d > 0 ? Math.floor((n * 200 + d) / (2 * d)) : 0; }   // half up
@@ -308,7 +672,7 @@ var Core = (function () {
   function salesReport(orders, menu, eventIds) {
     var price = {}, name = {};
     menu.forEach(function (m) { price[m.eventId + '|' + m.sku] = m.priceCents; if (!name[m.sku]) name[m.sku] = m.name; });
-    var rows = {}, t = { orders: 0, collectedOrders: 0, noshowOrders: 0, ordered: 0, collected: 0, uncollected: 0, waiting: 0, grossCents: 0, discountCents: 0, netCents: 0, wasteCents: 0 };
+    var rows = {}, t = { discountOrders: {}, orders: 0, collectedOrders: 0, noshowOrders: 0, ordered: 0, collected: 0, uncollected: 0, waiting: 0, grossCents: 0, discountCents: 0, netCents: 0, wasteCents: 0 };
     orders.forEach(function (o) {
       if (o.status === 'cancelled' || (eventIds && eventIds.indexOf(o.eventId) < 0)) return;
       t.orders++;
@@ -321,6 +685,7 @@ var Core = (function () {
         else if (o.status === 'no-show') { r.uncollected += l.qty; r.wasteCents += p * l.qty; t.uncollected += l.qty; t.wasteCents += p * l.qty; }
         else { r.waiting += l.qty; t.waiting += l.qty; }
       });
+      if (o.status === 'collected' && o.discountPercent > 0) t.discountOrders[o.discountPercent] = (t.discountOrders[o.discountPercent] || 0) + 1;
       if (o.status === 'collected') { t.collectedOrders++; t.grossCents += gross; t.netCents += o.totalCents; t.discountCents += gross - o.totalCents; }
       if (o.status === 'no-show') t.noshowOrders++;
     });
@@ -331,6 +696,42 @@ var Core = (function () {
   function bestSellers(rows) {
     return rows.filter(function (r) { return r.collected > 0; }).slice()
       .sort(function (a, b) { return (b.collected - a.collected) || (b.salesCents - a.salesCents) || (a.name < b.name ? -1 : 1); });
+  }
+
+  var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  /** '' when the weekday in a pickup day's name matches its date, else a plain Fix message. */
+  function weekdayMismatch(e) {
+    var pick = toMs(e.pickup != null ? e.pickup : e.pickupDate);
+    if (isNaN(pick)) return '';
+    var raw = e.pickup != null ? e.pickup : e.pickupDate, ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(raw));
+    var actual = WEEKDAYS[(ymd ? new Date(+ymd[1], +ymd[2] - 1, +ymd[3]) : new Date(pick)).getDay()], said = null;
+    WEEKDAYS.forEach(function (d) { if (new RegExp('\\b' + d + '\\b', 'i').test(String(e.name || ''))) said = d; });
+    return said && said !== actual ? 'Fix: ' + e.name + ' says ' + said + ' but the pickup date is a ' + actual + '. Change the name or the date.' : '';
+  }
+
+  /* ---------- report periods (US weeks start on Sunday) ---------- */
+  function dayStart(ms) { var d = new Date(ms); d.setHours(0, 0, 0, 0); return d; }
+  /** kind: thisweek, lastweek, thismonth, lastmonth, custom. For custom pass from and to as yyyy-mm-dd. Returns { ok, from, to (ms, whole days), message }. */
+  function periodRange(kind, nowMs, fromStr, toStr) {
+    var t = dayStart(nowMs), a, b;
+    if (kind === 'thisweek' || kind === 'lastweek') {
+      a = new Date(t); a.setDate(a.getDate() - a.getDay() - (kind === 'lastweek' ? 7 : 0));
+      b = new Date(a); b.setDate(b.getDate() + 6);
+    } else if (kind === 'thismonth' || kind === 'lastmonth') {
+      var off = kind === 'lastmonth' ? -1 : 0;
+      a = new Date(t.getFullYear(), t.getMonth() + off, 1); b = new Date(t.getFullYear(), t.getMonth() + off + 1, 0);
+    } else {
+      var re = /^(\d{4})-(\d{2})-(\d{2})$/, fa = re.exec(String(fromStr || '')), fb = re.exec(String(toStr || ''));
+      if (!fa || !fb) return { ok: false, message: 'Fix: choose both a From date and a To date.' };
+      a = new Date(+fa[1], +fa[2] - 1, +fa[3]); b = new Date(+fb[1], +fb[2] - 1, +fb[3]);
+      if (b < a) return { ok: false, message: 'Fix: the To date must not be before the From date.' };
+    }
+    var end = new Date(b); end.setHours(23, 59, 59, 999);
+    return { ok: true, from: a.getTime(), to: end.getTime() };
+  }
+  /** Pickup days (not drafts) whose pickup date is inside the period. */
+  function eventsInPeriod(events, range) {
+    return events.filter(function (e) { var p = toMs(e.pickup != null ? e.pickup : e.pickupDate); return String(e.status).toLowerCase() !== 'draft' && p >= range.from && p <= range.to; });
   }
 
   /** Back office data checks. Returns a list of {eventId, message}; empty means all clear. */
@@ -345,13 +746,15 @@ var Core = (function () {
       var cut = toMs(e.cutoff), pick = toMs(e.pickup != null ? e.pickup : e.pickupDate);
       if (isNaN(cut)) bad('Fix: set a valid order cut-off for ' + nm + '.');
       else if (!isNaN(pick) && cut > pick) bad('Fix: the order cut-off for ' + nm + ' must be before the pickup date.');
+      var wd = weekdayMismatch(e);
+      if (wd) bad(wd);
       if (!items.length) bad('Fix: add at least one item to ' + nm + '.');
       var seen = {};
       items.forEach(function (m) {
         if (seen[m.sku]) bad('Fix: ' + m.name + ' appears twice on ' + nm + '.'); seen[m.sku] = true;
         if (!(m.priceCents >= 1)) bad('Fix: set a price for ' + m.name + ' on ' + nm + '.');
         if (!(m.stock >= 0) || m.stock !== Math.floor(m.stock)) bad('Fix: stock for ' + m.name + ' on ' + nm + ' must be a whole number, 0 or more.');
-        if (!(m.maxPerOrder >= 1)) bad('Fix: the order limit for ' + m.name + ' on ' + nm + ' must be 1 or more.');
+        if (!(m.maxPerOrder >= 1)) bad('Fix: Max per order for ' + m.name + ' on ' + nm + ' must be 1 or more.');
       });
     });
     return out;
@@ -368,8 +771,15 @@ var Core = (function () {
   }
 
   return {
+    ROLES: ROLES, STAFF_ROLES: STAFF_ROLES, ROLE_LABELS: ROLE_LABELS, ROLE_VIEWS: ROLE_VIEWS, ROLE_INFO: ROLE_INFO, NO_ACCESS: NO_ACCESS,
+    makeToken: makeToken, findUser: findUser, roleOf: roleOf, canView: canView, canDo: canDo, checkAccess: checkAccess, signIn: signIn, manageUsers: manageUsers, customerCancelOk: customerCancelOk,
+    bakeStatus: bakeStatus, productionProgress: productionProgress, bakedGate: bakedGate, orderStage: orderStage, bakeGen: bakeGen,
+    takingsByMethod: takingsByMethod, reconcile: reconcile, reconcileGen: reconcileGen,
+    daySummary: daySummary, closeDayCheck: closeDayCheck, closeDayGen: closeDayGen,
+    DEFAULT_DISCOUNT: DEFAULT_DISCOUNT, checkDiscountRule: checkDiscountRule, setDiscountGen: setDiscountGen,
+    weekdayMismatch: weekdayMismatch, periodRange: periodRange, eventsInPeriod: eventsInPeriod,
     checkImage: checkImage, IMAGE_MAX_BYTES: IMAGE_MAX_BYTES,
-    PAYMENT_METHODS: PAYMENT_METHODS, productionList: productionList, packingList: packingList, pickupCounts: pickupCounts, actionOrder: actionOrder, actionGen: actionGen, ratePercent: ratePercent, salesReport: salesReport, bestSellers: bestSellers, checkSetup: checkSetup, ordersFor: ordersFor,
+    PAYMENT_METHODS: PAYMENT_METHODS, RECON_METHODS: RECON_METHODS, payState: payState, paidOnline: paidOnline, onlineHeld: onlineHeld, payOnlineGen: payOnlineGen, takingKey: takingKey, demoCode: demoCode, customerSignIn: customerSignIn, ordersOfCustomer: ordersOfCustomer, orderProgress: orderProgress, nextOpenEvent: nextOpenEvent, productionList: productionList, packingList: packingList, pickupCounts: pickupCounts, actionOrder: actionOrder, actionGen: actionGen, ratePercent: ratePercent, salesReport: salesReport, bestSellers: bestSellers, checkSetup: checkSetup, ordersFor: ordersFor,
     LOW_STOCK_AT: LOW_STOCK_AT, BUNDLE_MIN_ITEMS: BUNDLE_MIN_ITEMS, BUNDLE_PERCENT: BUNDLE_PERCENT,
     toCents: toCents, formatCents: formatCents, percentOf: percentOf,
     stockLeft: stockLeft, itemStatus: itemStatus, isOpen: isOpen, toMs: toMs,
