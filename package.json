@@ -1,1 +1,2 @@
-{ "name": "saltmarsh-orders-demo", "private": true, "scripts": { "build": "node tools/build.js", "test": "node tests/run.js && node tests/page_in_sync.js" } }
+{ "name": "saltmarsh-orders-demo", "private": true, "scripts": { "build": "node tools/build.js", "test": "node tests/run.js && node tests/page_in_sync.js",
+    "test:browser": "python3 tests/browser_check.py && python3 tests/overflow_check.py" } }

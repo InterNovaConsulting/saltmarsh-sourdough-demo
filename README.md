@@ -1,8 +1,5 @@
 # Saltmarsh Sourdough: order page with stock limits
 
-**Live demo:** https://internovaconsulting.github.io/saltmarsh-sourdough-demo/
-
-
 **InterNova demo build with invented data.** No real client. *Connecting what is. Creating what's next.* Saltmarsh Sourdough is an invented bakery. The people, prices, dates and emails (all example.com) are made up. No real payment handles are used.
 
 ## What it does
@@ -123,7 +120,7 @@ Standard retail and bakery wording, kept the same on every screen. No tax is cha
 | SKU | Stock keeping unit: the short code for an item |
 | Price | Price for one item |
 | Stock | Quantity put on sale for that pickup date |
-| Sold, Remaining | Quantity ordered, and stock minus sold |
+| Left | Stock minus items ordered |
 | Order limit | Most of one item allowed in one order |
 | Availability | Available, Only N left, Sold out |
 | Order cut-off | Last moment to place an order |

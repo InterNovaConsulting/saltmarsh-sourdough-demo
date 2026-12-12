@@ -427,8 +427,8 @@ function trick(kind){
 }
 
 /* ---------- roles: kitchen, counter, back office, reports ---------- */
-var WCLASS={h:168,v:232,z:136,n:80,m:128,l:176,p:144,t:168,q:72,w:264,k:88,s:64,a:64,i:176};
-var HCLS={'SKU':'n','Name':'l','Product':'w','Image':'m','Change':'m','Item':'l','Price ($)':'k','Limit':'k','Stock':'k','Order limit':'k','Sold':'s','Remaining':'k','Availability':'p','Active':'a','Order number':'n','Event':'n','Created':'m','Pickup time':'t','Items':'w','Total ($)':'n','Due ($)':'n','Status':'p','Action':'m','Ref':'m','Email':'l','Notes':'l','Payment':'m','Pickup':'m','Order cut-off':'l','Quantity':'n','Paid ($)':'n','Paid ($)':'n','Ordered':'n','Collected':'n','Not collected':'n','To collect':'n','Sales ($)':'m','Rank':'n','Waste value ($)':'m','Share (%)':'n','Measure':'l','Amount ($)':'m','Payment method':'n'};
+var WCLASS={h:168,v:232,z:148,n:80,m:128,l:176,p:144,t:168,q:72,w:264,k:88,s:64,a:64,i:176};
+var HCLS={'SKU':'n','Name':'l','Product':'w','Image':'m','Change':'m','Item':'l','Price ($)':'k','Limit':'k','Stock':'k','Order limit':'k','Sold':'s','Left':'q','Availability':'p','Active':'a','Order number':'n','Event':'n','Created':'m','Pickup time':'t','Items':'w','Total ($)':'n','Due ($)':'n','Status':'p','Action':'m','Ref':'m','Email':'l','Notes':'l','Payment':'m','Pickup':'m','Order cut-off':'l','Quantity':'n','Paid ($)':'n','Paid ($)':'n','Ordered':'n','Collected':'n','Not collected':'n','To collect':'n','Sales ($)':'m','Rank':'n','Waste value ($)':'m','Share (%)':'n','Measure':'l','Amount ($)':'m','Payment method':'n'};
 function nOrders(id){return Core.ordersFor(store.orders,id).filter(function(o){return o.status!=='cancelled'}).length}
 function needsBox(big,decide){return '<div class="sec"><div class="card needs" role="status"><p class="big">'+big+'</p><p class="decide">'+decide+'</p></div></div>'}
 function dateField(id,value,withAll,drafts){
@@ -499,7 +499,7 @@ function renderOffice(){
   h+='<div class="sec">'+subtabs('o',[['orders','Orders ('+store.orders.length+')'],['menu','Menu'],['dates','Pickup days ('+store.events.length+')'],['checks','Checks ('+probs.length+')']],officeTab)+'</div>';
   if(officeTab==='menu'){
     var menu=store.menu.filter(function(m){return m.eventId===staffEvent}),sold=soldFor(staffEvent);
-    h+='<div class="sec"><h2>Menu and prices</h2>'+dateField('o-date',staffEvent,false,true)+'<div id="menu-err" aria-live="polite">'+(imgMsg?(imgMsg.indexOf('Fix:')===0?errAlert(imgMsg):okAlert(esc(imgMsg))):'')+'</div><div class="tw"><table class="g"><thead><tr><th data-w="v">Name</th><th>Price ($)</th><th>Stock</th><th>Limit</th><th data-w="k">Remaining</th><th data-w="z">Availability</th><th>Active</th><th data-w="h">Image</th></tr></thead><tbody>';
+    h+='<div class="sec"><h2>Menu and prices</h2>'+dateField('o-date',staffEvent,false,true)+'<div id="menu-err" aria-live="polite">'+(imgMsg?(imgMsg.indexOf('Fix:')===0?errAlert(imgMsg):okAlert(esc(imgMsg))):'')+'</div><div class="tw"><table class="g"><thead><tr><th data-w="v">Name</th><th>Price ($)</th><th>Stock</th><th>Limit</th><th data-w="q">Left</th><th data-w="z">Availability</th><th>Active</th><th data-w="h">Image</th></tr></thead><tbody>';
     menu.forEach(function(m){var left=Core.stockLeft(m.stock,sold[m.sku]||0),s=Core.itemStatus(left),ix=store.menu.indexOf(m),has=userImgs[m.sku]!=='';
       h+='<tr><td><span class="pcell">'+thumb(m.sku)+'<input type="text" data-m="'+ix+'" data-k="name" value="'+esc(m.name)+'" aria-label="Name of '+esc(m.name)+'"></span></td>'+
        '<td><input type="text" inputmode="decimal" data-m="'+ix+'" class="num" data-k="price" value="'+(m.priceCents/100).toFixed(2)+'" aria-label="Price of '+esc(m.name)+'"></td>'+
@@ -529,7 +529,7 @@ function renderOffice(){
     if(oldO.length)h+='<div class="sec"><details class="card calm flat" id="earlier"'+(earlierOpen?' open':'')+'><summary aria-expanded="'+earlierOpen+'">Earlier orders ('+oldO.length+')</summary><div class="secbody">'+ordTable(oldO)+'</div></details></div>';
   }
   if(officeTab==='checks'){
-    h+='<div class="sec"><h2>Data checks</h2>'+(probs.length?probs.map(function(p){return errAlert(p.message)}).join(''):okAlert('Every pickup date has a name, pickup times, a valid cut-off, and menu items with prices, stock and order limits.'))+'</div>';
+    h+='<div class="sec"><h2>Data checks</h2>'+(probs.length?probs.map(function(p){return errAlert(p.message)}).join('')+'<p class="actions"><button class="btn" type="button" data-sub="o:menu">Fix in Menu</button> <button class="btn ghost" type="button" data-sub="o:dates">Fix in Pickup days</button></p>':okAlert('Every pickup date has a name, pickup times, a valid cut-off, and menu items with prices, stock and order limits.'))+'</div>';
   }
   $('#office-body').innerHTML=h;fixWidths($('#office-body'));
 }
