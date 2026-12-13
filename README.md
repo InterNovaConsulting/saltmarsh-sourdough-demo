@@ -3,17 +3,20 @@
 **InterNova demo build with invented data.** No real client. *Connecting what is. Creating what's next.* Saltmarsh Sourdough is an invented bakery. The people, prices, dates and emails (all example.com) are made up. No real payment handles are used.
 
 ## What it does
-A small bakery sells bread on pickup days only. Stock is tiny, so the same loaf must never be sold twice. People sign in as a role (Customer, Kitchen, Packing, Counter or Owner), and each role sees only its own pages. Every page opens with a plain-words box that says what is happening and what the page is for.
+A small bakery sells bread on pickup days only. Stock is tiny, so the same loaf must never be sold twice. People sign in with one or more roles (Customer, Kitchen, Packing, Counter or Owner), and a person sees only what their roles give them. Every page opens with a plain-words box that says what is happening and what the page is for.
 
 - **Home.** Warm, phone-first, with a photo banner. One clear button: "Order for pickup".
 - **Order (customer, no account).** Two pickup days open at once, each with its own menu, stock, pickup times and cut-off. Items say "Available", "Only 2 left" or "Sold out" in words, with an icon and colour. "Max 4 per order" on each item. Correct totals. The owner's offer (5% off 6 or more items to start with) shows as a note above the menu, before anything is in the basket, and as its own line with a minus sign in the basket, rounded half up. At checkout the customer chooses "Pay now by card" or "Pay at pickup (cash, card, Zelle or Venmo)". Pay now opens a clearly labelled demo checkout page, see "Card payment" below. The order number shows only after the order is saved. The confirmation holds a private link so the customer can view or cancel their own order before the cut-off.
 - **My orders (signed-in customer).** Each order shows its full progress: Ordered, Paid (or Pay at pickup), Being baked, Packed, Ready to collect, Collected. Buttons to view or cancel it.
 - **Kitchen.** To bake only: each item shows Quantity, how many are Baked (a stepper), and a status (Not started, In progress, Baked). The box says, for example, "4 of 5 items baked. 1 to go."
-- **Packing.** A separate role and page. Each order shows To pack, Packed or Waiting for baking, with a Mark packed button once its items are baked. Kitchen cannot pack and Packing cannot bake.
+- **Packing.** A separate role and page. Each order shows To pack, Packed or Waiting for baking, with a Mark packed button once its items are baked. Kitchen cannot pack and Packing cannot bake. Packing can also press Unpack on an order until it is collected.
 - **Counter.** Ready to collect, Paid and collected ("Collected" on a phone), Not collected. Orders that are not packed yet wait in a closed list and cannot be handed over. "Collect" opens a payment step with four buttons: Paid by cash, Paid by card, Paid by Zelle, Paid by Venmo. An order already paid online shows "Paid online", has no payment step, and can be marked collected or Not collected. A paid-online order marked Not collected goes to the owner, who chooses Refund (simulated, shown as Refunded, out of the takings) or Keep as credit (stays in the takings). Neither choice blocks reconciling or Close the day. Staff can mark an order Not collected, and undo a mistake until the day is reconciled.
 - **Back office (owner).** Orders (order number and discount shown by default, more columns on request), Menu (price, stock, Max per order, Still available, image buttons), Pickup days (announce, close, Day summary and Close the day), Discounts (the owner's offer, with a change log) and Checks (data checks with buttons that jump to the fix).
 - **Reports (owner).** Takings, then Sales, Best sellers and Waste, all with a Period (This week, Last week, This month, Last month or Custom dates, written mm/dd/yyyy) and a pickup day. Dates are US style ("Sat, Dec 19, 2026") and weeks run Sunday to Saturday. **Takings is one rule everywhere: money received for that pickup day, which is card paid online plus payments taken at collection.** The Takings tab, the Day summary and the Reports headline show the same figure. Takings shows each day in the period (a table on desktop, two-line rows on a phone). Pick a day to count the drawer: a three-column table (Method, Expected, Counted) with the difference under each field, and a sticky Mark reconciled bar. Kitchen, Packing, Counter, Menu and Reports open on the next pickup day that is still taking orders.
-- **Users and access (owner).** Who can sign in, their role, invite, change role and remove (with a question first).
+- **Money decisions (owner, in Back office).** A paid-online order that was not collected waits for the owner. Refund and Keep as credit each open a confirm step with an optional note. The refund step says it cannot be undone. Keep as credit can be undone with Undo credit until Close the day. After either choice the row reads Refunded or Kept as credit.
+- **Reconcile (owner).** While orders are open, the page says when they close ("Orders close Thu, Dec 17, 6:00 pm. You can reconcile after that.") with a link to the pickup day. The owner can press Reopen reconciliation, give a required reason, and count again. Who, when and why are logged. This is allowed only before Close the day.
+- **Confirmations.** Kitchen shows "Country loaf: 3 of 4 baked". Menu edits name what changed ("Saved: Honey rolls (box of 4), max 4 per order").
+- **Users and access (owner).** Who can sign in, with each person's roles as checkboxes. Invite (tick one or more roles), change roles and remove (with a question first). One sample person, Dana Whitfield, holds both Packing and Counter and sees exactly those two sections.
 - **Photos.** `docs/assets/hero.jpg` and `docs/assets/products/<SKU>.jpg` load beside `docs/index.html` (needed for GitHub Pages). A calm placeholder shows if one is missing. In Back office each menu row has Add image, Change and Remove (JPEG or PNG, up to 2 MB). In this demo the images stay in the browser only.
 - **Demo tools.** A small panel in the footer holds the edge-case buttons (someone else orders the last loaf, the same race with no lock, a double tap, the cut-off passing) and "Reset data". The sign-in page shows a one-line "Demo sign-in" marker. The other screens carry no demo wording.
 
@@ -28,10 +31,22 @@ Open `docs/index.html` in any browser. Nothing else is needed.
 ## Sign-in in a real build
 - **Staff use Google sign-in.** The script is deployed as a web app that runs as the user accessing it, so Google tells the script who is calling. Customers need no account.
 - **The script checks the role on every call.** It reads the signed-in email itself (`Session.getActiveUser().getEmail()`), looks it up in the Users tab, and refuses anything that role may not do. The page never says who it is. A removed user is refused at once.
-- **Pages by role.** Customer: Order, and their own order through the private link; a signed-in customer also has My orders. Kitchen: Kitchen only. Packing: Packing only. Counter: Counter only. Owner: Kitchen, Packing, Counter, Back office, Reports and Users and access. Opening a page by its address without access shows "You don't have access to this. Ask your admin." with a link back.
-- **Actions by role.** Mark baked: Kitchen and Owner. Mark packed: Packing and Owner. Collect, Not collected and Undo: Counter and Owner. Cancel, discount rule, reconcile, Close the day and users: Owner only.
+- **Pages by role.** A person sees only what their roles give them. If they hold two roles they get both, and nothing else. See the access table below.
+- **Actions by role.** Mark baked: Kitchen. Mark packed: Packing. Collect, Not collected and Undo: Counter. Cancel, Refund, Keep as credit, discount rule, reconcile, Close the day and users: Owner. The script checks this on every call, whatever the page sends.
 - **Customers cancel with a private token** that is part of their link. It works only before the cut-off.
-- In this demo the "Sign in as" picker stands in for Google sign-in so that you can try each role.
+- In this demo the staff sign-in lists roles (Owner, Kitchen, Packing, Counter, Packing and Counter, and a Removed user that shows the blocked page), not names. The sample person's name shows only after sign-in, in the header. In the real system everyone signs in with their own Google account.
+
+### Access table
+| Role | Sees | Can do |
+|---|---|---|
+| Customer | Order. My orders after signing in with an email and a code | Order, pay by card or at pickup, follow and cancel their own orders |
+| Kitchen | Kitchen | Record what is baked |
+| Packing | Packing | Mark orders packed once baked |
+| Counter | Counter | Hand over orders, take payment, mark not collected, undo |
+| Owner | Back office, Reports, Users and access | Prices, stock, pickup days, cancel, refund or keep as credit, reconcile, close the day, manage users |
+| Packing and Counter (one person, two roles) | Packing and Counter, nothing else | Mark packed, then hand over and take payment |
+
+Every other view is refused, including when someone types its address (the part after `#`). The browser check tests each role, the combined person and a signed-out customer.
 - Google facts used here are listed with links in `docs/FACTS.md`. Settings differ between deployments, so test with a real second account before launch.
 
 ## Process map (one page)
@@ -73,11 +88,11 @@ Process first: this map comes before any build. On a real job it is agreed in wr
 *Orders*
 | Status | Meaning | Who acts next | Buttons | Goes to |
 |---|---|---|---|---|
-| Being prepared (staff see "Not packed yet") | Saved. Not packed | Packing | Mark packed (Packing); Cancel (Owner, or the customer before the cut-off) | Ready to collect, or Cancelled |
+| Being prepared (staff see "Not packed yet") | Saved. Not packed | Packing | Mark packed, Unpack (Packing); Cancel (Owner, or the customer before the cut-off) | Ready to collect, or Cancelled |
 | Ready to collect | Packed and waiting | Counter | Collect, then Paid by cash, card, Zelle or Venmo (or Mark collected if paid online); Not collected | Paid and collected, or Not collected |
 | Paid and collected | Handed over and paid, with method and time | Nobody | Undo (until the day is reconciled) | Locked when reconciled; counts in takings and sales |
 | Not collected | Not picked up | Owner reads Waste | Undo (until reconciled) | Counts in Waste |
-| Not collected, paid online | Paid by card but not picked up | Owner | Refund, Keep as credit | Refunded (out of takings) or Credit (stays in takings) |
+| Not collected, paid online | Paid by card but not picked up | Owner | Refund (cannot be undone), Keep as credit (Undo credit until Close the day), each with a confirm step | Refunded (out of takings) or Kept as credit (stays in takings) |
 | Cancelled | Cancelled. An order paid online is refunded | Nobody | None | Stock goes back on sale |
 
 *Items to bake*
@@ -146,7 +161,7 @@ The website is one page kept online free. Orders are written into the owner's ow
 - **Events:** event_id, name, pickup_date, cutoff (ISO date and time), status (draft, open, closed, done), slots (separated by `|`), slot_capacity.
 - **Menu:** one row per item per event: event_id, sku, name, description, price, stock, max_per_order, active, baked (filled in by the Kitchen).
 - **Orders:** written by the script, never by hand: order_number, ref, event_id, created_at, name, email, slot, notes, items (`SKU:qty;SKU:qty`), total, payment (Pay at pickup, Card online (pending, paid, not paid or refunded)), status, payment_method, paid_amount, collected_at, token (the private link), packed_at, discount_percent, discount_min_items, discount_amount. Status is new, collected, noshow or cancelled.
-- **Users:** name, email, role (owner, kitchen, packing, counter), status (active, invited, removed), last_active.
+- **Users:** name, email, roles (one or more of owner, kitchen, packing, counter, joined with a semicolon like packing;counter), status (active, invited, removed), last_active.
 - **DaySummaries:** one row per closed day: the numbers saved when the day was locked.
 - **Reconciliation:** one row per payment method per day: expected, counted, difference, note, who and when.
 - **Settings and SettingsLog:** the discount rule, and a line for each change with who and when.
@@ -157,9 +172,9 @@ The website is one page kept online free. Orders are written into the owner's ow
 Nothing new. The page is one static file that can sit on free hosting, and the script and Sheet live in the owner's Google account. Check Google's current limits page for email and script run limits before launch (not verified here, see `docs/FACTS.md`).
 
 ## How it was tested
-`npm test` (Node 18 or later, no packages) runs 111 checks against the real `.gs` files with a mock Sheet and mock lock: money and rounding, stock, slot capacity, form checks, cut-off at the exact second, duplicate submissions, simultaneous orders (25 customers for 7 loaves sells exactly 7; the same race with no lock oversells, which proves the test can catch the problem), roles and access (every action refused for the wrong role, Packing and Kitchen kept apart, removed users, customer cancel by token), customer sign-in with the demo code, baking and packing rules, the counter gate, payment methods, card payment (pending, paid, not paid, refund on cancel), takings and reconciliation (card split, total equals paid orders, expected cash = float + cash taken, difference needs a note, locking), the discount rule (on, off, bounds, new orders only), order progress for the customer, the day summary and Close the day, report periods (weeks start on Sunday, To not before From), and a check that every pickup day name matches the weekday of its date. It also checks that `docs/index.html` holds the current script code.
+`npm test` (Node 18 or later, no packages) runs 117 checks against the real `.gs` files with a mock Sheet and mock lock: money and rounding, stock, slot capacity, form checks, cut-off at the exact second, duplicate submissions, simultaneous orders (25 customers for 7 loaves sells exactly 7; the same race with no lock oversells, which proves the test can catch the problem), roles and access (every action refused for the wrong role, Packing and Kitchen kept apart, removed users, customer cancel by token), customer sign-in with the demo code, baking and packing rules, the counter gate, payment methods, card payment (pending, paid, not paid, refund on cancel), takings and reconciliation (card split, total equals paid orders, expected cash = float + cash taken, difference needs a note, locking), the discount rule (on, off, bounds, new orders only), order progress for the customer, the day summary and Close the day, report periods (weeks start on Sunday, To not before From), and a check that every pickup day name matches the weekday of its date. It also checks that `docs/index.html` holds the current script code.
 
-`python3 tests/browser_check.py` drives the page in a real browser at desktop and phone width: sign-in and roles, the blocked page, users, spacing measured in pixels, same-size fields, no figures in the heading font, customer sign-in with the demo code, My orders, the demo card checkout (Pay and Cancel), the kitchen, packing, counter, takings, discount and report flows, and the order flow with its edge cases. `python3 tests/overflow_check.py` opens 219 screen states at three widths and fails if any text is wider than its box. Both need Playwright for Python and Chromium.
+`python3 tests/browser_check.py` drives the page in a real browser at desktop and phone width: sign-in and roles, the blocked page, users, spacing measured in pixels, same-size fields, no figures in the heading font, customer sign-in with the demo code, My orders, the demo card checkout (Pay and Cancel), the kitchen, packing, counter, takings, discount and report flows, and the order flow with its edge cases. `python3 tests/overflow_check.py` opens 264 screen states at three widths and fails if any text is wider than its box. Both need Playwright for Python and Chromium.
 
 To change the shared rules, edit `src/core.gs`, then run `node tools/build.js` to refresh `docs/index.html`.
 

@@ -34,7 +34,7 @@ function doGet(e) {
     if (view === 'me') {                                   // sign-in step for staff
       var r = Core.signIn(users, who, Date.now());
       if (r.ok) store.saveUsers(users);
-      return json_(r.ok ? { ok: true, name: r.user.name, role: r.user.role, views: Core.ROLE_VIEWS[r.user.role] } : { ok: false, code: 'NO_ACCESS', message: r.message });
+      return json_(r.ok ? { ok: true, name: r.user.name, roles: Core.userRoles(r.user), views: Core.viewsOf(Core.userRoles(r.user)) } : { ok: false, code: 'NO_ACCESS', message: r.message });
     }
     var acc = Core.checkAccess(users, who, 'view:' + view);   // checked on every call
     if (!acc.ok) return json_({ ok: false, code: 'NO_ACCESS', message: acc.message });
@@ -67,7 +67,8 @@ function doPost(e) {
   if (req.action === 'setDiscount') return json_(Core.runSync(Core.setDiscountGen(getStore_(), req), lock));  // owner only, checked inside
   if (req.action === 'reconcile') return json_(Core.runSync(Core.reconcileGen(getStore_(), req), lock));  // owner only, checked inside
   if (req.action === 'payOnline') return json_(Core.runSync(Core.payOnlineGen(getStore_(), req), lock));   // the customer's private token is checked inside
-  if (req.action === 'bake') return json_(Core.runSync(Core.bakeGen(getStore_(), req), lock));       // kitchen or owner, checked inside
+  if (req.action === 'bake') return json_(Core.runSync(Core.bakeGen(getStore_(), req), lock));       // kitchen only, checked inside
+  if (req.action === 'reopenReconciliation') return json_(Core.runSync(Core.reopenGen(getStore_(), req), lock));   // owner only, before Close the day
   if (req.action === 'closeDay') return json_(Core.runSync(Core.closeDayGen(getStore_(), req), lock));   // owner only, checked inside
   // Counter actions (collect, noshow, undo, cancel) and new orders use the same lock.
   var gen = req.action ? Core.actionGen(getStore_(), req) : Core.orderGen(getStore_(), req);

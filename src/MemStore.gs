@@ -37,6 +37,8 @@ MemStore.prototype.closeEvent = function (id, summary, iso) { var e = this.getEv
 MemStore.prototype.setBaked = function (eventId, sku, n) { this.menu.forEach(function (x) { if (x.eventId === eventId && x.sku === sku) x.baked = n; }); };
 MemStore.prototype.getRecon = function (id) { var e = this.getEvent(id); return (e && e.recon) || null; };
 MemStore.prototype.saveRecon = function (id, rec) { this.getEvent(id).recon = rec; };
+MemStore.prototype.clearRecon = function (id, log) { var e = this.getEvent(id); e.recon = null; (e.reopenLog = e.reopenLog || []).push(log); };
+MemStore.prototype.getReopenLog = function (id) { return (this.getEvent(id).reopenLog || []).slice(); };
 MemStore.prototype.getDiscountRule = function () { return this.discount; };
 MemStore.prototype.getDiscountLog = function () { return this.discountLog; };
 MemStore.prototype.saveDiscount = function (rule, by, at) { this.discount = rule; this.discountLog.unshift({ at: at, by: by, on: rule.on, percent: rule.percent, minItems: rule.minItems }); };

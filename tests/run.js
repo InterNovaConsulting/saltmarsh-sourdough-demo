@@ -10,7 +10,7 @@ function test(name, fn) {
   catch (e) { fail++; console.log('  FAIL ' + name + '\n       ' + e.message); }
 }
 const OWNER = 'maple.ashby@example.com', COUNTER = 'jonas.pell@example.com', KITCHEN = 'ines.marlow@example.com', PACKING = 'rafael.costa@example.com', REMOVED = 'tomas.reyes@example.com';
-function users() { return csv('users.csv').slice(1).map(r => ({ name: r[0], email: r[1], role: r[2], status: r[3], lastActive: r[4] })); }
+function users() { return csv('users.csv').slice(1).map(r => ({ name: r[0], email: r[1], roles: r[2].split(';'), status: r[3], lastActive: r[4] })); }
 const T0 = Date.parse('2026-12-14T10:00:00Z');
 const CUT = '2026-12-17T18:00:00Z';
 function fresh(opts) {
@@ -232,7 +232,8 @@ test('sheet store: race on the Sheet version also sells the last item once', () 
 
 console.log('Counter actions (pickup, payment, not collected)');
 function two() { const s = fresh({ cap: 99 }); const a = place(s, req({ lines: [{ sku: 'COUNTRY', qty: 2 }, { sku: 'RYE', qty: 1 }] })).order; const b = place(s, req({ name: 'Second', lines: [{ sku: 'COUNTRY', qty: 1 }] })).order; [a, b].forEach(o => s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' })); return { s, a, b }; }
-const act = (s, num, action, method, o) => Core.runSync(Core.actionGen(s, { orderNumber: num, action, method, actor: OWNER }, Object.assign({ now }, o)), new MockLock());
+const ACTOR = { pack: PACKING, collect: COUNTER, noshow: COUNTER, undo: COUNTER };   // each action is done by the role that owns it
+const act = (s, num, action, method, o) => Core.runSync(Core.actionGen(s, { orderNumber: num, action, method, actor: ACTOR[action] || OWNER }, Object.assign({ now }, o)), new MockLock());
 test('collect takes payment in full with the method and time', () => {
   const { s, a } = two(); const r = act(s, a.orderNumber, 'collect', 'Zelle');
   assert.ok(r.ok); assert.strictEqual(r.order.status, 'collected'); assert.strictEqual(r.order.paidCents, a.totalCents); assert.strictEqual(r.order.paymentMethod, 'Zelle');
@@ -247,7 +248,7 @@ test('an order cannot be collected twice', () => {
 });
 test('two counter devices collecting the same order at once: paid once', () => {
   const { s, a } = two();
-  const out = Core.runInterleaved([{ name: 'Counter 1', gen: Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', method: 'Cash', actor: COUNTER }, { now }) }, { name: 'Counter 2', gen: Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', method: 'Venmo', actor: OWNER }, { now }) }]);
+  const out = Core.runInterleaved([{ name: 'Counter 1', gen: Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', method: 'Cash', actor: COUNTER }, { now }) }, { name: 'Counter 2', gen: Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', method: 'Venmo', actor: COUNTER }, { now }) }]);
   assert.strictEqual(out.results.filter(x => x.result.ok).length, 1); assert.strictEqual(s.getOrder(a.orderNumber).paymentMethod, 'Cash');
   assert.ok(/already collected/.test(out.results[1].result.message));
 });
@@ -370,11 +371,16 @@ test('product image checks: JPEG or PNG, up to 2 MB, plain Fix messages', () => 
 console.log('Sign-in and roles');
 const NOCCESS = Core.NO_ACCESS;
 test('roles: each role sees only its own tabs', () => {
-  const U = users(), tabs = r => ['order', 'kitchen', 'counter', 'office', 'reports', 'users'].filter(v => Core.canView(Core.roleOf(U, r), v)).join();
+  const DANA = 'dana.whitfield@example.com';
+  const U = users(), tabs = r => ['order', 'kitchen', 'packing', 'counter', 'office', 'reports', 'users'].filter(v => Core.canView(Core.roleOf(U, r), v)).join();
   assert.strictEqual(tabs(''), 'order');                       // customer: no sign-in
   assert.strictEqual(tabs(KITCHEN), 'kitchen');
   assert.strictEqual(tabs(COUNTER), 'counter');
-  assert.strictEqual(tabs(OWNER), 'kitchen,counter,office,reports,users');
+  assert.strictEqual(tabs(PACKING), 'packing');
+  assert.strictEqual(tabs(OWNER), 'office,reports,users');      // the owner sees Back office, Reports and Users only
+  assert.strictEqual(tabs(DANA), 'packing,counter');             // two roles: the two sections, nothing else
+  assert.strictEqual(Core.viewsOf(Core.roleOf(U, DANA)).join(), 'packing,counter');
+  assert.ok(Core.canDo(Core.roleOf(U, DANA), 'pack') && Core.canDo(Core.roleOf(U, DANA), 'collect') && !Core.canDo(Core.roleOf(U, DANA), 'bake') && !Core.canDo(Core.roleOf(U, DANA), 'refund'));
 });
 test('roles: a blocked view is refused with the plain message', () => {
   const U = users();
@@ -397,7 +403,7 @@ test('roles: the server refuses actions by the wrong role, even if the page send
   assert.strictEqual(run(KITCHEN, 'collect').code, 'NO_ACCESS'); assert.strictEqual(run('', 'collect').code, 'NO_ACCESS');
   assert.strictEqual(run(COUNTER, 'cancel').code, 'NO_ACCESS');                // only the owner cancels
   assert.strictEqual(s.getOrder(a.orderNumber).status, 'new');
-  assert.ok(run(COUNTER, 'collect').ok); assert.ok(run(OWNER, 'undo').ok); assert.ok(run(OWNER, 'cancel').ok);
+  assert.ok(run(COUNTER, 'collect').ok); assert.strictEqual(run(OWNER, 'undo').code, 'NO_ACCESS'); assert.ok(run(COUNTER, 'undo').ok); assert.ok(run(OWNER, 'cancel').ok);
 });
 test('roles: a customer can cancel only their own order, with the private link, before the cut-off', () => {
   const { s, a, b } = two(); assert.ok(a.token && a.token !== b.token);
@@ -478,7 +484,7 @@ test('close the day: saves the summary, locks the day, and orders can no longer 
 test('sheet: closing the day marks the Events row done and keeps the summary on its own tab', () => {
   const ss = new MockSpreadsheet({ Events: csv('events.csv'), Menu: csv('menu.csv'), Orders: csv('orders.csv'), Subscribers: csv('subscribers.csv'), Users: csv('users.csv'), DaySummaries: csv('day_summaries.csv'), Reconciliation: csv('reconciliation.csv') });
   const store = new SheetStore(ss); const AF = () => Date.parse('2026-12-30T00:00:00Z');
-  ['SM-0001', 'SM-0002'].forEach(n => assert.ok(Core.runSync(Core.actionGen(store, { orderNumber: n, action: 'collect', method: 'Cash', actor: OWNER }, { now: AF }), new MockLock()).ok));
+  ['SM-0001', 'SM-0002'].forEach(n => assert.ok(Core.runSync(Core.actionGen(store, { orderNumber: n, action: 'collect', method: 'Cash', actor: COUNTER }, { now: AF }), new MockLock()).ok));
   const rc = Core.runSync(Core.reconcileGen(store, { eventId: 'E1', actor: OWNER, floatCents: 5000, counted: { Cash: 8175, Zelle: 0, Venmo: 0 }, notes: {} }, { now: AF }), new MockLock()); assert.ok(rc.ok, rc.message);
   const r = Core.runSync(Core.closeDayGen(store, { eventId: 'E1', actor: OWNER }, { now: AF }), new MockLock());
   assert.ok(r.ok, r.message); assert.strictEqual(ss.tabs.Events.rows[1][4], 'done');
@@ -496,7 +502,7 @@ test('bake progress: Not started, In progress (1 of 3), Baked, and the summary c
   const { s } = kitchenDay(); let p = prog(s);
   assert.strictEqual(p.items, 4); assert.strictEqual(p.bakedItems, 0); assert.strictEqual(p.rows[0].status, 'notstarted');
   assert.ok(bake(s, KITCHEN, 'COUNTRY', 1).ok); p = prog(s); assert.strictEqual(p.rows[0].status, 'inprogress'); assert.strictEqual(p.bakedItems, 1); assert.strictEqual(p.toGo, 3);
-  assert.ok(bake(s, KITCHEN, 'COUNTRY', 3).ok); assert.ok(bake(s, OWNER, 'RYE', 1).ok); p = prog(s);
+  assert.ok(bake(s, KITCHEN, 'COUNTRY', 3).ok); assert.ok(bake(s, KITCHEN, 'RYE', 1).ok); p = prog(s);
   assert.deepStrictEqual(p.rows.map(r => r.status), ['baked', 'baked']); assert.strictEqual(p.toGo, 0);
 });
 test('bake progress: whole numbers from 0 to the quantity, kitchen or owner only, nothing for items nobody ordered', () => {
@@ -510,7 +516,7 @@ test('packing gate: an order cannot be packed until its items are baked', () => 
   let r = pack(PACKING, a); assert.ok(!r.ok && /bake the items first\. Country loaf is 0 of 3 baked/.test(r.message)); assert.ok(!s.getOrder(a.orderNumber).packedAt);
   bake(s, KITCHEN, 'COUNTRY', 3); r = pack(PACKING, b); assert.ok(r.ok); assert.ok(s.getOrder(b.orderNumber).packedAt);                // b only has Country loaf
   r = pack(PACKING, a); assert.ok(!r.ok && /Seeded rye is 0 of 1/.test(r.message));                                                      // a also needs rye
-  bake(s, KITCHEN, 'RYE', 1); assert.ok(pack(OWNER, a).ok); assert.ok(/already packed/.test(pack(PACKING, a).message));
+  bake(s, KITCHEN, 'RYE', 1); assert.ok(pack(PACKING, a).ok); assert.ok(/already packed/.test(pack(PACKING, a).message));
   assert.strictEqual(pack(COUNTER, a).code, 'NO_ACCESS'); assert.strictEqual(pack(KITCHEN, a).code, 'NO_ACCESS');   // only Packing and Owner pack
 });
 test('counter gate: Collect is refused until the kitchen has packed the order; plain stages', () => {
@@ -623,10 +629,10 @@ test('events in a period use the pickup date and skip drafts', () => {
 console.log('Card payment, packing role and customer sign-in');
 test('packing is its own role with its own page', () => {
   const u = users();
-  assert.strictEqual(Core.roleOf(u, PACKING), 'packing');
+  assert.strictEqual(Core.roleOf(u, PACKING).join(), 'packing');
   assert.ok(Core.canView('packing', 'packing') && !Core.canView('packing', 'kitchen') && !Core.canView('packing', 'counter'));
   assert.ok(Core.canView('kitchen', 'kitchen') && !Core.canView('kitchen', 'packing'));
-  assert.ok(Core.canView('owner', 'packing') && Core.canView('owner', 'kitchen'));
+  assert.ok(!Core.canView('owner', 'packing') && !Core.canView('owner', 'kitchen') && !Core.canView('owner', 'counter') && Core.canView('owner', 'office') && Core.canView('owner', 'reports') && Core.canView('owner', 'users'));
   assert.ok(Core.canDo('packing', 'pack') && !Core.canDo('packing', 'bake') && Core.canDo('kitchen', 'bake') && !Core.canDo('kitchen', 'pack'));
   assert.strictEqual(Core.ROLE_VIEWS.customer.join(), 'order,orders');
 });
@@ -703,6 +709,61 @@ test('progress for the customer: Ordered, Paid or Pay at pickup, Being baked, Pa
 test('next open pickup day is the first one still taking orders', () => {
   const evs = [{ id: 'A', status: 'closed', pickup: 1000, cutoff: new Date(0).toISOString() }, { id: 'B', status: 'open', pickup: 5e12, cutoff: new Date(4e12).toISOString() }, { id: 'C', status: 'open', pickup: 6e12, cutoff: new Date(5e12).toISOString() }];
   assert.strictEqual(Core.nextOpenEvent(evs, 2e12).id, 'B');
+});
+test('forms report every problem at once, each with the field it belongs to', () => {
+  const U = users(), r = Core.manageUsers(U, OWNER, 'invite', { name: '', email: 'x', role: 'kitchen' });
+  assert.ok(!r.ok && r.problems.length === 2 && r.problems[0].field === 'name' && r.problems[1].field === 'email');
+  const d = setRule(fresh(), OWNER, { on: true, percent: 0, minItems: 1 });
+  assert.ok(!d.ok && d.problems.length === 2 && d.problems[0].field === 'percent' && d.problems[1].field === 'minItems');
+  const t = Core.takingsByMethod([], 'E1'), rc = Core.reconcile(t, { floatCents: NaN, counted: {}, notes: {} });
+  assert.ok(!rc.ok && rc.items[0].field === 'float' && rc.items.length === rc.problems.length);
+});
+test('users: a person can hold several roles; the last Owner is protected', () => {
+  const U = users(), set = (email, roles) => Core.manageUsers(U, OWNER, 'setRoles', { email, roles });
+  assert.ok(set(KITCHEN, ['kitchen', 'packing']).ok); assert.strictEqual(Core.roleOf(U, KITCHEN).join(), 'kitchen,packing');
+  assert.ok(Core.canView(Core.roleOf(U, KITCHEN), 'packing') && !Core.canView(Core.roleOf(U, KITCHEN), 'counter'));
+  assert.ok(/at least one role/.test(set(KITCHEN, []).message));
+  assert.ok(/at least one Owner/.test(set(OWNER, ['kitchen']).message));
+  assert.ok(set(OWNER, ['owner', 'counter']).ok);
+  const inv = Core.manageUsers(U, OWNER, 'invite', { name: 'Lee Park', email: 'lee.park@example.com', roles: ['counter', 'packing'] });
+  assert.ok(inv.ok); assert.strictEqual(inv.user.roles.join(), 'packing,counter');
+  assert.ok(/at least one role/.test(Core.manageUsers(U, OWNER, 'invite', { name: 'A B', email: 'ab@example.com', roles: [] }).message));
+});
+test('unpack: Packing only, until the order is collected', () => {
+  const { s, a } = two(); bake(s, KITCHEN, 'COUNTRY', 3); bake(s, KITCHEN, 'RYE', 1); assert.ok(s.getOrder(a.orderNumber).packedAt);
+  const run = who => Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'unpack', actor: who }, { now }), new MockLock());
+  assert.strictEqual(run(COUNTER).code, 'NO_ACCESS'); assert.strictEqual(run(OWNER).code, 'NO_ACCESS');
+  assert.ok(run(PACKING).ok); assert.ok(!s.getOrder(a.orderNumber).packedAt); assert.ok(/not packed/.test(run(PACKING).message));
+  assert.ok(act(s, a.orderNumber, 'pack').ok); assert.ok(act(s, a.orderNumber, 'collect', 'Cash').ok); assert.ok(/already collected/.test(run(PACKING).message));
+});
+test('refund and credit keep an optional note; credit can be undone by the owner until the day is closed; a refund cannot', () => {
+  const s = fresh({ cap: 99 }); const o = place(s, req({ pay: 'card' })).order, q = place(s, req({ name: 'Q', lines: [{ sku: 'RYE', qty: 1 }] })).order;
+  [o, q].forEach(x => { s.updateOrder(x.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }); payNow(s, x, 'paid'); assert.ok(act(s, x.orderNumber, 'noshow').ok); });
+  const go = (n, action, who, note) => Core.runSync(Core.actionGen(s, { orderNumber: n, action, note, actor: who }, { now }), new MockLock());
+  assert.ok(go(q.orderNumber, 'credit', OWNER, '  Called, will collect Monday  ').ok); assert.strictEqual(s.getOrder(q.orderNumber).payNote, 'Called, will collect Monday');
+  assert.strictEqual(go(q.orderNumber, 'uncredit', COUNTER).code, 'NO_ACCESS');
+  assert.ok(go(q.orderNumber, 'uncredit', OWNER).ok); assert.strictEqual(Core.payState(s.getOrder(q.orderNumber)), 'paid');
+  assert.ok(go(o.orderNumber, 'refund', OWNER, 'Customer asked').ok); assert.strictEqual(s.getOrder(o.orderNumber).payNote, 'Customer asked');
+  assert.ok(/only an order kept as credit/.test(go(o.orderNumber, 'uncredit', OWNER).message)); assert.ok(/already refunded/.test(go(o.orderNumber, 'undo', COUNTER).message));
+});
+test('reopen reconciliation: owner only, reason required and logged, only before Close the day', () => {
+  const s = fresh({ cap: 99 }); const o = place(s, req({})).order; s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }); assert.ok(act(s, o.orderNumber, 'collect', 'Cash').ok);
+  s.getEvent('E1').cutoff = new Date(0).toISOString();
+  const tk = Core.takingsByMethod(s.orders, 'E1'), cnt = {}; Core.RECON_METHODS.forEach(m => { cnt[m] = tk.methods[m].cents + (m === 'Cash' ? 5000 : 0); });
+  const rec = () => Core.runSync(Core.reconcileGen(s, { eventId: 'E1', actor: OWNER, floatCents: 5000, counted: cnt, notes: {} }, { now }), new MockLock());
+  const reopen = (who, reason) => Core.runSync(Core.reopenGen(s, { eventId: 'E1', reason, actor: who }, { now }), new MockLock());
+  assert.ok(/not reconciled/.test(reopen(OWNER, 'x').message)); assert.ok(rec().ok);
+  assert.strictEqual(reopen(COUNTER, 'x').code, 'NO_ACCESS'); assert.strictEqual(reopen(OWNER, '  ').field, 'reason'); assert.ok(s.getRecon('E1'));
+  assert.ok(reopen(OWNER, 'Counted the till twice').ok); assert.ok(!s.getRecon('E1'));
+  const lg = s.getReopenLog('E1'); assert.strictEqual(lg.length, 1); assert.strictEqual(lg[0].reason, 'Counted the till twice'); assert.strictEqual(lg[0].by, 'Maple Ashby');
+  assert.ok(rec().ok); assert.ok(closeDay(s, OWNER).ok); assert.ok(/closed and locked/.test(reopen(OWNER, 'late').message));
+});
+test('reconcile block names the time orders close, or the orders still waiting', () => {
+  const s = fresh({ cap: 99 }); const e = s.getEvent('E1'); e.cutoff = new Date(5e12).toISOString();
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(Core.reconcileBlock(e, s.orders, now(), 'Thu, Dec 17, 6:00 pm'))), { text: 'Orders close Thu, Dec 17, 6:00 pm. You can reconcile after that.', link: 'dates' });
+  const o = place(s, req({})).order; e.cutoff = new Date(0).toISOString();
+  assert.ok(/1 order is still waiting/.test(Core.reconcileBlock(e, s.orders, now(), 'x').text));
+  s.updateOrder(o.orderNumber, { status: 'collected' }); assert.strictEqual(Core.reconcileBlock(e, s.orders, now(), 'x').text, '');
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

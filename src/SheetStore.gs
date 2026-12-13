@@ -41,7 +41,7 @@ SheetStore.prototype._orders = function () {
   return this._rows('Orders').map(function (o) {
     return { orderNumber: o.order_number, ref: String(o.ref), eventId: String(o.event_id), slot: o.slot, status: o.status,
       name: o.name, email: o.email, notes: o.notes, createdAt: o.created_at instanceof Date ? o.created_at.toISOString() : String(o.created_at),
-      totalCents: Core.toCents(o.total), payment: o.payment, paymentMethod: o.payment_method || '', paidCents: Core.toCents(o.paid_amount || 0) || 0, collectedAt: o.collected_at || '', refundedAt: o.refunded_at || '', refundedBy: o.refunded_by || '', packedAt: o.packed_at instanceof Date ? o.packed_at.toISOString() : String(o.packed_at || ''), token: String(o.token || ''),
+      totalCents: Core.toCents(o.total), payment: o.payment, paymentMethod: o.payment_method || '', paidCents: Core.toCents(o.paid_amount || 0) || 0, collectedAt: o.collected_at || '', refundedAt: o.refunded_at || '', payNote: o.pay_note || '', refundedBy: o.refunded_by || '', packedAt: o.packed_at instanceof Date ? o.packed_at.toISOString() : String(o.packed_at || ''), token: String(o.token || ''),
       discountCents: Core.toCents(o.discount_amount || 0) || 0, discountPercent: parseInt(o.discount_percent, 10) || 0, discountMinItems: parseInt(o.discount_min_items, 10) || 0,
       lines: String(o.items).split(';').filter(Boolean).map(function (p) { var a = p.split(':'); return { sku: a[0], qty: parseInt(a[1], 10) || 0 }; }) };
   });
@@ -60,6 +60,7 @@ SheetStore.prototype.updateOrder = function (num, f) {
       if (f.packedAt !== undefined) sheet.getRange(r + 1, col('packed_at')).setValue(f.packedAt);
       if (f.refundedAt !== undefined && col('refunded_at') > 0) sheet.getRange(r + 1, col('refunded_at')).setValue(f.refundedAt);
       if (f.refundedBy !== undefined && col('refunded_by') > 0) sheet.getRange(r + 1, col('refunded_by')).setValue(f.refundedBy);
+      if (f.payNote !== undefined && col('pay_note') > 0) sheet.getRange(r + 1, col('pay_note')).setValue(f.payNote);
       if (f.collectedAt !== undefined) sheet.getRange(r + 1, col('collected_at')).setValue(f.collectedAt);
       return this.getOrder(num);
     }
@@ -97,10 +98,10 @@ SheetStore.prototype.appendOrder = function (o) {
   return Object.assign({}, o, { orderNumber: orderNumber, paymentMethod: '', paidCents: 0, collectedAt: '' });
 };
 
-/** Users tab: name, email, role, status (active, invited, removed), last_active. */
+/** Users tab: name, email, roles (one or more, joined with a semicolon, like packing;counter), status (active, invited, removed), last_active. */
 SheetStore.prototype.getUsers = function () {
   return this._rows('Users').map(function (u) {
-    return { name: String(u.name), email: String(u.email), role: String(u.role).toLowerCase(), status: String(u.status).toLowerCase(),
+    return { name: String(u.name), email: String(u.email), roles: String(u.roles).toLowerCase().split(/[;,]/).map(function (r) { return r.trim(); }).filter(String), status: String(u.status).toLowerCase(),
       lastActive: u.last_active instanceof Date ? u.last_active.toISOString() : String(u.last_active || '') };
   });
 };
@@ -108,7 +109,7 @@ SheetStore.prototype.getUsers = function () {
 SheetStore.prototype.saveUsers = function (users) {
   var sh = this.ss.getSheetByName('Users');
   sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 5).clearContent();
-  if (users.length) sh.getRange(2, 1, users.length, 5).setValues(users.map(function (u) { return [u.name, u.email, u.role, u.status, u.lastActive || '']; }));
+  if (users.length) sh.getRange(2, 1, users.length, 5).setValues(users.map(function (u) { return [u.name, u.email, Core.userRoles(u).join(';'), u.status, u.lastActive || '']; }));
 };
 
 /** All menu rows (every pickup date), so the day summary can price old orders. */
@@ -145,6 +146,20 @@ SheetStore.prototype.saveRecon = function (id, rec) {
   rec.rows.forEach(function (r) {
     sh.appendRow([id, r.method, r.orders, (r.expectedCents / 100).toFixed(2), (r.countedCents / 100).toFixed(2), (r.diffCents / 100).toFixed(2), r.note, rec.by, rec.at]);
   });
+};
+
+/** Reopening a reconciliation: the old rows are set aside (their event id is renamed) and the reason is logged on the ReconLog tab. */
+SheetStore.prototype.clearRecon = function (id, log) {
+  var sh = this.ss.getSheetByName('Reconciliation');
+  if (sh) {
+    var values = sh.getDataRange().getValues();
+    for (var r = 1; r < values.length; r++) if (String(values[r][0]) === String(id)) sh.getRange(r + 1, 1).setValue('reopened-' + id);
+  }
+  var lg = this.ss.getSheetByName('ReconLog') || this.ss.insertSheet('ReconLog');
+  lg.appendRow([id, log.at, log.by, log.reason]);
+};
+SheetStore.prototype.getReopenLog = function (id) {
+  return this._rows('ReconLog').filter(function (r) { return String(r.event_id) === String(id); }).map(function (r) { return { at: String(r.at), by: r.by, reason: r.reason }; });
 };
 
 /** Settings tab (key, value) holds the multi-buy discount. SettingsLog keeps who changed it and when. */

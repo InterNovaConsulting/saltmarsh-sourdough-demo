@@ -38,9 +38,9 @@ async def run():
         for w in (1280, 1024, 390):
             ctx = await b.new_context(viewport={'width': w, 'height': 900}, is_mobile=(w < 700), has_touch=(w < 700))
             async def fresh(view=None, pack=False):
-                pg = await ctx.new_page(); await pg.goto(URL); await pg.wait_for_timeout(300)
+                pg = await ctx.new_page(); await pg.clock.set_fixed_time('2026-12-12T09:00:00'); await pg.goto(URL); await pg.wait_for_timeout(300)
                 if view in ('kitchen', 'packing', 'counter', 'office', 'reports', 'users'):
-                    await pg.evaluate("__demo.signIn('maple.ashby@example.com')")
+                    await pg.evaluate("__demo.signIn('%s')" % {'kitchen': 'ines.marlow@example.com', 'packing': 'rafael.costa@example.com', 'counter': 'jonas.pell@example.com'}.get(view, 'maple.ashby@example.com'))
                 if pack: await pg.evaluate("__demo.store().orders.filter(o => o.name === 'Jonas Pell' && o.eventId === 'E1')[0].packedAt = new Date().toISOString()")
                 if view: await pg.click(f'nav [data-go={view}]')
                 return pg
@@ -59,7 +59,7 @@ async def run():
             pg = await fresh('counter'); await pg.click('#notpacked summary'); await chk(pg, 'counter not packed yet open')
             pg = await fresh('kitchen'); await pg.click('[data-bakeby="COUNTRY:-1"]'); await chk(pg, 'kitchen in progress')
             pg = await fresh('kitchen'); await pg.fill('[data-bake=RYE]', '9'); await pg.press('[data-bake=RYE]', 'Tab'); await chk(pg, 'kitchen bake error')
-            pg = await fresh('kitchen'); await pg.click('[data-bakeby="BUN:1"]'); await pg.click('nav [data-go=packing]'); await pg.click('[data-act=pack]'); await chk(pg, 'packing packed')
+            pg = await fresh('kitchen'); await pg.click('[data-bakeby="BUN:1"]'); await pg.evaluate("__demo.signIn('rafael.costa@example.com')"); await pg.click('nav [data-go=packing]'); await pg.click('[data-act=pack]'); await chk(pg, 'packing packed')
             pg = await fresh('counter', True); await pg.locator('[data-open]').last.click(); await chk(pg, 'counter detail')
             pg = await fresh('counter', True); await pg.locator('[data-open]').last.click(); await pg.click('[data-act=collect][data-method=Cash]'); await pg.wait_for_timeout(200)
             for sub in ('c:paid', 'c:missed'):
@@ -92,6 +92,12 @@ async def run():
             pg = await fresh('order'); await pg.click('#demo-tools summary'); await chk(pg, 'order demo tools open')
             pg = await fresh('order'); await pg.locator('[data-event=E2]').click(); await chk(pg, 'order second event')
             pg = await fresh(); await pg.click('footer [data-go=signin]'); await chk(pg, 'staff sign-in')
+            pg = await fresh('users'); await chk(pg, 'users with role checkboxes')
+            pg = await fresh('counter', True); await pg.locator('[data-open]').first.click(); await pg.click('[data-act=noshow]'); await pg.evaluate("__demo.signIn('maple.ashby@example.com')"); await pg.click('nav [data-go=office]'); await pg.click('[data-sub=\"o:orders\"]'); await pg.click('[data-payask^=\"refund\"]'); await chk(pg, 'back office refund confirm step')
+            pg = await fresh('counter', True); await pg.locator('[data-open]').first.click(); await pg.click('[data-act=noshow]'); await pg.evaluate("__demo.signIn('maple.ashby@example.com')"); await pg.click('nav [data-go=office]'); await pg.click('[data-sub=\"o:orders\"]'); await pg.click('[data-payask^=\"credit\"]'); await pg.click('[data-payok]'); await chk(pg, 'back office kept as credit with Undo credit')
+            pg = await fresh('reports'); await pg.click('[data-sub="r:takings"]'); await pg.locator('[data-takeday=E0]:visible').click(); await pg.click('[data-reopen=ask]'); await pg.click('#reopen-yes'); await chk(pg, 'reopen reconciliation, reason missing')
+            pg = await fresh(); await pg.evaluate("__demo.signIn('dana.whitfield@example.com')"); await chk(pg, 'Packing and Counter person')
+            pg = await fresh(); await pg.evaluate("__demo.signIn('maple.ashby@example.com')"); await pg.click('nav [data-go=users]'); await pg.click('#invite summary'); await pg.uncheck('#u-role-kitchen'); await pg.click('#send-invite'); await chk(pg, 'invite with no role ticked')
             pg = await fresh(); await pg.click('footer [data-go=signin]'); await pg.click('[data-signin="tomas.reyes@example.com"]'); await chk(pg, 'sign-in blocked')
             pg = await fresh(); await pg.evaluate("location.hash='#office'"); await pg.wait_for_timeout(150); await chk(pg, 'no access screen')
             for who, tab in (('ines.marlow@example.com', 'Kitchen'), ('rafael.costa@example.com', 'Packing'), ('jonas.pell@example.com', 'Counter')):
@@ -102,6 +108,14 @@ async def run():
             pg = await fresh('office'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-closenow=E1]'); await pg.click('[data-daysum=E1]'); await chk(pg, 'day summary, orders waiting')
             pg = await fresh('users'); await chk(pg, 'users and access')
             pg = await fresh('users'); await pg.click('#invite summary'); await pg.click('#send-invite'); await chk(pg, 'users invite errors')
+            pg = await fresh('order'); await pg.click('[data-inc=COUNTRY]'); await pg.fill('#f-name', 'Maya Torres'); await pg.click('#place'); await chk(pg, 'order partly filled, summary with links')
+            pg = await fresh('order'); [await pg.click('[data-inc=COUNTRY]') for _ in range(5)]; await chk(pg, 'order stepper at the max says why')
+            pg = await fresh('order'); await pg.click('[data-dec=COUNTRY]'); await chk(pg, 'order stepper at 0 says why')
+            pg = await fresh('order'); await pg.click('[data-event=E3]') if await pg.locator('[data-event=E3]').count() else None; await pg.evaluate("__demo.store().events.filter(e => e.id === 'E1')[0].cutoff = new Date(Date.now() - 1000).toISOString()"); await pg.click('[data-event=E1]'); await pg.click('#place'); await chk(pg, 'order closed day, Place order shows a summary')
+            pg = await fresh('users'); await pg.click('#invite summary'); await pg.fill('#u-name', 'Priya Nair'); await pg.click('#send-invite'); await chk(pg, 'users invite, one field missing')
+            pg = await fresh('reports'); await pg.fill('#t-float', ''); await pg.click('#take-save'); await chk(pg, 'takings reconcile errors, summary')
+            pg = await fresh('kitchen'); await pg.click('[data-bakeby="BUN:-1"]'); await chk(pg, 'kitchen bake at 0 says why')
+            pg = await fresh(); await pg.click('#whoami [data-go=signin]'); await pg.click('#c-send'); await chk(pg, 'customer sign-in, empty email summary')
             pg = await fresh('users'); await pg.click('details:has-text("Removed people") summary'); await pg.click('details:has-text("What each role") summary'); await chk(pg, 'users, all details open')
             pg = await fresh('users'); await pg.click('[data-remove="jonas.pell@example.com"]'); await chk(pg, 'users remove question')
             pg = await fresh('order'); await pg.click('[data-inc=COUNTRY]'); await pg.fill('#f-name', 'Maya Torres'); await pg.fill('#f-email', 'maya.torres@example.com'); await pg.check('input[value="9:00 am to 10:00 am"]'); await pg.click('#place'); await pg.wait_for_timeout(1300); await pg.click('[data-mine]'); await chk(pg, 'my order (private link)')
@@ -109,8 +123,8 @@ async def run():
             pg = await fresh('counter', True); await pg.locator('[data-open]').last.click(); await chk(pg, 'counter detail, four methods')
             pg = await fresh('counter'); await pg.locator('[data-open]').first.click(); await chk(pg, 'counter online order panel')
             pg = await fresh('counter', True); await pg.locator('[data-open]').first.click(); await pg.click('[data-act=noshow]'); await pg.click('[data-sub="c:missed"]'); await chk(pg, 'counter paid-online no-show, refund or credit')
-            pg = await fresh('counter', True); await pg.locator('[data-open]').first.click(); await pg.click('[data-act=noshow]'); await pg.click('[data-sub="c:missed"]'); await pg.click('[data-act=credit]'); await chk(pg, 'counter kept as credit')
-            pg = await fresh('counter', True); await pg.locator('[data-open]').first.click(); await pg.click('[data-act=noshow]'); await pg.click('[data-sub="c:missed"]'); await pg.click('[data-act=refund]'); await chk(pg, 'counter refunded')
+            pg = await fresh('counter', True); await pg.locator('[data-open]').first.click(); await pg.click('[data-act=noshow]'); await pg.evaluate("__demo.signIn('maple.ashby@example.com')"); await pg.click('nav [data-go=office]'); await pg.click('[data-sub="o:orders"]'); await chk(pg, 'back office paid-online no-show, refund or credit'); pg = await fresh('counter', True); await pg.locator('[data-open]').first.click(); await pg.click('[data-act=noshow]'); await pg.evaluate("__demo.signIn('maple.ashby@example.com')"); await pg.click('nav [data-go=office]'); await pg.click('[data-sub="o:orders"]'); await pg.click('[data-payask^="credit"]'); await pg.click('[data-payok]'); await chk(pg, 'back office kept as credit')
+            pg = await fresh('counter', True); await pg.locator('[data-open]').first.click(); await pg.click('[data-act=noshow]'); await pg.evaluate("__demo.signIn('maple.ashby@example.com')"); await pg.click('nav [data-go=office]'); await pg.click('[data-sub="o:orders"]'); await pg.click('[data-payask^="refund"]'); await pg.click('[data-payok]'); await pg.evaluate("__demo.signIn('jonas.pell@example.com')"); await pg.click('nav [data-go=counter]'); await pg.click('[data-sub="c:missed"]'); await chk(pg, 'counter refunded row')
             pg = await fresh('reports'); await pg.click('[data-sub="r:takings"]'); await pg.locator('[data-takeday=E0]:visible').click(); await chk(pg, 'takings reconciled day')
             for per in ('thisweek', 'lastweek', 'lastmonth', 'custom'):
                 pg = await fresh('reports'); await pg.click('[data-period=' + per + ']'); await chk(pg, 'takings period ' + per)

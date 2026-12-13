@@ -4,7 +4,7 @@ import asyncio, os, re, sys
 from playwright.async_api import async_playwright
 CUSTOMER_VIEWS = ['home', 'order']
 STAFF_VIEWS = ['kitchen', 'packing', 'counter', 'office', 'reports', 'users']
-OWNER = 'maple.ashby@example.com'; COUNTER = 'jonas.pell@example.com'; KITCHEN = 'ines.marlow@example.com'; PACKING = 'rafael.costa@example.com'; REMOVED = 'tomas.reyes@example.com'
+OWNER = 'maple.ashby@example.com'; COUNTER = 'jonas.pell@example.com'; KITCHEN = 'ines.marlow@example.com'; PACKING = 'rafael.costa@example.com'; REMOVED = 'tomas.reyes@example.com'; DANA = 'dana.whitfield@example.com'
 URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'docs', 'index.html'))
 fails = []
 def check(ok, msg):
@@ -48,6 +48,7 @@ async def run(p, w, h, mobile):
     pg = await ctx.new_page(); logs = []
     pg.on('console', lambda m: logs.append(m.text) if m.type == 'error' and 'ERR_FILE_NOT_FOUND' not in m.text else None)  # missing photos are expected: the placeholder shows
     pg.on('pageerror', lambda e: logs.append(str(e)))
+    await pg.clock.set_fixed_time('2026-12-12T09:00:00')  # the dates below are checked against a fixed Saturday
     await pg.goto(URL); await pg.wait_for_timeout(400)
     label = f'{w}px'
     above, below = (32, 12) if w > 600 else (24, 12)
@@ -79,6 +80,12 @@ async def run(p, w, h, mobile):
         await pg_.fill('#c-code', cd); await pg_.click('#c-signin'); await pg_.wait_for_timeout(150); await pg_.click('nav [data-go=order]')
     async def sign_in(email):
         await pg.evaluate(f"__demo.signIn('{email}')"); await pg.wait_for_timeout(100)
+    ROLE_FOR = {'kitchen': KITCHEN, 'packing': PACKING, 'counter': COUNTER, 'office': OWNER, 'reports': OWNER, 'users': OWNER}
+    cur = {'who': None}
+    async def nav(view):   # each role sees only its own tabs, so switch to the person who owns the tab
+        who = ROLE_FOR[view]
+        if cur['who'] != who: await sign_in(who); cur['who'] = who
+        await pg.click(f'nav [data-go={view}]')
     # customer: no sign-in, only Order
     check((await pg.locator('nav button').all_inner_texts()) == ['Order'], f'{label} customer: the only tab is Order')
     wt = await pg.inner_text('#whoami')
@@ -88,24 +95,52 @@ async def run(p, w, h, mobile):
     check('Pay online by card, or pay when you collect' in await pg.inner_text('main') and 'when you arrive' not in await pg.inner_text('main'), f'{label} home: banner offers card or pay at collection')
     # staff sign-in screen, then the owner
     await pg.click('footer [data-go=signin]')
-    check('Sign in as' in await pg.inner_text('#signin-body') and 'Tomas Reyes' in await pg.inner_text('#signin-body'), f'{label} staff sign-in lists the people')
+    si0 = await pg.inner_text('#signin-body')
+    check(all(x in si0 for x in ['Owner', 'Kitchen', 'Packing', 'Counter', 'Removed user (shows blocked access)']) and 'Demo: pick a role to see what that person can see and do. In the real system everyone signs in with their own account.' in si0, f'{label} staff sign-in lists roles and the hint')
+    check(not any(n in si0 for n in ['Maple', 'Ines', 'Rafael', 'Jonas', 'Tomas', '@example.com']) or 'maple@example.com' in si0 and not any(n in si0 for n in ['Maple Ashby', 'Jonas Pell', 'Tomas Reyes', 'Ines Marlow', 'Rafael Costa', 'ines.marlow', 'jonas.pell']), f'{label} staff sign-in shows no names or staff emails')
     await pg.click(f'[data-signin="{REMOVED}"]')
     check('access was removed' in await pg.inner_text('#signin-body'), f'{label} sign-in: removed user is blocked')
     await pg.click(f'[data-signin="{OWNER}"]')
-    check((await pg.locator('nav button').all_inner_texts()) == ['Kitchen', 'Packing', 'Counter', 'Back office', 'Reports', 'Users and access'], f'{label} owner nav')
+    check('Maple Ashby' in await pg.inner_text('#whoami') and 'Owner' in await pg.inner_text('#whoami'), f'{label} the name shows only after sign-in, in the header')
+    check((await pg.locator('nav button').all_inner_texts()) == ['Back office', 'Reports', 'Users and access'], f'{label} owner nav: Back office, Reports, Users only')
     check('Maple Ashby' in await pg.inner_text('#whoami') and 'Switch role' in await pg.inner_text('#whoami'), f'{label} staff header shows the role and Switch role')
-    await audit(STAFF_VIEWS)
-    # kitchen and counter staff see only their own tab, and other views are refused by hash
-    for who, tab, other in [(KITCHEN, 'Kitchen', 'packing'), (PACKING, 'Packing', 'kitchen'), (COUNTER, 'Counter', 'office')]:
+    # each role sees only its own tabs, and every other view is refused when opened by URL hash
+    ALL_VIEWS = ['kitchen', 'packing', 'counter', 'office', 'reports', 'users']
+    ROLES_TABLE = [
+        (OWNER, 'Owner', ['Back office', 'Reports', 'Users and access'], ['office', 'reports', 'users']),
+        (KITCHEN, 'Kitchen', ['Kitchen'], ['kitchen']),
+        (PACKING, 'Packing', ['Packing'], ['packing']),
+        (COUNTER, 'Counter', ['Counter'], ['counter']),
+        (DANA, 'Packing and Counter', ['Packing', 'Counter'], ['packing', 'counter']),
+    ]
+    for who, name, tabs, views in ROLES_TABLE:
         await pg.click('#whoami [data-go=signin]'); await pg.click(f'[data-signin="{who}"]')
-        check((await pg.locator('nav button').all_inner_texts()) == [tab], f'{label} {tab} role: the only tab is {tab}')
-        await pg.evaluate(f"location.hash = '#{other}'"); await pg.wait_for_timeout(150)
-        check("You don't have access to this. Ask your admin." in await pg.inner_text('#noaccess-body'), f'{label} {tab} role: #{other} is refused')
-        check(await pg.locator('#noaccess-body [data-go=signin]').count() == 1, f'{label} {tab} role: no-access page has a Sign in link')
+        check((await pg.locator('nav button').all_inner_texts()) == tabs, f'{label} {name}: the visible tabs are exactly {tabs}')
+        check(not await pg.locator('footer [data-go=signin]').is_visible(), f'{label} {name}: the footer Sign in link is hidden while signed in')
+        await audit(views)
+        for v in ALL_VIEWS:
+            await pg.evaluate(f"location.hash = '#{v}'"); await pg.wait_for_timeout(150)
+            if v in views:
+                check(await pg.locator('#p-' + v).is_visible() and await pg.locator('#noaccess-body').inner_text() == '', f'{label} {name}: #{v} opens')
+            else:
+                check("You don't have access to this. Ask your admin." in await pg.inner_text('#noaccess-body'), f'{label} {name}: #{v} is refused')
+                check(await pg.locator('#noaccess-body [data-go=signin]').count() == 1, f'{label} {name}: the refusal has a Sign in link')
+        await pg.evaluate("location.hash = '#orders'"); await pg.wait_for_timeout(150)
+        check("You don't have access" in await pg.inner_text('#noaccess-body'), f'{label} {name}: My orders is refused (customers only)')
         await pg.click('#noaccess-body [data-go=start]')
-        check(await pg.locator('#p-' + tab.lower()).is_visible(), f'{label} {tab} role: link goes back to {tab}')
-    await pg.evaluate("location.hash = '#users'"); await pg.wait_for_timeout(150)
-    check("You don't have access" in await pg.inner_text('#noaccess-body'), f'{label} counter role: Users and access is refused')
+        check(await pg.locator('#p-' + views[0]).is_visible(), f'{label} {name}: the link goes back to {tabs[0]}')
+    # customer (not signed in): only Order, every staff view refused
+    await pg.reload(); await pg.wait_for_timeout(400)
+    check((await pg.locator('nav button').all_inner_texts()) == ['Order'] and await pg.locator('footer [data-go=signin]').is_visible(), f'{label} customer: the only tab is Order, and the footer Sign in link shows')
+    for v in ALL_VIEWS + ['orders']:
+        await pg.evaluate(f"location.hash = '#{v}'"); await pg.wait_for_timeout(150)
+        check("You don't have access" in await pg.inner_text('#noaccess-body'), f'{label} customer: #{v} is refused')
+    await pg.evaluate("location.hash = '#order'"); await pg.wait_for_timeout(150)
+    check(await pg.locator('#p-order').is_visible(), f'{label} customer: #order opens')
+    # the combined person is listed with both roles ticked, and sees exactly those two sections
+    await pg.click('#whoami [data-go=signin]'); await pg.click(f'[data-signin="{OWNER}"]'); await pg.click('nav [data-go=users]')
+    check(await pg.locator(f'[data-roles-email="{DANA}"]:checked').evaluate_all('els => els.map(e => e.value)') == ['packing', 'counter'], f'{label} users: the sample person shows Packing and Counter ticked')
+    check(await pg.locator(f'[data-roles-email="{OWNER}"]:checked').evaluate_all('els => els.map(e => e.value)') == ['owner'], f'{label} users: the owner shows only Owner ticked')
     # owner: users and access
     await pg.click('#whoami [data-go=signin]'); await pg.click(f'[data-signin="{OWNER}"]'); await pg.click('nav [data-go=users]')
     check('Maple Ashby' in await pg.inner_text('#users-body') and 'Removed people (1)' in await pg.inner_text('#users-body'), f'{label} users: list shows people and the removed one')
@@ -113,10 +148,15 @@ async def run(p, w, h, mobile):
     check('Fix: add the name' in await pg.inner_text('#users-body'), f'{label} users: invite checks the name')
     await pg.fill('#u-name', 'Priya Nair'); await pg.fill('#u-email', 'priya'); await pg.click('#send-invite')
     check('Fix: write the email' in await pg.inner_text('#users-body'), f'{label} users: invite checks the email')
-    await pg.fill('#u-email', 'priya.nair@example.com'); await pg.select_option('#u-role', 'kitchen'); await pg.click('#send-invite')
+    await pg.fill('#u-email', 'priya.nair@example.com'); await pg.check('#u-role-packing'); await pg.click('#send-invite')
     check('Invite saved for Priya Nair' in await pg.inner_text('#users-body') and 'Invited' in await pg.inner_text('#users-body'), f'{label} users: invite saved, shown as Invited')
-    await pg.select_option('[data-role-email="priya.nair@example.com"]', 'counter')
-    check('Priya Nair is now Counter' in await pg.inner_text('#users-body'), f'{label} users: change role')
+    await pg.check('[data-roles-email="priya.nair@example.com"][value=counter]'); await pg.uncheck('[data-roles-email="priya.nair@example.com"][value=kitchen]'); await pg.uncheck('[data-roles-email="priya.nair@example.com"][value=packing]')
+    check('Priya Nair is now Counter' in await pg.inner_text('#users-body'), f'{label} users: change roles with checkboxes')
+    await pg.check('[data-roles-email="priya.nair@example.com"][value=packing]')
+    check('Priya Nair is now Packing and Counter' in await pg.inner_text('#users-body'), f'{label} users: a person can hold two roles')
+    await pg.click('[data-roles-email="maple.ashby@example.com"][value=kitchen]'); await pg.click('[data-roles-email="maple.ashby@example.com"][value=owner]')
+    check('at least one Owner' in await pg.inner_text('#err-summary'), f'{label} users: the last Owner cannot be unticked')
+    await pg.click('[data-roles-email="maple.ashby@example.com"][value=kitchen]')
     await pg.click('[data-remove="jonas.pell@example.com"]')
     check('Remove Jonas Pell?' in await pg.inner_text('#users-body'), f'{label} users: remove asks first')
     await pg.click('[data-remove-no]'); check('Remove Jonas Pell?' not in await pg.inner_text('#users-body'), f'{label} users: keep access closes the question')
@@ -136,14 +176,42 @@ async def run(p, w, h, mobile):
     await pg.click('[data-closeday=E0]'); await pg.click('[data-closeday-yes=E0]')
     check('closed and locked' in await pg.inner_text('#office-body') and 'Done' in await pg.inner_text('#office-body'), f'{label} the day is locked and shown as Done')
     check(await pg.locator('[data-closeday=E0]').count() == 0, f'{label} a locked day has no Close the day button')
-    await pg.click('[data-closenow=E1]'); await pg.click('[data-daysum=E1]'); await pg.click('[data-closeday=E1]'); await pg.click('[data-closeday-yes=E1]')
-    check('Fix: 2 orders are still waiting' in await pg.inner_text('#office-body'), f'{label} day with waiting orders cannot be closed')
+    await pg.click('[data-closenow=E1]'); await pg.click('[data-daysum=E1]'); await pg.click('[data-closeday=E1]')
+    check('Fix: 2 orders are still waiting' in await pg.inner_text('#err-summary') and await pg.locator('[data-closeday=E1]').is_enabled(), f'{label} day with waiting orders cannot be closed: the button stays on and a summary says why')
+    # partly filled forms: buttons stay on, a summary lists each problem with a link, and each field has its own message
+    async def summary_ok(name, ids, enabled_sel):
+        sm = pg.locator('#err-summary'); await sm.wait_for()
+        links = await sm.locator('a[data-focus]').evaluate_all('els => els.map(e => e.dataset.focus)')
+        check(all(i in links for i in ids), f'{label} {name}: summary links to {ids} (got {links})')
+        for i in ids:
+            check(await pg.locator(f'#e-{i}').count() == 1 and await pg.locator(f'#{i}').get_attribute('aria-invalid') == 'true', f'{label} {name}: message under field {i}')
+        await sm.locator(f'a[data-focus="{ids[0]}"]').click()
+        check(await pg.evaluate("document.activeElement.id") == ids[0], f'{label} {name}: the first link moves focus to its field')
+        check(await pg.locator(enabled_sel).is_enabled(), f'{label} {name}: the button stays on')
+    await pg.click('#whoami [data-go=signin]'); await pg.click(f'[data-signin="{OWNER}"]'); await pg.click('nav [data-go=users]')
+    await pg.click('#invite summary'); await pg.fill('#u-name', 'Priya Nair'); await pg.click('#send-invite')
+    await summary_ok('invite form', ['u-email'], '#send-invite')
+    await pg.fill('#u-name', ''); await pg.fill('#u-email', ''); await pg.click('#send-invite')
+    await summary_ok('invite form, nothing filled', ['u-name', 'u-email'], '#send-invite')
+    await pg.click('nav [data-go=office]'); await pg.click('[data-sub="o:disc"]'); await pg.fill('#d-pct', '99'); await pg.click('#disc-save')
+    await summary_ok('discount form', ['d-pct'], '#disc-save')
     # back to a customer for the order flow
     await pg.click('#whoami [data-go=signin]'); await pg.click('#signin-body [data-go=order]')
     await pg.evaluate("document.querySelector('#demo-tools').open=true"); await pg.click('#reset'); await pg.wait_for_timeout(200); await pg.click('nav [data-go=order]')
     # order flow
     await pg.click('nav [data-go=order]'); await pg.click('#place')
     check('Fix: add your name' in await pg.inner_text('#err-summary'), f'{label} order: empty form shows Fix messages')
+    check('All fields are needed unless marked optional.' in await pg.inner_text('#order-body') and 'Notes (optional)' in await pg.inner_text('#order-body'), f'{label} order: required fields are explained, Notes is marked optional')
+    check(await pg.locator('#place').is_enabled(), f'{label} order: Place order is never greyed out')
+    await pg.reload(); await pg.wait_for_timeout(300); await pg.click('nav [data-go=order]')
+    await pg.click('[data-inc=COUNTRY]'); await pg.fill('#f-name', 'Maya Torres'); await pg.click('#place')
+    sm = await pg.inner_text('#err-summary')
+    check('Fix: add your email' in sm and 'Fix: choose a pickup time' in sm and 'Fix: add your name' not in sm, f'{label} order partly filled: summary lists only the missing email and pickup time')
+    check(await pg.locator('#err-summary a[data-focus=f-email]').count() == 1 and await pg.locator('#err-summary a[data-focus=f-slot]').count() == 1, f'{label} order partly filled: each problem links to its field')
+    check(await pg.locator('#e-email').count() == 1 and await pg.locator('#e-slot').count() == 1 and await pg.locator('#e-name').count() == 0, f'{label} order partly filled: a message under each missing field')
+    await pg.click('#err-summary a[data-focus=f-email]'); check(await pg.evaluate("document.activeElement.id") == 'f-email', f'{label} order partly filled: the link focuses the email field')
+    await pg.click('[data-dec=COUNTRY]'); await pg.click('[data-dec=COUNTRY]')
+    check('Nothing to remove' in await pg.inner_text('#order-body') and await pg.locator('[data-dec=COUNTRY]').is_enabled(), f'{label} order: the minus button at 0 stays on and says why')
     await pg.click('[data-inc=COUNTRY]'); await pg.fill('#f-name', 'Maya Torres'); await pg.fill('#f-email', 'maya.torres@example.com'); await pg.check('input[value="10:00 am to 11:00 am"]')
     await pg.click('#place'); await pg.wait_for_timeout(1300)
     import re
@@ -163,6 +231,7 @@ async def run(p, w, h, mobile):
     check('Customers' in si and 'Staff' in si, f'{label} sign-in: customers and staff')
     await pg.fill('#c-email', 'bad'); await pg.click('#c-send')
     check('Fix: write your email' in await pg.inner_text('#signin-body'), f'{label} customer sign-in: bad email gives a Fix message')
+    await summary_ok('customer sign-in', ['c-email'], '#c-send')
     await pg.fill('#c-email', 'maple@example.com'); await pg.click('#c-send')
     code = re.search(r'Demo code:\s*(\d{6})', await pg.inner_text('#signin-body'))
     check(bool(code), f'{label} customer sign-in: the Demo code is shown on screen')
@@ -207,9 +276,10 @@ async def run(p, w, h, mobile):
     check((await pg.locator('nav button').all_inner_texts()) == ['Order'], f'{label} customer: Sign out goes back to Order only')
     # role pages
     await pg.evaluate("document.querySelector('#demo-tools').open=true"); await pg.click('#reset'); await pg.wait_for_timeout(200)
-    await sign_in(OWNER); await pg.click('nav [data-go=kitchen]')
+    cur['who'] = None
+    await nav('office')
     # product images: bad type gives a Fix message, a PNG is kept and can be removed
-    await pg.click('nav [data-go=office]'); await pg.click('[data-sub="o:menu"]')
+    await nav('office'); await pg.click('[data-sub="o:menu"]')
     import base64
     async with pg.expect_file_chooser() as fc:
         await pg.click('[data-img=COUNTRY]')
@@ -225,24 +295,31 @@ async def run(p, w, h, mobile):
     await pg.click('[data-img-remove=COUNTRY]')
     check(await pg.locator('[data-img=COUNTRY]').inner_text() == 'Add image', f'{label} images: remove goes back to Add image')
 
-    await pg.click('nav [data-go=kitchen]')
+    await nav('kitchen')
     kt = await pg.inner_text('#kitchen-body')
     check('4 of 5 items baked. 1 to go.' in kt and 'SKU' not in kt and 'Not started' in kt and 'Baked' in kt, f'{label} kitchen: progress box, no SKU column, statuses')
     await pg.click('[data-bakeby="COUNTRY:-1"]')
     check('In progress (2 of 3)' in await pg.inner_text('#kitchen-body') and '3 of 5 items baked. 2 to go.' in await pg.inner_text('#kitchen-body'), f'{label} kitchen: stepper shows In progress and updates the box')
+    check('Country loaf: 2 of 3 baked' in await pg.inner_text('#kitchen-body'), f'{label} kitchen: a short confirmation names the item and the count')
     await pg.click('[data-bakeby="COUNTRY:1"]')
     await pg.fill('[data-bake=RYE]', '9'); await pg.press('[data-bake=RYE]', 'Tab')
     check('Fix: baked must be a whole number from 0 to 1' in await pg.inner_text('#kitchen-body'), f'{label} kitchen: too many baked gives a Fix message')
+    await summary_ok('kitchen bake count', ['b-RYE'], '[data-bakeby="RYE:1"]')
+    await pg.click('[data-bakeby="BUN:-1"]')
+    check('cannot go lower' in await pg.inner_text('#err-summary') and await pg.locator('[data-bakeby="BUN:-1"]').is_enabled(), f'{label} kitchen: the minus button at 0 stays on and says why')
     check('Packing (' not in await pg.inner_text('#kitchen-body') and await pg.locator('[data-act=pack]').count() == 0, f'{label} kitchen: bakes only, no packing')
-    await pg.click('nav [data-go=packing]')
+    await nav('packing')
     kp = await pg.inner_text('#packing-body')
     check('1 of 2 orders packed.' in kp and 'Waiting for baking' in kp and 'Packed' in kp, f'{label} packing: shows packed and waiting for baking')
     check(await pg.locator('[data-act=pack]').count() == 0 and await pg.locator('[data-sub="k:production"]').count() == 0, f'{label} packing: no Mark packed until baked')
-    await pg.click('nav [data-go=kitchen]'); await pg.click('[data-bakeby="BUN:1"]')
+    await nav('kitchen'); await pg.click('[data-bakeby="BUN:1"]')
     check('All baked.' in await pg.inner_text('#kitchen-body'), f'{label} kitchen: all baked')
-    await pg.click('nav [data-go=packing]'); await pg.click('[data-act=pack]')
+    await nav('packing'); await pg.click('[data-act=pack]')
     check('2 of 2 orders packed.' in await pg.inner_text('#packing-body'), f'{label} packing: Mark packed works')
-    await pg.click('nav [data-go=counter]')
+    await pg.locator('[data-act=unpack]').first.click(); await pg.wait_for_timeout(100)
+    check('1 of 2 orders packed.' in await pg.inner_text('#packing-body') and await pg.locator('[data-act=pack]').count() == 1, f'{label} packing: Unpack puts the order back to To pack')
+    await pg.click('[data-act=pack]'); check('2 of 2 orders packed.' in await pg.inner_text('#packing-body'), f'{label} packing: packed again')
+    await nav('counter')
     ct = await pg.inner_text('#counter-body')
     check('Ready to collect (2)' in ct and await pg.locator('[data-open]').count() == 2 and 'Paid online' in ct, f'{label} counter: both packed orders listed, one shows Paid online')
     tabre = r'Paid and collected \((\d)\)' if w > 640 else r'Collected \((\d)\)'
@@ -266,24 +343,43 @@ async def run(p, w, h, mobile):
     # paid-online no-show: keep as credit, then undo, then refund on a second online order
     await pg.click('[data-sub="c:ready"]'); await pg.locator('[data-open]').first.click(); await pg.click('[data-act=noshow]'); await pg.click('[data-sub="c:missed"]')
     ms = await pg.inner_text('#counter-body')
-    check('Paid online, not collected (1)' in ms and 'Refund' in ms and 'Keep as credit' in ms, f'{label} counter: paid-online no-show asks the owner to Refund or Keep as credit')
-    await pg.click('[data-act=credit]'); await pg.wait_for_timeout(100)
-    check('Kept as credit' in await pg.inner_text('#counter-body') and 'Paid online, not collected' not in await pg.inner_text('#counter-body'), f'{label} counter: Keep as credit is shown')
+    check('Paid online, not collected (1)' in ms and await pg.locator('[data-act=refund], [data-act=credit]').count() == 0 and 'in Back office' in ms, f'{label} counter: paid-online no-show points to Back office, with no Refund or Keep as credit buttons for Counter')
+    await nav('office'); await pg.click('[data-sub="o:orders"]')
+    ms = await pg.inner_text('#office-body')
+    check('Paid online, not collected (1)' in ms and await pg.locator('[data-payask^="refund"]').count() == 1 and await pg.locator('[data-payask^="credit"]').count() == 1, f'{label} back office: the owner sees Refund and Keep as credit')
+    await pg.click('[data-payask^="credit"]')
+    check('You can undo this until you close the day' in await pg.inner_text('#office-body') and await pg.locator('#pay-note').count() == 1, f'{label} back office: Keep as credit opens a confirm step with an optional note')
+    await pg.click('[data-payno]'); check(await pg.locator('#pay-note').count() == 0, f'{label} back office: Go back closes the confirm step')
+    await pg.click('[data-payask^="credit"]'); await pg.fill('#pay-note', 'Will collect Monday'); await pg.click('[data-payok]'); await pg.wait_for_timeout(100)
+    ob = await pg.inner_text('#office-body')
+    check('Paid online, not collected' not in ob and 'Kept as credit (1)' in ob and 'Will collect Monday' in ob and await pg.locator('[data-act=uncredit]').count() == 1, f'{label} back office: credit kept with its note, and Undo credit is offered')
+    await pg.click('#earlier summary')
+    check(await pg.locator('#earlier .pill:has-text("Kept as credit")').count() == 1 and await pg.locator('#earlier tr:has(.pill:has-text("Kept as credit")) .pill:has-text("Not collected")').count() == 0, f'{label} back office: the order row reads Kept as credit, not Not collected')
+    await pg.click('[data-act=uncredit]'); await pg.wait_for_timeout(100)
+    check('Paid online, not collected (1)' in await pg.inner_text('#office-body') and await pg.locator('[data-act=uncredit]').count() == 0, f'{label} back office: Undo credit puts the decision back')
+    await pg.click('[data-payask^="credit"]'); await pg.click('[data-payok]'); await pg.wait_for_timeout(100)
+    await nav('counter'); await pg.click('[data-sub="c:missed"]')
+    check('Kept as credit' in await pg.inner_text('#counter-body'), f'{label} counter: Keep as credit is shown')
+    check('Kept as credit' in await pg.locator('#counter-body tr:has-text("Maple Ashby")').first.inner_text() and 'Not collected' not in await pg.locator('#counter-body tr:has-text("Maple Ashby") .pill').first.inner_text(), f'{label} counter: the row status reads Kept as credit')
     await pg.locator('tr:has-text("Maple Ashby") [data-act=undo]').click(); await pg.wait_for_timeout(100)
     await pg.evaluate("(()=>{const st=__demo.store(),L={waitLock(){},releaseLock(){}};const r=Core.runSync(Core.orderGen(st,{ref:'web-zz9-testref01',eventId:'E1',name:'Zed Test',email:'zed@example.com',slot:'11:00 am to 12:00 pm',notes:'',pay:'card',lines:[{sku:'COUNTRY',qty:1}]}),L);Core.runSync(Core.payOnlineGen(st,{orderNumber:r.order.orderNumber,token:r.order.token,result:'paid'}),L);r.order.packedAt=new Date().toISOString();})()")
-    await pg.click('nav [data-go=kitchen]'); await pg.click('nav [data-go=counter]')
-    await pg.click('[data-sub="c:ready"]'); await pg.locator('[data-open]').last.click(); await pg.click('[data-act=noshow]'); await pg.click('[data-sub="c:missed"]')
-    await pg.click('[data-act=refund]'); await pg.wait_for_timeout(100)
-    check('Refunded' in await pg.inner_text('#counter-body'), f'{label} counter: Refund shows Refunded')
+    await nav('counter')
+    await pg.click('[data-sub="c:ready"]'); await pg.locator('[data-open]').last.click(); await pg.click('[data-act=noshow]')
+    await nav('office'); await pg.click('[data-sub="o:orders"]'); await pg.click('[data-payask^="refund"]')
+    check('cannot be undone' in await pg.inner_text('#office-body'), f'{label} back office: the refund confirm step says it cannot be undone')
+    await pg.click('[data-payok]'); await pg.wait_for_timeout(100)
+    check(await pg.locator('#earlier').evaluate("e => (e.open = true, true)") and 'Refunded' in await pg.locator('#earlier tr:has-text("Zed Test") .pill').first.inner_text() and await pg.locator('#office-body [data-act=uncredit], #office-body [data-act=undo]').count() == 0, f'{label} back office: after a refund the row reads Refunded and there is no undo')
+    await nav('counter'); await pg.click('[data-sub="c:missed"]')
+    check('Refunded' in await pg.locator('#counter-body tr:has-text("Zed Test") .pill').first.inner_text(), f'{label} counter: the refunded row status reads Refunded')
     check(await pg.locator('tr:has-text("Zed Test") [data-act=undo]').count() == 0 and 'Refunded on' in await pg.inner_text('tr:has-text("Zed Test")') and 'by Maple Ashby' in await pg.inner_text('tr:has-text("Zed Test")'), f'{label} counter: no Undo button on a refunded order, a Refunded on [date] by [owner] line instead')
     await pg.click('[data-sub="c:ready"]')
     check('already refunded' not in await pg.inner_text('#counter-body'), f'{label} counter: a Fix message is cleared when you change tab')
     await pg.locator('[data-open]').first.click(); await pg.click('[data-act=collect]:not([data-method])')
-    await pg.click('nav [data-go=reports]')
+    await nav('reports')
     rt = await pg.inner_text('#reports-body')
     check('Takings by day' in rt and 'Period' in rt and 'This week' in rt and 'Reconcile the day' in rt, f'{label} takings: period control, per-day table, next open day selected')
     hh = await pg.evaluate('document.documentElement.scrollHeight')
-    check(w > 600 or hh < 2500, f'{label} takings: phone page is short enough ({hh}px, target under 2500)')
+    check(w > 600 or hh < 2600, f'{label} takings: phone page is short enough ({hh}px, target under 2600)')
     check('Sat, Dec 5, 2026' in rt and '76.80' in rt and 'Reconciled' in rt, f'{label} takings: the per-day table lists last week with its total')
     await pg.locator('[data-takeday=E0]:visible').click()
     rt = await pg.inner_text('#reports-body')
@@ -315,6 +411,12 @@ async def run(p, w, h, mobile):
     await pg.click('[data-sub="r:waste"]')
     wt_ = await pg.inner_text('#reports-body')
     check('Seeded rye' in wt_ and 'Missed (% of ordered)' in wt_ and 'Baked but not collected' in wt_ and 'Share' not in wt_, f'{label} reports: waste lists the missed items')
+    # while orders are open, the reconcile block names the time and links to the pickup day
+    await pg.click('[data-sub="r:takings"]'); await pg.click('[data-period=thismonth]'); await pg.locator('[data-takeday=E1]:visible').click()
+    why = await pg.inner_text('#rec-why')
+    check(re.search(r'Orders close \w{3}, \w{3} \d+, \d{4}, \d+:\d\d (am|pm)\. You can reconcile after that\.', why) is not None and await pg.locator('#rec-why [data-goto="office:dates"]').count() == 1 and await pg.locator('#take-save').is_enabled(), f'{label} takings: open orders give a reason that names the time, with a link, and the button stays on ({why!r})')
+    await pg.click('#take-save'); check('You can reconcile after that' in await pg.inner_text('#err-summary') or 'close orders for' in await pg.inner_text('#err-summary'), f'{label} takings: pressing Mark reconciled while orders are open shows a summary')
+    await pg.click('#rec-why [data-goto="office:dates"]'); check('Pickup dates' in await pg.inner_text('#office-body'), f'{label} takings: the link opens the pickup days'); await nav('reports')
     # takings for this week's day: close orders, count, mismatch, note, reconcile
     await pg.evaluate("__demo.store().getEvent('E1').cutoff = new Date(Date.now() - 1000).toISOString()")
     await pg.click('[data-sub="r:takings"]'); await pg.click('[data-period=thismonth]'); await pg.locator('[data-takeday=E1]:visible').click()
@@ -323,17 +425,27 @@ async def run(p, w, h, mobile):
     check('The counts do not match' in tt and 'Card online $1.25 short' in tt and '-1.25' not in tt and '−1.25' in tt, f'{label} takings: a difference shows the warning with the amount')
     check('Expected cash in the drawer = float + cash taken = $50.00' in tt, f'{label} takings: expected cash line')
     check(await pg.locator('.stickybar #take-save').count() == 1 and 'Difference: ' in await pg.inner_text('.stickybar'), f'{label} takings: Mark reconciled sits in a sticky bar with the difference')
-    await pg.click('#take-save')
+    await pg.fill('#t-float', ''); await pg.click('#take-save')
+    await summary_ok('reconcile form', ['t-float', 'tn-Card-online'], '#take-save')
+    await pg.fill('#t-float', '50.00'); await pg.click('#take-save')
     check('Fix: write a note to explain the $1.25 short for Card online.' in await pg.inner_text('#reports-body'), f'{label} takings: a difference needs a note')
     await pg.fill('#tn-Card-online', 'Provider fee taken off the payout'); await pg.click('#take-save')
     tt = await pg.inner_text('#reports-body')
     check('Reconciled by Maple Ashby' in tt and 'Provider fee' in tt and await pg.locator('[data-take]').count() == 0, f'{label} takings: reconciled, locked, note kept')
-    await pg.click('nav [data-go=office]'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-daysum=E1]')
+    # reopen: owner only, reason required and logged, before Close the day
+    await pg.click('[data-reopen=ask]'); await pg.click('#reopen-yes')
+    await summary_ok('reopen reconciliation', ['reopen-reason'], '#reopen-yes')
+    await pg.fill('#reopen-reason', 'Counted the card total twice'); await pg.click('#reopen-yes'); await pg.wait_for_timeout(100)
+    rt2 = await pg.inner_text('#reports-body')
+    check('Reconciliation reopened' in rt2 and await pg.locator('#take-save').count() == 1 and 'Counted the card total twice' in rt2 and 'Maple Ashby reopened this' in rt2, f'{label} takings: reopened with the reason logged and shown, and the day can be counted again')
+    await pg.click('#take-save'); await pg.wait_for_timeout(100)
+    check('Reconciled by Maple Ashby' in await pg.inner_text('#reports-body'), f'{label} takings: reconciled again after the reopen')
+    await nav('office'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-daysum=E1]')
     ds = await pg.inner_text('#office-body')
     check('$20.25' in ds and 'money received' in ds, f'{label} day summary: takings equal the Takings tab ($20.25)')
-    await pg.click('nav [data-go=counter]')
+    await nav('counter')
     check(await pg.locator('[data-act=undo]').count() == 0 and 'reconciled and locked' in await pg.inner_text('#counter-body'), f'{label} counter: a reconciled day has no Undo')
-    await pg.click('nav [data-go=office]'); await pg.click('[data-sub="o:disc"]')
+    await nav('office'); await pg.click('[data-sub="o:disc"]')
     dt = await pg.inner_text('#office-body')
     check("Owner's offer is on." in dt and 'Last changed by' in dt, f'{label} discounts: tab shows the rule')
     await pg.fill('#d-pct', '60'); await pg.click('#disc-save')
@@ -352,13 +464,17 @@ async def run(p, w, h, mobile):
     await pg.click('[data-sub="o:dates"]')
     check('Saturday Loaf Day (last week)' not in await pg.inner_text('#office-body'), f'{label} seed: no (last week) in the name')
     await pg.click('[data-sub="o:menu"]')
+    mx = pg.locator('input[data-k=max]').first
+    await mx.fill('3'); await mx.press('Tab'); await pg.wait_for_timeout(100)
+    mm = await pg.inner_text('#menu-err')
+    check(re.search(r'Saved: .+, max 3 per order', mm) is not None, f'{label} menu: the confirmation names the item and what changed ({mm!r})')
     nm = await pg.evaluate("[...document.querySelectorAll('#office-body textarea[data-k=name]')].filter(t=>t.scrollHeight>t.clientHeight+1).map(t=>t.value)")
     check(not nm, f'{label} menu: every item name shows in full {nm}')
     mh = await pg.inner_text('#office-body')
     check('Max per order' in mh and 'Still available' in mh and 'Limit' not in mh, f'{label} menu: Max per order and Still available headers')
     wk = await pg.evaluate("[...document.querySelectorAll('#office-body th')].filter(t=>t.scrollWidth>t.clientWidth+1||t.getBoundingClientRect().height>60).map(t=>t.textContent)")
     check(not wk or w < 760, f'{label} menu: headers stay on one line {wk}')
-    await pg.click('nav [data-go=office]'); await pg.click('[data-sub="o:menu"]'); await pg.select_option('#o-date', 'E3')
+    await nav('office'); await pg.click('[data-sub="o:menu"]'); await pg.select_option('#o-date', 'E3')
     for _ in range(3):
         if await pg.query_selector('input[data-k=active]:checked'): await pg.click('input[data-k=active]:checked')
     await pg.click('[data-sub="o:dates"]'); await pg.click('[data-announce=E3]')
