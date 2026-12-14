@@ -157,7 +157,7 @@ footer{background:var(--navy);color:#fff;padding:var(--s6) 0;font-size:var(--fs-
 .stack{display:flex;flex-direction:column;gap:var(--s4)}.stack .btn{width:100%}
 @media(max-width:640px){.subtabs{grid-template-columns:1fr 1fr;gap:var(--s2)}.subtab{height:auto;min-height:44px;font-size:var(--fs-hint);padding:var(--s2);line-height:1.25}.subtabs>:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:640px){nav{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1);margin-bottom:var(--s3)}nav button{min-height:44px;font-size:var(--fs-hint);padding:0 var(--s2);text-align:center;display:flex;align-items:center;justify-content:center;background:transparent}nav button[aria-current=page]{background:rgba(255,255,255,.1)}nav button:last-child:nth-child(odd){grid-column:1/-1}.brandbtn{font-size:var(--fs-h1)}}
-</style>
+.btnrow{display:flex;flex-wrap:wrap;gap:16px;margin-top:24px}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -336,6 +336,7 @@ new MutationObserver(function(){structure(document.getElementById('main'))}).obs
 function go(v){
   if(v==='start')v=startView();
   if(v==='home')v='order';
+  if(v==='order'&&view!=='order')confirmation=null;
   if(v==='signin'){session=null;custEmail='';clearForm('');confirmation=null;custStage='email';custMsg='';custField=''}
   var gated={home:'order',order:'order',kitchen:'kitchen',packing:'packing',counter:'counter',office:'office',reports:'reports',users:'users'}[v];
   if(gated&&!Core.canView(role(),gated)){blocked=v;v='noaccess'}
@@ -471,6 +472,7 @@ function renderOrder(){
   $('#hero-art').innerHTML=heroArt();
   var h='';
   if(msg)h+='<div class="sec" id="s-msg">'+msg+'</div>';
+  if(confirmation&&confirmation.eventId===e.id){$('#order-body').innerHTML=h;return}
   h+='<div class="sec"><h2>Place your order</h2><div class="card place">'+dateChoice()+'<h3 id="menu-h" tabindex="-1">Menu for '+fmtShort(e.pickup)+'</h3>'+fe('items')+(store.getDiscountRule().on?'<div class="offer" role="note"><b>'+esc(offerText(store.getDiscountRule()))+'.</b> It is taken off at checkout.</div>':'');
   menu.forEach(function(m){
     var left=Core.stockLeft(m.stock,sold[m.sku]||0),s=Core.itemStatus(left),q=basket[e.id][m.sku]||0,mx=Math.min(m.maxPerOrder,left);
@@ -508,13 +510,13 @@ function basketInner(e,menu){
 }
 function confirmHtml(){
   var c=confirmation,o=c.order,e=ev(o.eventId),t=Core.computeTotals(o.lines,store.getMenu(o.eventId));
-  return '<div class="card confirm" role="status" id="confirm" tabindex="-1"><h2>'+(c.duplicate?'We already have this order':'Your order is saved')+'</h2>'+
+  return '<div class="card confirm" role="status" id="confirm" tabindex="-1"><h2>'+(c.duplicate?'We already have this order':'Order confirmed')+'</h2>'+
    (c.duplicate?'<p>It was the same order sent twice, so nothing was added twice.</p>':'')+
    '<p>Order number</p><div class="onum">'+esc(o.orderNumber)+'</div>'+
    '<p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, <b>'+esc(o.slot)+'</b>.</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+
    (o.discountCents>0?'<p>'+esc(discLine(o))+': <b class="nw">−'+Core.formatCents(o.discountCents)+'</b></p>':'')+
    '<p>Total <b>'+Core.formatCents(o.totalCents)+'</b>. <span class="pill wide available">✓ Paid</span>'+(o.creditUsedCents>0?' '+(o.paidCents>0?Core.formatCents(o.paidCents)+' by card and '+Core.formatCents(o.creditUsedCents)+' credit.':'Paid with your credit.'):' By card.')+'</p><p>Just collect it. There is nothing more to pay.</p>'+
-   '<p>Your private link lets you view or cancel this order. Save it.</p><p><button class="btn ghost" type="button" data-mine="'+esc(o.token)+'">View or cancel my order</button></p></div>';
+   '<p>Your private link lets you view or cancel this order. Save it.</p><div class="btnrow"><button class="btn" type="button" data-another="1">Place another order</button><button class="btn ghost" type="button" data-mine="'+esc(o.token)+'">View or cancel my order</button></div></div>';
 }
 
 /* ---------- placing orders ---------- */
@@ -961,6 +963,7 @@ document.addEventListener('click',function(e0){
   if(t.dataset.removeYes)return usersOp('remove',{email:t.dataset.removeYes});
   if(t.id==='send-invite'){inviteForm={name:$('#u-name').value,email:$('#u-email').value,roles:[].map.call(document.querySelectorAll('input[name=u-roles]:checked'),function(x){return x.value})};return usersOp('invite',inviteForm)}
   if(t.dataset.order){currentEvent=t.dataset.order;return go('order')}
+  if(t.dataset.another){confirmation=null;banner=null;fieldErrors={};summaryErrors=[];render();var mh=$('#menu-h');if(mh){mh.scrollIntoView({block:'start'})}return}
   if(t.dataset.event){readForm();currentEvent=t.dataset.event;banner=null;confirmation=null;fieldErrors={};summaryErrors=[];return render()}
   if(t.dataset.inc||t.dataset.dec){readForm();var id=currentEvent,sku=t.dataset.inc||t.dataset.dec,m=store.getMenu(id).filter(function(x){return x.sku===sku})[0];
     var left=Core.stockLeft(m.stock,soldFor(id)[sku]||0),mx=Math.min(m.maxPerOrder,left),q=basket[id][sku]||0,why='';

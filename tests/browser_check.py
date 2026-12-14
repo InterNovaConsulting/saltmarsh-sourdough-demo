@@ -218,6 +218,7 @@ async def run(p, w, h, mobile):
     await pg.click('[data-checkout=paid]'); await pg.wait_for_timeout(200)
     import re
     check(bool(re.search(r'SM-\d{4}', await pg.inner_text('#confirm'))), f'{label} order: number shown after save')
+    check(await pg.locator('#order-body [data-another]').count()==1 and await pg.locator('[data-inc=COUNTRY]').count()==0, f'{label} order: confirmed view shows Place another order, menu hidden'); await pg.click('[data-another]'); await pg.wait_for_timeout(300)
     for kind, expect in [('race', 'sold out'), ('double', 'already have'), ('cutoff', 'closed')]:
         await pg.click('#demo-tools summary'); await pg.click(f'[data-trick={kind}]'); await pg.wait_for_timeout(1500)
         t = (await pg.inner_text('#order-body')).lower()
@@ -263,7 +264,8 @@ async def run(p, w, h, mobile):
     check('Credit from Dec 5' in bk and '−$6.50' in bk and 'To pay by card' in bk and '$0.00' in bk and await pg.locator('#place').inner_text() == 'Place order', f'{label} order: credit is taken off first and shown as a line ({bk!r})')
     await pg.click('#place'); await pg.wait_for_timeout(1300)
     cf0 = await pg.inner_text('#confirm')
-    check(await pg.locator('#checkout-body').is_hidden() and 'Paid with your credit' in cf0 and 'Your order is saved' in cf0, f'{label} order: credit covers everything, so the Demo checkout is skipped')
+    check(await pg.locator('#checkout-body').is_hidden() and 'Paid with your credit' in cf0 and 'Order confirmed' in cf0, f'{label} order: credit covers everything, so the Demo checkout is skipped')
+    check(await pg.locator('#order-body [data-another]').count()==1 and await pg.locator('[data-inc=COUNTRY]').count()==0, f'{label} order: confirmed view shows Place another order, menu hidden'); await pg.click('[data-another]'); await pg.wait_for_timeout(300)
     # part credit, part card: Demo checkout with the credit line
     for _ in range(4): await pg.click('[data-inc=COUNTRY]')
     await pg.fill('#f-name', 'Maple Ashby'); await pg.check('input[value="10:00 am to 11:00 am"]')
