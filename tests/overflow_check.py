@@ -51,8 +51,7 @@ async def run():
                 if res:
                     bad += 1; print(f'FAIL {w}px {label}'); [print('   ', r) for r in sorted(set(res))[:12]]
                 await pg.close()
-            pg = await fresh(); await chk(pg, 'home')
-            pg = await fresh(); await pg.click('details:has-text("How ordering works") summary'); await chk(pg, 'home, how it works open')
+            pg = await fresh(); await chk(pg, 'home is the order page')
             pg = await fresh('kitchen'); await chk(pg, 'kitchen')
             pg = await fresh('packing'); await chk(pg, 'packing')
             pg = await fresh('counter'); await chk(pg, 'counter ready to collect')
@@ -90,6 +89,8 @@ async def run():
             pg = await fresh('order'); await pg.click('[data-inc=COUNTRY]'); await pg.click('[data-inc=BUN]'); await pg.fill('#f-name', 'Maya Torres'); await pg.fill('#f-email', 'maya.torres@example.com'); await pg.check('input[value="10:00 am to 11:00 am"]'); await pg.click('#place'); await pg.wait_for_timeout(300); await pg.click('[data-checkout=paid]'); await pg.wait_for_timeout(200); await chk(pg, 'order confirmed')
             pg = await fresh('order'); await pg.click('#demo-tools summary'); await pg.click('[data-trick=race]'); await pg.wait_for_timeout(1500); await chk(pg, 'order race')
             pg = await fresh('order'); await pg.click('#demo-tools summary'); await chk(pg, 'order demo tools open')
+            pg = await fresh('order'); await pg.evaluate("__demo.store().events.filter(e => e.id === 'E1')[0].cutoff = new Date(Date.now() - 1000).toISOString(); __demo.go('order')"); await chk(pg, 'order, first date closed, next date preselected')
+            pg = await fresh('order'); await pg.evaluate("__demo.store().getMenu('E1').forEach(m => m.stock = 0); __demo.go('order')"); await chk(pg, 'order, first date sold out')
             pg = await fresh('order'); await pg.locator('[data-event=E2]').click(); await chk(pg, 'order second event')
             pg = await fresh(); await pg.click('footer [data-go=signin]'); await chk(pg, 'staff sign-in')
             pg = await fresh('users'); await chk(pg, 'users with role checkboxes')
@@ -111,7 +112,7 @@ async def run():
             pg = await fresh('order'); await pg.click('[data-inc=COUNTRY]'); await pg.fill('#f-name', 'Maya Torres'); await pg.click('#place'); await chk(pg, 'order partly filled, summary with links')
             pg = await fresh('order'); [await pg.click('[data-inc=COUNTRY]') for _ in range(5)]; await chk(pg, 'order stepper at the max says why')
             pg = await fresh('order'); await pg.click('[data-dec=COUNTRY]'); await chk(pg, 'order stepper at 0 says why')
-            pg = await fresh('order'); await pg.click('[data-event=E3]') if await pg.locator('[data-event=E3]').count() else None; await pg.evaluate("__demo.store().events.filter(e => e.id === 'E1')[0].cutoff = new Date(Date.now() - 1000).toISOString()"); await pg.click('[data-event=E1]'); await pg.click('#place'); await chk(pg, 'order closed day, Place order shows a summary')
+            pg = await fresh('order'); await pg.evaluate("__demo.store().events.filter(e => e.id === 'E1')[0].cutoff = new Date(Date.now() - 1000).toISOString()"); await pg.click('#place'); await chk(pg, 'order closed day, Place order shows a summary')
             pg = await fresh('users'); await pg.click('#invite summary'); await pg.fill('#u-name', 'Priya Nair'); await pg.click('#send-invite'); await chk(pg, 'users invite, one field missing')
             pg = await fresh('reports'); await pg.fill('#t-exp', ''); await pg.click('#take-save'); await chk(pg, 'takings reconcile errors, summary')
             pg = await fresh('kitchen'); await pg.click('[data-bakeby="BUN:-1"]'); await chk(pg, 'kitchen bake at 0 says why')

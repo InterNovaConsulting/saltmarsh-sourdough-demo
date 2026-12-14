@@ -2,7 +2,7 @@
 Run: python3 tests/browser_check.py   (needs Playwright with Chromium)"""
 import asyncio, os, re, sys
 from playwright.async_api import async_playwright
-CUSTOMER_VIEWS = ['home', 'order']
+CUSTOMER_VIEWS = ['order']
 STAFF_VIEWS = ['kitchen', 'packing', 'counter', 'office', 'reports', 'users']
 OWNER = 'maple.ashby@example.com'; COUNTER = 'jonas.pell@example.com'; KITCHEN = 'ines.marlow@example.com'; PACKING = 'rafael.costa@example.com'; REMOVED = 'tomas.reyes@example.com'; DANA = 'dana.whitfield@example.com'
 URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'docs', 'index.html'))

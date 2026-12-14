@@ -62,7 +62,7 @@ nav button[aria-current=page]{border-bottom-color:var(--gold);background:rgba(25
 @media(max-width:640px){.logo-h{position:static;display:block;height:48px;width:auto;margin:0 0 1rem auto}.wrap{padding:0 var(--s4)}}
 main.wrap{padding-top:var(--s6);padding-bottom:var(--s7)}
 /* spacing: tokens only. Columns use gap, never stacked margins. */
-.page>div[id$=-body],#p-home{display:flex;flex-direction:column;gap:var(--gap-section)}
+.page>div[id$=-body],#p-order{display:flex;flex-direction:column;gap:var(--gap-section)}
 .sec{display:flex;flex-direction:column;gap:var(--gap-field-field);margin:0;padding:0}
 .sec.has-h{gap:var(--gap-heading-content)}.sec>h2{margin:0}.stk{display:flex;flex-direction:column;gap:var(--gap-field-field)}
 .stk h3,.card h3,.item h3{margin:0}
@@ -104,7 +104,7 @@ table.g tr.tot td{font-weight:700;background:var(--stardust)}
 .pill.soldout,.pill.closed,.pill.draft,.pill.done{background:var(--stardust);color:rgba(0,0,0,.85);border-color:var(--nebula)}
 .tabs{display:grid;gap:var(--gap-card)}
 .tab{display:flex;flex-direction:column;justify-content:center;font:inherit;text-align:left;background:#fff;border:2px solid var(--line);border-radius:6px;padding:var(--s4);cursor:pointer;min-height:64px}
-.tab[aria-pressed=true]{border-color:var(--navy);background:var(--a15)}.tab b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-size:var(--fs-h3);line-height:var(--lh-h3);color:var(--navy)}
+.tab .sub{margin:var(--s1) 0 var(--s2)}.tab .pill{align-self:flex-start}.tab:disabled{cursor:default;color:var(--ink);background:var(--stardust)}.card.place h3#pickup-days,.card.place h3#menu-h{margin:0 0 var(--s3)}.card.place h3#menu-h{margin-top:var(--s2)}.card.place h2{margin-top:0}.card.place .tabs{margin-bottom:var(--s5)}.tab[aria-pressed=true]{border-color:var(--navy);background:var(--a15)}.tab b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-size:var(--fs-h3);line-height:var(--lh-h3);color:var(--navy)}
 .item{display:grid;grid-template-columns:64px 1fr;gap:var(--s4);background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:var(--pad-card)}.item>div{display:flex;flex-direction:column;gap:var(--s2)}
 .item.soldout{background:var(--stardust)}
 .thumb{position:relative;display:inline-block;flex:none;width:48px;height:48px;border-radius:6px;background:var(--stardust);border:1px solid var(--line);overflow:hidden;vertical-align:middle;box-sizing:border-box}
@@ -197,13 +197,9 @@ footer{background:var(--navy);color:#fff;padding:var(--s6) 0;font-size:var(--fs-
   <nav aria-label="Pages" id="nav"></nav>
 </div></header>
 <main id="main" class="wrap" tabindex="-1">
-<section id="p-home" class="page" aria-labelledby="h-home">
-  <div class="sec"><div class="card needs" id="home-needs" role="status"></div></div>
-  <div class="sec"><div class="hero"><div class="herotxt"><h1 id="h-home">Slow bread, baked in small batches</h1><p class="lead">Pick a pickup day, choose your bread and pay by card when you order. Then collect it warm on pickup day.</p><p><button class="btn" data-go="order">Order for pickup</button></p></div><div id="hero-art" role="img" aria-label="A sourdough loaf on a floured board"></div></div></div>
-  <div class="sec"><h2>Open for orders</h2><div class="cards two" id="home-events"></div></div>
-  <div class="sec"><details class="card calm"><summary aria-expanded="false">How ordering works (3 steps)</summary><div class="secbody"><ol class="steps"><li>Choose a pickup date. Each date has its own menu and stock.</li><li>Pick your bread and a pickup time, then pay by card. Your order is saved once the payment goes through.</li><li>Collect it on pickup day. There is nothing more to pay.</li></ol></div></details></div>
-</section>
-<section id="p-order" class="page" aria-labelledby="h-order"><h1 id="h-order">Order for pickup</h1><div id="order-body"></div></section>
+<section id="p-order" class="page" aria-labelledby="h-home">
+  <div class="sec"><div class="hero"><div class="herotxt"><h1 id="h-home">Slow bread, baked in small batches</h1><p class="lead">Pick a pickup day, choose your bread and pay by card when you order. Then collect it warm on pickup day.</p></div><div id="hero-art" role="img" aria-label="A sourdough loaf on a floured board"></div></div></div>
+<div id="order-body"></div></section>
 <section id="p-packing" class="page" aria-labelledby="h-packing"><h1 id="h-packing">Packing</h1><div id="packing-body"></div></section>
 <section id="p-orders" class="page" aria-labelledby="h-orders"><h1 id="h-orders">My orders</h1><div id="orders-body"></div></section>
 <section id="p-checkout" class="page" aria-labelledby="h-checkout"><h1 id="h-checkout">Demo checkout</h1><div id="checkout-body"></div></section>
@@ -1152,7 +1148,7 @@ var $=function(s,r){return (r||document).querySelector(s)};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var DAY=86400000;
 var earlierOpen=false,imgMsg='',imgTarget=null;var staffEvent='E1',reportDay='all',period='thismonth',custFrom='',custTo='',takeIn={},discForm=null,discMsg='',npOpen=false,kitchenTab='production',counterTab='ready',officeTab='orders',reportTab='takings',staffMsg='';
-var polForm='',polMsg='',reopenReason='',reopenAsk=false,payAsk=null,payNote='',ferr={},sum=null,stepMsg={},store,basket,form,refs,view='home',pending=false,currentEvent='E1',ownerEvent='E1',ownerOpen={menu:true},ownerAll=false,fieldErrors={},summaryErrors=[],banner=null,confirmation=null,announce=null,subscribers;
+var polForm='',polMsg='',reopenReason='',reopenAsk=false,payAsk=null,payNote='',ferr={},sum=null,stepMsg={},store,basket,form,refs,view='order',pending=false,currentEvent='E1',ownerEvent='E1',ownerOpen={menu:true},ownerAll=false,fieldErrors={},summaryErrors=[],banner=null,confirmation=null,announce=null,subscribers;
 var custEmail='',custEmailIn='',custCodeIn='',custStage='email',custMsg='',custField='',checkoutReq=null,daySel='',confirmClose=false,session=null,blocked='',signMsg='',mineToken='',mineAsk=false,mineMsg='',confirmRemove='',inviteOpen=false,inviteForm={name:'',email:'',roles:['kitchen']},inviteMsg='';
 var fakeLock={waitLock:function(){},releaseLock:function(){}};
 /* ---------- dates ---------- */
@@ -1249,22 +1245,40 @@ function pillHtml(key,label){return '<span class="pill '+key+'">'+({available:'�
 function toast(t){var el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){el.style.display='none'},3500)}
 function basketLines(id){var b=basket[id],out=[];Object.keys(b).forEach(function(k){if(b[k]>0)out.push({sku:k,qty:b[k]})});return out}
 function clamp(id){var sold=soldFor(id);store.getMenu(id).forEach(function(m){var left=Core.stockLeft(m.stock,sold[m.sku]||0),mx=Math.min(m.maxPerOrder,left);if((basket[id][m.sku]||0)>mx)basket[id][m.sku]=mx;if(!basket[id][m.sku])delete basket[id][m.sku]})}
+function fmtShort(ms){return new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric'}).format(new Date(ms))}
+function dayState(e){
+  if(evState(e)!=='open')return {key:'closed',label:'Closed',ok:false,why:'Orders closed '+cutShort(e)+'.'};
+  var sold=soldFor(e.id),m=store.getMenu(e.id);
+  if(m.length&&m.every(function(x){return Core.stockLeft(x.stock,sold[x.sku]||0)===0}))return {key:'soldout',label:'Sold out',ok:false,why:'Every item is sold out.'};
+  return {key:'available',label:'Available',ok:true,why:'Order by '+cutShort(e)}
+}
+function availableDays(){return store.events.filter(upcoming).filter(function(e){return dayState(e).ok}).sort(function(a,b){return a.pickup-b.pickup})}
+function preselectDay(){var e=ev(currentEvent);if(e&&upcoming(e)&&dayState(e).ok)return;var a=availableDays();if(a.length)currentEvent=a[0].id}
+function dateChoice(){
+  var days=store.events.filter(upcoming).sort(function(a,b){return a.pickup-b.pickup});
+  if(!days.length)return '<p>No pickup dates are available right now. Check back soon.</p>';
+  var h='<h3 id="pickup-days" tabindex="-1">Choose your pickup date</h3><div class="tabs" role="group" aria-label="Pickup dates">';
+  days.forEach(function(x){var d=dayState(x);h+='<button class="tab" data-event="'+x.id+'" aria-pressed="'+(x.id===currentEvent)+'"'+(d.ok?'':' disabled')+'><b>'+fmtShort(x.pickup)+' ('+esc(x.name)+')</b><span class="sub">'+esc(d.why)+'</span><span class="pill '+d.key+'">'+stateIcon(d.ok?'open':'closed')+d.label+'</span></button>'});
+  return h+'</div>';
+}
+function cutShort(e){return fmtShort(Core.toMs(e.cutoff))+', '+fmtTime(Core.toMs(e.cutoff))}
 function cutText(e){return fmtDay(Core.toMs(e.cutoff))+', '+fmtTime(Core.toMs(e.cutoff))}
 function setTrace(html){$('#trace-out').innerHTML=html}
 
 /* ---------- navigation ---------- */
 var VIEW_LABEL={kitchen:'Kitchen',packing:'Packing',counter:'Counter',office:'Back office',reports:'Reports',users:'Users and access'};
 function navFor(r){if(r.length===1&&r[0]==='customer')return custEmail?[['orders','My orders'],['order','Order']]:[['order','Order']];return Core.viewsOf(r).map(function(v){return [v,VIEW_LABEL[v]]})}
-var ALLV=['home','order','kitchen','packing','counter','office','reports','users','signin','noaccess','mine','orders','checkout'];
+var ALLV=['order','kitchen','packing','counter','office','reports','users','signin','noaccess','mine','orders','checkout'];
 function role(){return Core.roleOf(store.users,session)}
 function me(){return Core.findUser(store.users,session)}
-function startView(){var r=role()||[],v=r.indexOf('customer')<0?Core.viewsOf(r)[0]:'';return v||(custEmail?'orders':'home')}
+function startView(){var r=role()||[],v=r.indexOf('customer')<0?Core.viewsOf(r)[0]:'';return v||(custEmail?'orders':'order')}
 function guard(v){if(Core.canView(role(),v))return true;blocked=v;go('noaccess');return false}
 function figures(root){root.querySelectorAll('h1,h2,h3,.tab b,.brandbtn').forEach(function(h){if(/^H[123]$/.test(h.tagName)&&/\d/.test(h.textContent)){h.classList.add('fighead');return}var w=document.createTreeWalker(h,NodeFilter.SHOW_TEXT),n,list=[];while(n=w.nextNode())if(/\d/.test(n.nodeValue)&&!(n.parentNode.closest&&n.parentNode.closest('.fig,.refnum')))list.push(n);list.forEach(function(t){var f=document.createDocumentFragment();t.nodeValue.split(/(\d[\d.,:\/-]*)/).forEach(function(part,i){if(i%2){var sp=document.createElement('span');sp.className='fig';sp.textContent=part;f.appendChild(sp)}else if(part)f.appendChild(document.createTextNode(part))});t.parentNode.replaceChild(f,t)})})}
 function structure(root){figures(root);root.querySelectorAll('.sec').forEach(function(sec){var f=sec.firstElementChild;if(!f||f.tagName!=='H2'||sec.classList.contains('has-h'))return;sec.classList.add('has-h');var w=document.createElement('div');w.className='stk';while(f.nextSibling)w.appendChild(f.nextSibling);sec.appendChild(w)})}
 new MutationObserver(function(){structure(document.getElementById('main'))}).observe(document.getElementById('main'),{childList:true,subtree:true});
 function go(v){
   if(v==='start')v=startView();
+  if(v==='home')v='order';
   if(v==='signin'){session=null;custEmail='';clearForm('');confirmation=null;custStage='email';custMsg='';custField=''}
   var gated={home:'order',order:'order',kitchen:'kitchen',packing:'packing',counter:'counter',office:'office',reports:'reports',users:'users'}[v];
   if(gated&&!Core.canView(role(),gated)){blocked=v;v='noaccess'}
@@ -1272,11 +1286,12 @@ function go(v){
   if(v==='checkout'&&!checkoutReq){v='order'}
   if(v==='mine'&&!store.orders.some(function(o){return mineToken&&o.token===mineToken})){blocked='mine';v='noaccess'}
   if(v!==view){reopenAsk=false;payAsk=null;ferr={};sum=null;stepMsg={};imgMsg='';discMsg='';inviteMsg='';mineMsg='';mineAsk=false;banner=null;fieldErrors={};summaryErrors=[];signMsg=v==='signin'?signMsg:'';confirmClose=false}
+  if(v==='order')preselectDay();
   view=v;staffMsg='';
   ['order','orders','checkout','packing','kitchen','counter','office','reports','users','signin','noaccess','mine'].forEach(function(n){var b=$('#'+n+'-body');if(b&&n!==v)b.innerHTML=''});
   ALLV.forEach(function(n){$('#p-'+n).classList.toggle('on',n===v);$('#p-'+n).style.display=n===v?'':'none'});
   renderChrome();render();window.scrollTo(0,0);
-  try{history.replaceState(null,'',v==='mine'?'#my/'+mineToken:v==='home'||v==='noaccess'?location.pathname+location.search:'#'+v)}catch(x){}}
+  try{history.replaceState(null,'',v==='mine'?'#my/'+mineToken:v==='noaccess'?location.pathname+location.search:'#'+v)}catch(x){}}
 function renderChrome(){
   var r=role()||['customer'],cur=view==='home'||view==='checkout'||view==='mine'&&custEmail===''?'order':view==='mine'?'orders':view;
   $('#nav').innerHTML=navFor(r).map(function(n){return '<button data-go="'+n[0]+'"'+(n[0]===cur?' aria-current="page"':'')+'>'+n[1]+'</button>'}).join('');
@@ -1386,15 +1401,6 @@ function usersOp(op,a,okToast){
 }
 
 /* ---------- home ---------- */
-function renderHome(){
-  $('#hero-art').innerHTML=heroArt();
-  var open=store.events.filter(function(e){return evState(e)==='open'&&upcoming(e)}).sort(function(a,b){return Core.toMs(a.cutoff)-Core.toMs(b.cutoff)});
-  $('#home-needs').innerHTML=open.length?'<p class="big"><b>'+open.length+' pickup day'+(open.length===1?' is':'s are')+' open.</b> The next orders close '+cutText(open[0])+'.</p>':'<p class="big"><b>No pickup days are open right now.</b> Check back soon.</p>';
-  var h='';store.events.forEach(function(e){if(!upcoming(e))return;var st=evState(e);
-    h+='<div class="card"><span class="pill '+st+'">'+stateIcon(st)+stateWord(st)+'</span><h3>'+esc(e.name)+'</h3><p>Pickup <b>'+fmtDay(e.pickup)+'</b><br>Orders close '+cutText(e)+'</p><button class="btn" data-order="'+e.id+'">'+(st==='open'?'See the menu':'View day')+'</button></div>'});
-  $('#home-events').innerHTML=h;
-}
-
 /* ---------- order ---------- */
 function fe(f){return fieldErrors[f]?'<div class="fe" id="e-'+f+'">'+esc(fieldErrors[f])+'</div>':''}
 function renderOrder(){
@@ -1403,23 +1409,21 @@ function renderOrder(){
   var avail=menu.filter(function(m){return Core.stockLeft(m.stock,sold[m.sku]||0)>0}).length;
   var msg='';
   if(banner)msg+=banner;
-  if(closed)msg+='<div class="alert err" role="alert"><span class="ic" aria-hidden="true">⚠</span><div><p>Ordering for '+esc(e.name)+' has closed.</p><p>Fix: choose another pickup day.</p></div></div>';
+  if(closed)msg+='<div class="alert err" role="alert"><span class="ic" aria-hidden="true">⚠</span><div><p>Ordering for '+esc(e.name)+' has closed.</p><p>Fix: choose another pickup date.</p></div></div>';
   if(confirmation&&confirmation.eventId===e.id)msg+=confirmHtml();
-  var h='<div class="sec"><div class="card needs" role="status"><p class="big">'+(closed?'Orders closed '+cutText(e)+'. Pickup was <b>'+fmtDay(e.pickup)+'</b>.':'<b>'+avail+' of '+menu.length+' items</b> available. Pickup <b>'+fmtDay(e.pickup)+'</b>. Orders close <b>'+cutText(e)+'</b>.')+'</p></div></div>';
+  $('#hero-art').innerHTML=heroArt();
+  var h='';
   if(msg)h+='<div class="sec" id="s-msg">'+msg+'</div>';
-  h+='<div class="sec"><h2 id="pickup-days" tabindex="-1">Pickup date</h2><div class="tabs" role="group" aria-label="Pickup dates">';
-  store.events.forEach(function(x){if(!upcoming(x))return;var s=evState(x);h+='<button class="tab" data-event="'+x.id+'" aria-pressed="'+(x.id===currentEvent)+'"><b>'+esc(x.name)+'</b>Pickup '+fmtDay(x.pickup)+' · '+stateIcon(s)+stateWord(s)+'</button>'});
-  h+='</div></div>';
-  h+='<div class="sec"><h2 id="menu-h" tabindex="-1">Menu</h2>'+fe('items')+(store.getDiscountRule().on?'<div class="offer" role="note"><b>'+esc(offerText(store.getDiscountRule()))+'.</b> It is taken off at checkout.</div>':'');
+  h+='<div class="sec"><h2>Place your order</h2><div class="card place">'+dateChoice()+'<h3 id="menu-h" tabindex="-1">Menu for '+fmtShort(e.pickup)+'</h3>'+fe('items')+(store.getDiscountRule().on?'<div class="offer" role="note"><b>'+esc(offerText(store.getDiscountRule()))+'.</b> It is taken off at checkout.</div>':'');
   menu.forEach(function(m){
     var left=Core.stockLeft(m.stock,sold[m.sku]||0),s=Core.itemStatus(left),q=basket[e.id][m.sku]||0,mx=Math.min(m.maxPerOrder,left);
     h+='<div class="field item '+s.key+'" data-sku="'+m.sku+'">'+art(m.sku)+'<div><h3>'+esc(m.name)+'</h3><p class="desc">'+esc(m.description)+'</p>'+
      '<div class="row"><span class="price">'+Core.formatCents(m.priceCents)+'</span>'+pillHtml(s.key,s.label)+'</div>'+
      '<div class="row"><div class="stepper" role="group" aria-label="Quantity of '+esc(m.name)+'"><button type="button" data-dec="'+m.sku+'" aria-label="One fewer '+esc(m.name)+'"'+'>−</button><output aria-live="polite">'+q+'</output><button type="button" data-inc="'+m.sku+'" aria-label="One more '+esc(m.name)+'"'+'>+</button></div>'+
      (stepMsg[m.sku]?'<span class="fe" role="status">'+esc(stepMsg[m.sku])+'</span>':left===0?'':'<span class="hint">Max '+m.maxPerOrder+' per order</span>')+'</div></div></div>'});
-  h+='</div>';
+  h+='</div></div>';
   var dis=closed?' disabled':'';
-  h+='<div class="sec"><h2>Your details</h2><p class="hint">All fields are needed unless marked optional.</p>'+(closed?'<p class="hint">These fields are off because ordering has closed for this pickup day. Choose another pickup day above.</p>':'')+
+  h+='<div class="sec"><h2>Your details</h2><p class="hint">All fields are needed unless marked optional.</p>'+(closed?'<p class="hint">These fields are off because ordering has closed for this pickup day. Choose another pickup date above.</p>':'')+
    '<div class="field"><label for="f-name">Your name</label><input type="text" id="f-name" autocomplete="name" value="'+esc(form.name)+'"'+(fieldErrors.name?' class="bad" aria-invalid="true" aria-describedby="e-name"':'')+dis+'>'+fe('name')+'</div>'+
    '<div class="field"><label for="f-email">Your email</label><input type="email" id="f-email" autocomplete="email" inputmode="email" value="'+esc(form.email)+'"'+(fieldErrors.email?' class="bad" aria-invalid="true" aria-describedby="e-email"':'')+dis+'>'+fe('email')+'</div>'+
    '<div class="field" role="radiogroup" aria-labelledby="slot-l"><span class="lbl" id="slot-l">Pickup time</span><div class="slots">';
@@ -1427,7 +1431,7 @@ function renderOrder(){
     var sid=!full&&!closed&&firstSlot?' id="f-slot"':'';if(sid)firstSlot=false;h+='<label class="slot'+(full?' full':'')+'"><input type="radio"'+sid+' name="slot" value="'+esc(s.label)+'"'+(form.slot===s.label?' checked':'')+(full||closed?' disabled':'')+'><span>'+esc(s.label)+(note?' · '+note:'')+'</span></label>'});
   h+='</div>'+fe('slot')+'</div>'+
    '<div class="field"><label for="f-notes">Notes (optional)</label><textarea id="f-notes" maxlength="400"'+dis+'>'+esc(form.notes)+'</textarea>'+fe('notes')+'</div></div>';
-  h+='<div class="sec basket"><h2>Your basket</h2>'+basketInner(e,menu)+'<div><button class="btn wide" id="place"'+(pending?' aria-busy="true"':'')+'>'+(pending?'<span class="spin" aria-hidden="true"></span>Saving your order...':payInfo(e,menu).card>0?'Place order and pay by card':'Place order')+'</button>'+(closed?'<p class="hint">Ordering has closed for this pickup day. Choose another pickup day above.</p>':'<p class="hint">You pay by card when you order. Your order is saved after the payment.</p>')+'</div></div>';
+  h+='<div class="sec basket"><h2>Your basket</h2>'+basketInner(e,menu)+'<div><button class="btn wide" id="place"'+(pending?' aria-busy="true"':'')+'>'+(pending?'<span class="spin" aria-hidden="true"></span>Saving your order...':payInfo(e,menu).card>0?'Place order and pay by card':'Place order')+'</button>'+(closed?'<p class="hint">Ordering has closed for this pickup day. Choose another pickup date above.</p>':'<p class="hint">You pay by card when you order. Your order is saved after the payment.</p>')+'</div></div>';
   $('#order-body').innerHTML=h;
 }
 /** Credit the signed-in customer can spend, only when the email on the form is their own. */
@@ -1471,7 +1475,7 @@ function submit(){
   if(pending){toast('Still saving. One moment, please.');return}
   readForm();banner=null;confirmation=null;
   var e0=ev(currentEvent);
-  if(evState(e0)!=='open'){fieldErrors={};summaryErrors=[{id:'pickup-days',message:'Ordering for '+e0.name+' has closed. Fix: choose another pickup day.'}];showErrors();return}
+  if(evState(e0)!=='open'){fieldErrors={};summaryErrors=[{id:'pickup-days',message:'Ordering for '+e0.name+' has closed. Fix: choose another pickup date.'}];showErrors();return}
   if(!localCheck()){showErrors();return}
   fieldErrors={};summaryErrors=[];
   var id=currentEvent,req=buildReq(id);
@@ -1508,7 +1512,7 @@ function trick(kind){
   if(pending)return;$('#demo-tools').open=false;
   if(view!=='order')go('order');
   var id=currentEvent;banner=null;confirmation=null;fieldErrors={};summaryErrors=[];
-  if(!isOpenNow(ev(id))){toast('Choose an open pickup day first, or reset the data.');render();return}
+  if(!isOpenNow(ev(id))){toast('Choose an available pickup date first, or reset the data.');render();return}
   prepDemoDetails();
   var it=pickRaceItem(id);if(!it){toast('Everything is sold out for this day. Use Reset data.');render();return}
   if(kind==='cutoff'){
@@ -1871,7 +1875,7 @@ function renderReports(){
 }
 
 /* ---------- render + events ---------- */
-function render(){({home:renderHome,order:renderOrder,orders:renderOrders,checkout:renderCheckout,packing:renderPacking,kitchen:renderKitchen,counter:renderCounter,office:renderOffice,reports:renderReports,users:renderUsers,signin:renderSignin,noaccess:renderNoaccess,mine:renderMine})[view]()}
+function render(){({order:renderOrder,orders:renderOrders,checkout:renderCheckout,packing:renderPacking,kitchen:renderKitchen,counter:renderCounter,office:renderOffice,reports:renderReports,users:renderUsers,signin:renderSignin,noaccess:renderNoaccess,mine:renderMine})[view]()}
 function saveImgs(){try{localStorage.setItem('ss-images',JSON.stringify(userImgs));return true}catch(x){return false}}
 document.addEventListener('change',function(e){var t=e.target;if(t.id!=='img-file'||!t.files||!t.files[0]||!imgTarget)return;
   var f=t.files[0],sku=imgTarget,bad=Core.checkImage({name:f.name,type:f.type,size:f.size});t.value='';
@@ -1962,7 +1966,7 @@ document.addEventListener('input',function(e){var t=e.target;
   if(t.id&&ferr[t.id]){delete ferr[t.id];t.removeAttribute('aria-invalid');t.removeAttribute('aria-describedby');var fx=document.getElementById('e-'+t.id);if(fx)fx.remove()}
   if(t.dataset&&t.dataset.take){var st=takeState(reportDay),k=t.dataset.take.split(':');if(k[0]==='expected')st.expected=t.value;else if(k[0]==='received')st.received=t.value;else if(k[0]==='note')st.note=t.value;if(k[0]!=='note')updateTake();return}if(t.id==='f-name'||t.id==='f-email'||t.id==='f-notes'){readForm();var f=t.id.slice(2);if(fieldErrors[f]){delete fieldErrors[f];t.classList.remove('bad');t.removeAttribute('aria-invalid');var x=document.getElementById('e-'+f);if(x)x.remove()}}});
 resetState();
-function parseHash(){var h=(location.hash||'').replace('#','');if(h.indexOf('my/')===0){mineToken=h.slice(3);return 'mine'}return ALLV.indexOf(h)>-1&&h!=='noaccess'?h:'home'}
+function parseHash(){var h=(location.hash||'').replace('#','');if(h.indexOf('my/')===0){mineToken=h.slice(3);return 'mine'}return ALLV.indexOf(h)>-1&&h!=='noaccess'&&h!=='home'?h:'order'}
 window.addEventListener('hashchange',function(){var v=parseHash();if(v!==view)go(v)});
 go(parseHash());
 window.__demo={store:function(){return store},go:go,signIn:signInAs};
