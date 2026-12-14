@@ -157,7 +157,7 @@ footer{background:var(--navy);color:#fff;padding:var(--s6) 0;font-size:var(--fs-
 .stack{display:flex;flex-direction:column;gap:var(--s4)}.stack .btn{width:100%}
 @media(max-width:640px){.subtabs{grid-template-columns:1fr 1fr;gap:var(--s2)}.subtab{height:auto;min-height:44px;font-size:var(--fs-hint);padding:var(--s2);line-height:1.25}.subtabs>:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:640px){nav{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1);margin-bottom:var(--s3)}nav button{min-height:44px;font-size:var(--fs-hint);padding:0 var(--s2);text-align:center;display:flex;align-items:center;justify-content:center;background:transparent}nav button[aria-current=page]{background:rgba(255,255,255,.1)}nav button:last-child:nth-child(odd){grid-column:1/-1}.brandbtn{font-size:var(--fs-h1)}}
-.btnrow{display:flex;flex-wrap:wrap;gap:16px;margin-top:24px}</style>
+.ordlist{display:flex;flex-direction:column;gap:var(--s3)}details.card.ordrow{padding:0}.ordrow .ot::after{content:"\25BE";margin-left:var(--s2);color:var(--teal)}.ordrow[open] .ot::after{content:"\25B4"}.ordrow>summary::before{display:none}.ordrow>summary{display:grid;grid-template-columns:1fr auto;gap:var(--s2) var(--s4);align-items:center;padding:var(--s4);cursor:pointer;list-style:none;min-height:44px}.ordrow>summary::-webkit-details-marker{display:none}.ordrow>summary .oh{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s3);align-items:center}.ordrow>summary .ot{font-weight:700;font-family:'Open Sans',sans-serif;grid-row:1;grid-column:2}.ordrow>summary .od{grid-column:1/3}.ordrow[open]>summary{border-bottom:1px solid var(--line)}.ordrow>.secbody{padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}.btnrow .btn{width:auto}.btnrow{display:flex;flex-wrap:wrap;gap:16px;margin-top:24px}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -206,7 +206,7 @@ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retur
 var DAY=86400000;
 var earlierOpen=false,imgMsg='',imgTarget=null;var staffEvent='E1',reportDay='all',period='thismonth',custFrom='',custTo='',takeIn={},discForm=null,discMsg='',npOpen=false,kitchenTab='production',counterTab='ready',officeTab='orders',reportTab='takings',staffMsg='';
 var polForm='',polMsg='',reopenReason='',reopenAsk=false,payAsk=null,payNote='',ferr={},sum=null,stepMsg={},store,basket,form,refs,view='order',pending=false,currentEvent='E1',ownerEvent='E1',ownerOpen={menu:true},ownerAll=false,fieldErrors={},summaryErrors=[],banner=null,confirmation=null,announce=null,subscribers;
-var custEmail='',custEmailIn='',custCodeIn='',custStage='email',custMsg='',custField='',checkoutReq=null,daySel='',confirmClose=false,session=null,blocked='',signMsg='',mineToken='',mineAsk=false,mineMsg='',confirmRemove='',inviteOpen=false,inviteForm={name:'',email:'',roles:['kitchen']},inviteMsg='';
+var custEmail='',custEmailIn='',custCodeIn='',custStage='email',custMsg='',custField='',checkoutReq=null,daySel='',confirmClose=false,session=null,blocked='',signMsg='',mineToken='',mineAsk=false,ordOpen=null,ordAsk='',ordMsg=null,mineMsg='',confirmRemove='',inviteOpen=false,inviteForm={name:'',email:'',roles:['kitchen']},inviteMsg='';
 var fakeLock={waitLock:function(){},releaseLock:function(){}};
 /* ---------- dates ---------- */
 function fmtDay(ms){return new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(new Date(ms))}
@@ -343,7 +343,7 @@ function go(v){
   if(v==='orders'&&(!custEmail||session)){blocked='orders';v='noaccess'}
   if(v==='checkout'&&!checkoutReq){v='order'}
   if(v==='mine'&&!store.orders.some(function(o){return mineToken&&o.token===mineToken})){blocked='mine';v='noaccess'}
-  if(v!==view){reopenAsk=false;payAsk=null;ferr={};sum=null;stepMsg={};imgMsg='';discMsg='';inviteMsg='';mineMsg='';mineAsk=false;banner=null;fieldErrors={};summaryErrors=[];signMsg=v==='signin'?signMsg:'';confirmClose=false}
+  if(v!==view){reopenAsk=false;payAsk=null;ferr={};sum=null;stepMsg={};imgMsg='';discMsg='';inviteMsg='';mineMsg='';mineAsk=false;ordOpen=null;ordAsk='';ordMsg=null;banner=null;fieldErrors={};summaryErrors=[];signMsg=v==='signin'?signMsg:'';confirmClose=false}
   if(v==='order')preselectDay();
   view=v;staffMsg='';
   ['order','orders','checkout','packing','kitchen','counter','office','reports','users','signin','noaccess','mine'].forEach(function(n){var b=$('#'+n+'-body');if(b&&n!==v)b.innerHTML=''});
@@ -363,7 +363,7 @@ function renderNoaccess(){
   var r=role(),back=startView(),label={home:'the Order page',orders:'My orders',kitchen:'Kitchen',packing:'Packing',counter:'Counter',office:'Back office',reports:'Reports',users:'Users and access'}[back];
   $('#noaccess-body').innerHTML='<div class="sec"><div class="alert err" role="alert"><span class="ic" aria-hidden="true">⚠</span><div><p>'+esc(Core.NO_ACCESS)+'</p></div></div></div><div class="sec"><button class="btn" type="button" data-go="start">Back to '+label+'</button> <button class="btn ghost" type="button" data-go="signin">Sign in</button></div>';
 }
-var STAFF_PICKS=[['owner','Owner','maple.ashby@example.com','Back office, Reports and Users.'],['kitchen','Kitchen','ines.marlow@example.com','Sees what to bake.'],['packing','Packing','rafael.costa@example.com','Packs the orders.'],['counter','Counter','jonas.pell@example.com','Hands over orders and takes payment.'],['both','Packing and Counter','dana.whitfield@example.com','Holds two roles, so sees exactly those two sections.'],['removed','Removed user (shows blocked access)','tomas.reyes@example.com','Access was taken away. Shows the blocked message.']];
+var STAFF_PICKS=[['owner','Owner','maple.ashby@example.com','Back office, Reports and Users.'],['kitchen','Kitchen','ines.marlow@example.com','Sees what to bake.'],['packing','Packing','rafael.costa@example.com','Packs the orders.'],['counter','Counter','jonas.pell@example.com','Hands over orders and takes payment.'],['both','Packing and Counter','dana.whitfield@example.com','Holds two roles, so sees exactly those two sections.']];
 function renderSignin(){
   var h=needsBox('<b>Choose how you sign in.</b> Customers use an email and a code. Staff pick a role.','Demo sign-in: no password. A real build uses Google sign-in for staff and a code sent by email for customers.');
   if(sum)h+='<div class="sec">'+sumHtml()+'</div>';
@@ -384,14 +384,42 @@ function signInAs(email){var r=Core.signIn(store.users,email,Date.now());if(!r.o
 function stepsHtml(o){var p=Core.orderProgress(o,store.orders,store.menu);
   if(p.ended)return '<p><span class="pill wide soldout">✕ '+p.ended+'</span>'+(p.outcome?' '+esc(p.outcome)+'.':'')+'</p>';
   return '<ol class="steps" aria-label="Progress of order '+esc(o.orderNumber)+'">'+p.steps.map(function(x){return '<li class="'+(x.done?'done':x.current?'cur':'todo')+'"'+(x.current?' aria-current="step"':'')+'><span class="mk" aria-hidden="true">'+(x.done?'✓':x.current?'●':'○')+'</span><span>'+esc(x.label)+(x.done?'<span class="sr"> (done)</span>':x.current?' (next step)':'')+'</span></li>'}).join('')+'</ol>'}
-function myCard(o){var e=ev(o.eventId);
-  return '<div class="card lines"><h3>Order <span class="refnum">'+esc(o.orderNumber)+'</span></h3><p>'+esc(e.name)+', <b>'+fmtDay(e.pickup)+'</b>, '+slotHtml(o.slot)+'</p><p>'+itemsHtml(o)+'</p><p>Total <b>'+Core.formatCents(o.totalCents)+'</b>, paid online</p>'+stepsHtml(o)+'<div class="stack" style="padding-top:var(--s2)"><button class="btn ghost" type="button" data-mine="'+esc(o.token)+'">View or cancel</button></div></div>'}
+function stageWord(o){
+  var g=Core.orderStage(o);
+  if(g==='cancelled')return ['soldout','✕ Cancelled'];
+  if(g==='noshow'){var ps=Core.payState(o);return ps==='credit'?['closed','Kept as credit']:ps==='refunded'?['closed','Refunded']:['soldout','✕ Not collected']}
+  if(g==='collected')return ['available','✓ Collected'];
+  if(o.packedAt)return ['low','Ready to collect'];
+  var started=store.menu.some(function(m){return m.eventId===o.eventId&&(m.baked||0)>0&&o.lines.some(function(l){return l.sku===m.sku})});
+  return ['closed',started?'Being baked':'Paid'];
+}
+function canCancel(o){var e=ev(o.eventId);return o.status==='new'&&Date.now()<Core.toMs(e.cutoff)}
+function moneyBack(o){var parts=[];if(o.paidCents>0)parts.push(Core.formatCents(o.paidCents)+' goes back to your card');if(o.creditUsedCents>0)parts.push(Core.formatCents(o.creditUsedCents)+' credit goes back to your account');return parts.join(' and ')||'Nothing was charged'}
+/** One order as an expandable row. mode 'list' (My orders) or 'mine' (private link). */
+function orderRow(o,mode,isOpen){
+  var e=ev(o.eventId),st=stageWord(o),mine=mode==='mine',askNow=mine?mineAsk:ordAsk===o.orderNumber,id='ord-'+o.orderNumber;
+  var h='<details class="card ordrow" id="'+id+'" data-ord="'+esc(o.orderNumber)+'"'+(isOpen?' open':'')+'><summary aria-expanded="'+(!!isOpen)+'"><span class="oh"><span class="refnum">'+esc(o.orderNumber)+'</span><span class="pill wide '+st[0]+'">'+st[1]+'</span></span><span class="od">'+fmtMD(e.pickup)+', '+slotHtml(o.slot)+'</span><span class="ot">'+Core.formatCents(o.totalCents)+'</span></summary><div class="secbody">';
+  if(ordMsg&&ordMsg.num===o.orderNumber)h+=ordMsg.html;
+  h+='<p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, <b>'+slotHtml(o.slot)+'</b></p><p>'+itemsHtml(o)+'</p>'+(o.discountCents>0?'<p>'+esc(discLine(o))+': <b class="nw">−'+Core.formatCents(o.discountCents)+'</b></p>':'')+
+   '<p>Total <b>'+Core.formatCents(o.totalCents)+'</b>'+(o.creditUsedCents>0?(o.paidCents>0?', paid online: '+Core.formatCents(o.paidCents)+' by card and '+Core.formatCents(o.creditUsedCents)+' credit.':', paid with credit.'):', paid online by card.')+'</p>'+stepsHtml(o)+'<p>'+esc(statusPlain(o))+'</p>';
+  if(o.status==='new'&&!canCancel(o))h+=errAlert('Fix: orders for this pickup day have closed. Please ask at the counter.');
+  var ask=mine?'data-mine-ask="1"':'data-ord-ask="'+esc(o.orderNumber)+'"',yes=mine?'data-mine-yes="1"':'data-ord-yes="'+esc(o.orderNumber)+'"',no=mine?'data-mine-no="1"':'data-ord-no="1"';
+  if(askNow&&canCancel(o))h+='<div class="card attn"><span class="ic" aria-hidden="true">⚠</span><div><p><b>Cancel order '+esc(o.orderNumber)+'?</b> '+esc(moneyBack(o))+'. The stock goes back to other customers.</p><div class="btnrow"><button class="btn" type="button" '+yes+'>Yes, cancel my order</button><button class="btn ghost" type="button" '+no+'>Keep my order</button></div></div></div>';
+  else{h+='<div class="btnrow">';if(canCancel(o))h+='<button class="btn ghost" type="button" '+ask+'>Cancel my order</button>';if(mine)h+='<button class="btn" type="button" data-go="order">Place another order</button>';h+='</div>'}
+  return h+'</div></details>';
+}
 function renderOrders(){
-  var mine=Core.ordersOfCustomer(store.orders,custEmail).sort(function(a,b){return a.createdAt<b.createdAt?1:-1}),cur=mine.filter(function(o){return o.status==='new'}),old=mine.filter(function(o){return o.status!=='new'});
-  var h=needsBox(mine.length?'<b>'+cur.length+' order'+(cur.length===1?'':'s')+' on the way.</b> '+old.length+' earlier.':'<b>You have no orders yet.</b>','Use this to follow your orders and cancel one before the cut-off.');
-  h+='<div class="sec"><h2>On the way ('+cur.length+')</h2>'+(cur.length?cur.map(myCard).join(''):'<p>Nothing on the way.</p>')+'<div><button class="btn" type="button" data-go="order">Order for pickup</button></div></div>';
-  if(old.length)h+='<div class="sec"><details class="card calm flat" id="oldmine"><summary aria-expanded="false">Earlier orders ('+old.length+')</summary><div class="secbody">'+old.map(myCard).join('')+'</div></details></div>';
+  var mine=Core.ordersOfCustomer(store.orders,custEmail).sort(function(a,b){return a.createdAt<b.createdAt?1:-1}),cur=mine.filter(function(o){return o.status==='new'});
+  if(ordOpen===null){ordOpen={};var up=mine.filter(function(o){return o.status==='new'&&ev(o.eventId).pickup+DAY>Date.now()})[0];if(up)ordOpen[up.orderNumber]=true}
+  var h=needsBox(mine.length?'<b>'+cur.length+' order'+(cur.length===1?'':'s')+' on the way.</b> '+(mine.length-cur.length)+' earlier.':'<b>You have no orders yet.</b>','Use this to follow your orders and cancel one before the cut-off.');
+  h+='<div class="sec"><h2>Your orders ('+mine.length+')</h2>'+(mine.length?'<div class="ordlist">'+mine.map(function(o){return orderRow(o,'list',!!ordOpen[o.orderNumber])}).join('')+'</div>':'<p>Nothing here yet.</p>')+'<div><button class="btn" type="button" data-go="order">Order for pickup</button></div></div>';
   $('#orders-body').innerHTML=h;
+}
+function cancelFromList(num){
+  var o=store.orders.filter(function(x){return x.orderNumber===num})[0];
+  var r=Core.runSync(Core.actionGen(store,{orderNumber:num,action:'cancel',token:o.token},{now:Date.now}),fakeLock);
+  ordAsk='';ordOpen=ordOpen||{};ordOpen[num]=true;
+  ordMsg={num:num,html:r.ok?okAlert('Your order is cancelled. '+esc(moneyBack(r.order))+'.'):errAlert(r.message)};render();
 }
 /* ---------- demo card checkout ---------- */
 function renderCheckout(){
@@ -410,22 +438,16 @@ function finishCheckout(result){
 }
 /* ---------- own order, from the private link ---------- */
 function renderMine(){
-  var o=store.orders.filter(function(x){return x.token===mineToken})[0],e=ev(o.eventId),open=Date.now()<Core.toMs(e.cutoff);
+  var o=store.orders.filter(function(x){return x.token===mineToken})[0],e=ev(o.eventId);
   var h=needsBox('<b>Your order '+esc(o.orderNumber)+'</b> for '+esc(e.name)+'.','Use this to check your pickup or cancel your order.');
   if(mineMsg)h+='<div class="sec">'+mineMsg+'</div>';
-  h+='<div class="sec"><div class="card lines"><p>Pickup <b>'+fmtDay(e.pickup)+'</b>, <b>'+esc(o.slot)+'</b></p><p>'+itemsHtml(o)+'</p>'+(o.discountCents>0?'<p>'+esc(discLine(o))+': <b class="nw">−'+Core.formatCents(o.discountCents)+'</b></p>':'')+'<p>Total <b>'+Core.formatCents(o.totalCents)+'</b>'+(o.creditUsedCents>0?(o.paidCents>0?', paid online: '+Core.formatCents(o.paidCents)+' by card and '+Core.formatCents(o.creditUsedCents)+' credit.':', paid with credit.'):', paid online by card.')+'</p>'+stepsHtml(o)+'<p>'+esc(statusPlain(o))+'</p></div></div>';
-  if(o.status==='new'){
-    if(!open)h+='<div class="sec">'+errAlert('Fix: orders for this pickup day have closed. Please ask at the counter.')+'</div>';
-    else if(mineAsk)h+='<div class="sec"><div class="card attn"><span class="ic" aria-hidden="true">⚠</span><div><p><b>Cancel this order?</b> You are refunded and the stock goes back to other customers.</p><div class="stack"><button class="btn" type="button" data-mine-yes="1">Yes, cancel my order</button><button class="btn ghost" type="button" data-mine-no="1">Keep my order</button></div></div></div></div>';
-    else h+='<div class="sec"><button class="btn ghost" type="button" data-mine-ask="1">Cancel my order</button></div>';
-  }
-  h+='<div class="sec"><button class="btn ghost" type="button" data-go="order">Back to the menu</button>'+(custEmail?' <button class="btn ghost" type="button" data-go="orders">My orders</button>':'')+'</div>';
+  h+='<div class="sec">'+orderRow(o,'mine',true)+(custEmail?'':'<p>Sign in with your email to see all your orders. <button class="linkbtn dark" type="button" data-go="signin">Sign in</button></p>')+'</div>';
   $('#mine-body').innerHTML=h;
 }
 function cancelMine(){
   var o=store.orders.filter(function(x){return x.token===mineToken})[0];
   var r=Core.runSync(Core.actionGen(store,{orderNumber:o.orderNumber,action:'cancel',token:mineToken},{now:Date.now}),fakeLock);
-  mineAsk=false;mineMsg=r.ok?okAlert('Your order is cancelled. '+(r.order.paidCents>0?'Your card payment is refunded.':'')+(r.order.creditUsedCents>0?' Your credit is back on your account.':'')):errAlert(r.message);render();
+  mineAsk=false;mineMsg=r.ok?okAlert('Your order is cancelled. '+esc(moneyBack(r.order))+'.'):errAlert(r.message);render();
 }
 /* ---------- users and access (owner) ---------- */
 function roleChecks(u){var mine=Core.userRoles(u);return '<div class="roles" role="group" aria-label="Roles of '+esc(u.name)+'">'+Core.STAFF_ROLES.map(function(r){return '<label><input type="checkbox" data-roles-email="'+esc(u.email)+'" value="'+r+'"'+(mine.indexOf(r)>-1?' checked':'')+'><span>'+Core.ROLE_LABELS[r]+'</span></label>'}).join('')+'</div>'}
@@ -516,7 +538,7 @@ function confirmHtml(){
    '<p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, <b>'+esc(o.slot)+'</b>.</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+
    (o.discountCents>0?'<p>'+esc(discLine(o))+': <b class="nw">−'+Core.formatCents(o.discountCents)+'</b></p>':'')+
    '<p>Total <b>'+Core.formatCents(o.totalCents)+'</b>. <span class="pill wide available">✓ Paid</span>'+(o.creditUsedCents>0?' '+(o.paidCents>0?Core.formatCents(o.paidCents)+' by card and '+Core.formatCents(o.creditUsedCents)+' credit.':'Paid with your credit.'):' By card.')+'</p><p>Just collect it. There is nothing more to pay.</p>'+
-   '<p>Your private link lets you view or cancel this order. Save it.</p><div class="btnrow"><button class="btn" type="button" data-another="1">Place another order</button><button class="btn ghost" type="button" data-mine="'+esc(o.token)+'">View or cancel my order</button></div></div>';
+   '<p>Your private link lets you view or cancel this order. Save it.</p><div class="btnrow"><button class="btn" type="button" data-another="1">Place another order</button><button class="btn ghost" type="button" data-vieworders="'+esc(o.token)+'" data-num="'+esc(o.orderNumber)+'">View my orders</button></div></div>';
 }
 
 /* ---------- placing orders ---------- */
@@ -955,6 +977,10 @@ document.addEventListener('click',function(e0){
   if(t.id==='c-change'){custStage='email';custMsg='';custField='';return renderSignin()}
   if(t.dataset.signin)return signInAs(t.dataset.signin);
   if(t.dataset.mine){mineToken=t.dataset.mine;mineAsk=false;mineMsg='';return go('mine')}
+  if(t.dataset.vieworders){if(custEmail){var n=t.dataset.num;go('orders');ordOpen={};ordOpen[n]=true;render();var rw=document.getElementById('ord-'+n);if(rw)rw.scrollIntoView({block:'start'});return}mineToken=t.dataset.vieworders;mineAsk=false;mineMsg='';return go('mine')}
+  if(t.dataset.ordAsk){ordAsk=t.dataset.ordAsk;ordMsg=null;return render()}
+  if(t.dataset.ordNo){ordAsk='';return render()}
+  if(t.dataset.ordYes)return cancelFromList(t.dataset.ordYes);
   if(t.dataset.mineAsk){mineAsk=true;return render()}
   if(t.dataset.mineNo){mineAsk=false;return render()}
   if(t.dataset.mineYes)return cancelMine();
@@ -1021,7 +1047,7 @@ document.addEventListener('change',function(e){
   if(t.dataset&&t.dataset.m!==undefined){if(!guard('office'))return;return ownerEdit(t)}
   if(t.name==='slot'){readForm();delete fieldErrors.slot;var x=document.getElementById('e-slot');if(x)x.remove()}
 });
-document.addEventListener('toggle',function(e){var d=e.target;if(!d.matches||!d.matches('details'))return;if(d.id==='earlier')earlierOpen=d.open;if(d.id==='notpacked')npOpen=d.open;if(d.id==='invite')inviteOpen=d.open;var sm=d.querySelector('summary');if(sm)sm.setAttribute('aria-expanded',String(d.open))},true);
+document.addEventListener('toggle',function(e){var d=e.target;if(!d.matches||!d.matches('details'))return;if(d.id==='earlier')earlierOpen=d.open;if(d.id==='notpacked')npOpen=d.open;if(d.id==='invite')inviteOpen=d.open;if(d.dataset.ord){ordOpen=ordOpen||{};if(d.open)ordOpen[d.dataset.ord]=true;else delete ordOpen[d.dataset.ord]}var sm=d.querySelector('summary');if(sm)sm.setAttribute('aria-expanded',String(d.open))},true);
 document.addEventListener('input',function(e){var t=e.target;
   if(t.id&&ferr[t.id]){delete ferr[t.id];t.removeAttribute('aria-invalid');t.removeAttribute('aria-describedby');var fx=document.getElementById('e-'+t.id);if(fx)fx.remove()}
   if(t.dataset&&t.dataset.take){var st=takeState(reportDay),k=t.dataset.take.split(':');if(k[0]==='expected')st.expected=t.value;else if(k[0]==='received')st.received=t.value;else if(k[0]==='note')st.note=t.value;if(k[0]!=='note')updateTake();return}if(t.id==='f-name'||t.id==='f-email'||t.id==='f-notes'){readForm();var f=t.id.slice(2);if(fieldErrors[f]){delete fieldErrors[f];t.classList.remove('bad');t.removeAttribute('aria-invalid');var x=document.getElementById('e-'+f);if(x)x.remove()}}});
