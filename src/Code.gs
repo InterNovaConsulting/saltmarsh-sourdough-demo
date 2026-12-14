@@ -66,12 +66,16 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   if (req.action === 'setDiscount') return json_(Core.runSync(Core.setDiscountGen(getStore_(), req), lock));  // owner only, checked inside
   if (req.action === 'reconcile') return json_(Core.runSync(Core.reconcileGen(getStore_(), req), lock));  // owner only, checked inside
-  if (req.action === 'payOnline') return json_(Core.runSync(Core.payOnlineGen(getStore_(), req), lock));   // the customer's private token is checked inside
+  if (req.action === 'setPolicy') return json_(Core.runSync(Core.setPolicyGen(getStore_(), req), lock));  // owner only, checked inside
   if (req.action === 'bake') return json_(Core.runSync(Core.bakeGen(getStore_(), req), lock));       // kitchen only, checked inside
   if (req.action === 'reopenReconciliation') return json_(Core.runSync(Core.reopenGen(getStore_(), req), lock));   // owner only, before Close the day
   if (req.action === 'closeDay') return json_(Core.runSync(Core.closeDayGen(getStore_(), req), lock));   // owner only, checked inside
   // Counter actions (collect, noshow, undo, cancel) and new orders use the same lock.
-  var gen = req.action ? Core.actionGen(getStore_(), req) : Core.orderGen(getStore_(), req);
+  // New orders are saved only once they are paid. The payment provider's confirmation is checked here in a real build.
+  // Credit is used only when the customer has signed in with their email and code.
+  var signed = Core.customerSignIn(req.email, req.customerCode);
+  var orderOpts = { signedInEmail: signed.ok ? signed.email : '', dryRun: req.action === 'checkOrder' };
+  var gen = req.action && req.action !== 'checkOrder' ? Core.actionGen(getStore_(), req) : Core.orderGen(getStore_(), req, orderOpts);
   var result = Core.runSync(gen, lock);
   return json_(result);
 }

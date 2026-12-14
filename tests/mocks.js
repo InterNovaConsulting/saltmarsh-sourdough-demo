@@ -16,9 +16,11 @@ MockLock.prototype.releaseLock = function () { this.held = false; this.log.push(
 module.exports = { MockSpreadsheet, MockLock };
 // Extra mock pieces for writing cells and tabs
 const _origGet = MockSheet.prototype.getDataRange;
+MockSheet.prototype.getLastColumn = function () { return this.rows.reduce((m, r) => Math.max(m, r.length), 0); };
 MockSheet.prototype.getRange = function (r, c, nr, nc) {
   const self = this;
-  return { clearContent: () => { for (let i = r - 1; i < self.rows.length; i++) self.rows[i] = []; self.rows = self.rows.filter((x, i) => i < r - 1 || x.length); }, setValue: v => { while (self.rows.length < r) self.rows.push([]); self.rows[r - 1][c - 1] = v; },
+  return { getValues: () => { const out = []; for (let i = 0; i < (nr || 1); i++) { const row = []; for (let j = 0; j < (nc || 1); j++) row.push((self.rows[r - 1 + i] || [])[c - 1 + j]); out.push(row); } return out; },
+     clearContent: () => { for (let i = r - 1; i < self.rows.length; i++) self.rows[i] = []; self.rows = self.rows.filter((x, i) => i < r - 1 || x.length); }, setValue: v => { while (self.rows.length < r) self.rows.push([]); self.rows[r - 1][c - 1] = v; },
     setValues: vs => vs.forEach((row, i) => row.forEach((v, j) => { while (self.rows.length < r + i) self.rows.push([]); self.rows[r - 1 + i][c - 1 + j] = v; })) };
 };
 MockSheet.prototype.clearContents = function () { this.rows = []; };

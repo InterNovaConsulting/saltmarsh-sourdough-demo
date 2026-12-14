@@ -26,7 +26,7 @@ function fresh(opts) {
 let n = 0;
 function req(over) {
   return Object.assign({ ref: 'ref-' + (++n) + '-abcdefgh', eventId: 'E1', name: 'Test Person', email: 'test@example.com',
-    slot: '9:00 am to 10:00 am', notes: '', lines: [{ sku: 'COUNTRY', qty: 1 }] }, over || {});
+    slot: '9:00 am to 10:00 am', notes: '', lines: [{ sku: 'COUNTRY', qty: 1 }], paymentRef: 'pay-' + n }, over || {});
 }
 const now = () => T0;
 const place = (store, r, o) => Core.runSync(Core.orderGen(store, r, Object.assign({ now }, o)), new MockLock());
@@ -234,13 +234,13 @@ console.log('Counter actions (pickup, payment, not collected)');
 function two() { const s = fresh({ cap: 99 }); const a = place(s, req({ lines: [{ sku: 'COUNTRY', qty: 2 }, { sku: 'RYE', qty: 1 }] })).order; const b = place(s, req({ name: 'Second', lines: [{ sku: 'COUNTRY', qty: 1 }] })).order; [a, b].forEach(o => s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' })); return { s, a, b }; }
 const ACTOR = { pack: PACKING, collect: COUNTER, noshow: COUNTER, undo: COUNTER };   // each action is done by the role that owns it
 const act = (s, num, action, method, o) => Core.runSync(Core.actionGen(s, { orderNumber: num, action, method, actor: ACTOR[action] || OWNER }, Object.assign({ now }, o)), new MockLock());
-test('collect takes payment in full with the method and time', () => {
-  const { s, a } = two(); const r = act(s, a.orderNumber, 'collect', 'Zelle');
-  assert.ok(r.ok); assert.strictEqual(r.order.status, 'collected'); assert.strictEqual(r.order.paidCents, a.totalCents); assert.strictEqual(r.order.paymentMethod, 'Zelle');
+test('collect marks the order collected and keeps the payment taken when it was placed', () => {
+  const { s, a } = two(); const r = act(s, a.orderNumber, 'collect');
+  assert.ok(r.ok); assert.strictEqual(r.order.status, 'collected'); assert.strictEqual(r.order.paidCents, a.totalCents); assert.strictEqual(r.order.paymentMethod, 'Card'); assert.ok(r.order.collectedAt);
 });
-test('collect needs a payment method from the list', () => {
-  const { s, a } = two(); ['', 'Bitcoin', undefined].forEach(m => { const r = act(s, a.orderNumber, 'collect', m); assert.ok(!r.ok && /Fix: choose how the customer paid/.test(r.message)); });
-  assert.strictEqual(a.status, 'new');
+test('there is no way to take payment at the counter: a method sent by the page is ignored', () => {
+  const { s, a } = two(); const r = Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', method: 'Cash', paidCents: 1, actor: COUNTER }, { now }), new MockLock());
+  assert.ok(r.ok); assert.strictEqual(r.order.paymentMethod, 'Card'); assert.strictEqual(r.order.paidCents, a.totalCents);
 });
 test('an order cannot be collected twice', () => {
   const { s, a } = two(); act(s, a.orderNumber, 'collect', 'Cash'); const r = act(s, a.orderNumber, 'collect', 'Cash');
@@ -248,8 +248,8 @@ test('an order cannot be collected twice', () => {
 });
 test('two counter devices collecting the same order at once: paid once', () => {
   const { s, a } = two();
-  const out = Core.runInterleaved([{ name: 'Counter 1', gen: Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', method: 'Cash', actor: COUNTER }, { now }) }, { name: 'Counter 2', gen: Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', method: 'Venmo', actor: COUNTER }, { now }) }]);
-  assert.strictEqual(out.results.filter(x => x.result.ok).length, 1); assert.strictEqual(s.getOrder(a.orderNumber).paymentMethod, 'Cash');
+  const out = Core.runInterleaved([{ name: 'Counter 1', gen: Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', actor: COUNTER }, { now }) }, { name: 'Counter 2', gen: Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', actor: COUNTER }, { now }) }]);
+  assert.strictEqual(out.results.filter(x => x.result.ok).length, 1); assert.strictEqual(s.getOrder(a.orderNumber).paymentMethod, 'Card');
   assert.ok(/already collected/.test(out.results[1].result.message));
 });
 test('not collected, undo, and cancel follow the rules', () => {
@@ -287,7 +287,7 @@ test('packing list is in pickup time order, then order number, with notes', () =
 });
 test('pickup counts: waiting, collected, not collected, amounts', () => {
   const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash'); act(s, b.orderNumber, 'noshow');
-  const c = Core.pickupCounts(s.orders, 'E1'); assert.strictEqual(c.toCollect, 0); assert.strictEqual(c.collected, 1); assert.strictEqual(c.noshow, 1); assert.strictEqual(c.takenCents, a.totalCents);
+  const c = Core.pickupCounts(s.orders, 'E1'); assert.strictEqual(c.toCollect, 0); assert.strictEqual(c.collected, 1); assert.strictEqual(c.noshow, 1);
 });
 
 console.log('Reports (sales, waste, best sellers)');
@@ -298,7 +298,7 @@ function reportData() {
   const o3 = place(s, req({ lines: [{ sku: 'RYE', qty: 2 }] })).order;
   const o4 = place(s, req({ lines: [{ sku: 'COUNTRY', qty: 1 }] })).order;
   s.orders.forEach(o => { o.packedAt = '2026-12-14T09:00:00Z'; });
-  act(s, o1.orderNumber, 'collect', 'Cash'); act(s, o2.orderNumber, 'collect', 'Zelle'); act(s, o3.orderNumber, 'noshow'); act(s, o4.orderNumber, 'cancel');
+  act(s, o1.orderNumber, 'collect'); act(s, o2.orderNumber, 'collect'); act(s, o3.orderNumber, 'noshow'); act(s, o4.orderNumber, 'cancel');
   return s;
 }
 test('sales by item: collected only, waste for not collected, cancelled left out', () => {
@@ -345,9 +345,9 @@ test('the seeded CSV setup passes the checks', () => {
 });
 
 console.log('Sheet version: counter actions and report tabs');
-test('sheet store: collect writes status, method, amount and time into the Orders row', () => {
-  const { ss, store } = sheetStore(); const r = Core.runSync(Core.actionGen(store, { orderNumber: 'SM-0001', action: 'collect', method: 'Venmo', actor: COUNTER }, { now: CSVNOW }), new MockLock());
-  assert.ok(r.ok); const row = ss.tabs.Orders.rows[1]; assert.strictEqual(row[11], 'collected'); assert.strictEqual(row[12], 'Venmo'); assert.strictEqual(row[13], '20.25'); assert.ok(row[14]);
+test('sheet store: collect writes the status and time and keeps the payment in the Orders row', () => {
+  const { ss, store } = sheetStore(); const r = Core.runSync(Core.actionGen(store, { orderNumber: 'SM-0001', action: 'collect', actor: COUNTER }, { now: CSVNOW }), new MockLock());
+  assert.ok(r.ok); const row = ss.tabs.Orders.rows[1]; assert.strictEqual(row[11], 'collected'); assert.strictEqual(row[12], 'Card'); assert.strictEqual(row[13], '20.25'); assert.ok(row[14]);
   assert.strictEqual(store.getOrder('SM-0001').paidCents, 2025);
 });
 test('sheet store: refreshReports fills Production, Packing and Sales tabs', () => {
@@ -455,13 +455,13 @@ test('sheet: Apps Script reads the email itself and refuses staff pages and user
 
 console.log('End of the pickup day');
 const AFTER = () => Date.parse(CUT) + 3600000;
-const settle = (s, who) => { const tk = Core.takingsByMethod(s.orders, 'E1'); return Core.runSync(Core.reconcileGen(s, { eventId: 'E1', actor: who || OWNER, floatCents: 5000, counted: { Cash: 5000 + tk.methods.Cash.cents, Zelle: tk.methods.Zelle.cents, Venmo: tk.methods.Venmo.cents }, notes: {} }, { now: AFTER }), new MockLock()); };
+const settle = (s, who) => { const tk = Core.takings(s.orders, 'E1'); return Core.runSync(Core.reconcileGen(s, { eventId: 'E1', actor: who || OWNER, expectedCents: tk.netCents, receivedCents: tk.netCents, note: '' }, { now: AFTER }), new MockLock()); };
 const closeDay = (s, who, nowFn) => Core.runSync(Core.closeDayGen(s, { eventId: 'E1', actor: who }, { now: nowFn || AFTER }), new MockLock());
 test('day summary adds up: sold, collected, not collected, waste, takings', () => {
   const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash', { now: AFTER }); act(s, b.orderNumber, 'noshow', undefined, { now: AFTER });
   const sm = Core.daySummary(s.orders, s.menu, 'E1');
   assert.strictEqual(sm.sold, 4); assert.strictEqual(sm.collected, 3); assert.strictEqual(sm.notCollected, 1); assert.strictEqual(sm.waiting, 0);
-  assert.strictEqual(sm.takingsCents, 2025); assert.strictEqual(sm.wasteCents, 650); assert.strictEqual(sm.collectedOrders, 1); assert.strictEqual(sm.notCollectedOrders, 1);
+  assert.strictEqual(sm.takingsCents, 2675); assert.strictEqual(sm.wasteCents, 650); assert.strictEqual(sm.collectedOrders, 1); assert.strictEqual(sm.notCollectedOrders, 1);
 });
 test('close the day: owner only, and not while orders are open or waiting', () => {
   const { s, a, b } = two();
@@ -474,7 +474,7 @@ test('close the day: owner only, and not while orders are open or waiting', () =
 test('close the day: saves the summary, locks the day, and orders can no longer change', () => {
   const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash', { now: AFTER }); act(s, b.orderNumber, 'noshow', undefined, { now: AFTER });
   assert.ok(/reconcile the takings first/.test(closeDay(s, OWNER).message)); assert.ok(settle(s).ok);
-  const r = closeDay(s, OWNER); assert.ok(r.ok); assert.strictEqual(r.event.status, 'done'); assert.strictEqual(r.event.summary.takingsCents, 2025); assert.ok(r.event.closedAt);
+  const r = closeDay(s, OWNER); assert.ok(r.ok); assert.strictEqual(r.event.status, 'done'); assert.strictEqual(r.event.summary.takingsCents, 2675); assert.ok(r.event.closedAt);
   assert.ok(/already closed/.test(closeDay(s, OWNER).message));
   ['undo', 'cancel', 'collect'].forEach(x => assert.strictEqual(act(s, a.orderNumber, x, 'Cash', { now: AFTER }).code, 'LOCKED'));
   assert.strictEqual(s.getOrder(a.orderNumber).status, 'collected');
@@ -485,7 +485,7 @@ test('sheet: closing the day marks the Events row done and keeps the summary on 
   const ss = new MockSpreadsheet({ Events: csv('events.csv'), Menu: csv('menu.csv'), Orders: csv('orders.csv'), Subscribers: csv('subscribers.csv'), Users: csv('users.csv'), DaySummaries: csv('day_summaries.csv'), Reconciliation: csv('reconciliation.csv') });
   const store = new SheetStore(ss); const AF = () => Date.parse('2026-12-30T00:00:00Z');
   ['SM-0001', 'SM-0002'].forEach(n => assert.ok(Core.runSync(Core.actionGen(store, { orderNumber: n, action: 'collect', method: 'Cash', actor: COUNTER }, { now: AF }), new MockLock()).ok));
-  const rc = Core.runSync(Core.reconcileGen(store, { eventId: 'E1', actor: OWNER, floatCents: 5000, counted: { Cash: 8175, Zelle: 0, Venmo: 0 }, notes: {} }, { now: AF }), new MockLock()); assert.ok(rc.ok, rc.message);
+  const rc = Core.runSync(Core.reconcileGen(store, { eventId: 'E1', actor: OWNER, expectedCents: 3175, receivedCents: 3175, note: '' }, { now: AF }), new MockLock()); assert.ok(rc.ok, rc.message);
   const r = Core.runSync(Core.closeDayGen(store, { eventId: 'E1', actor: OWNER }, { now: AF }), new MockLock());
   assert.ok(r.ok, r.message); assert.strictEqual(ss.tabs.Events.rows[1][4], 'done');
   const row = ss.tabs.DaySummaries.rows[1]; assert.strictEqual(row[0], 'E1'); assert.strictEqual(row[7], '31.75');
@@ -525,10 +525,10 @@ test('counter gate: Collect is refused until the kitchen has packed the order; p
   s.updateOrder(a.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }); assert.strictEqual(Core.orderStage(s.getOrder(a.orderNumber)), 'ready');
   assert.ok(col('Cash').ok); assert.strictEqual(Core.orderStage(s.getOrder(a.orderNumber)), 'collected');
 });
-test('counter: the payment method, amount and time are recorded when the order is paid and collected', () => {
+test('counter: the time is recorded at collection and the online payment is untouched', () => {
   const { s, a } = kitchenDay(); s.updateOrder(a.orderNumber, { packedAt: '2026-12-14T09:00:00Z' });
-  const r = Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', method: 'Zelle', actor: COUNTER }, { now }), new MockLock());
-  assert.ok(r.ok); const o = s.getOrder(a.orderNumber); assert.strictEqual(o.paymentMethod, 'Zelle'); assert.strictEqual(o.paidCents, o.totalCents); assert.strictEqual(o.collectedAt, new Date(T0).toISOString());
+  const r = Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', actor: COUNTER }, { now }), new MockLock());
+  assert.ok(r.ok); const o = s.getOrder(a.orderNumber); assert.strictEqual(o.paymentMethod, 'Card'); assert.strictEqual(o.paidCents, o.totalCents); assert.strictEqual(o.collectedAt, new Date(T0).toISOString());
 });
 test('sheet: baked and packed_at are written to the Menu and Orders tabs', () => {
   const ss = new MockSpreadsheet({ Events: csv('events.csv'), Menu: csv('menu.csv'), Orders: csv('orders.csv'), Subscribers: csv('subscribers.csv'), Users: csv('users.csv') });
@@ -563,33 +563,36 @@ test('discount: the sales report counts orders that had a multi-buy discount', (
   act(s, a.orderNumber, 'collect', 'Cash'); const t = Core.salesReport(s.orders, s.menu, ['E1']).totals;
   assert.strictEqual(JSON.stringify(t.discountOrders), '{"5":1}'); assert.strictEqual(t.discountCents, 203); assert.strictEqual(t.netCents, 3847);
 });
-test('takings by method come from the payments recorded at the counter', () => {
-  const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash'); act(s, b.orderNumber, 'collect', 'Venmo');
-  const t = Core.takingsByMethod(s.orders, 'E1'); assert.strictEqual(t.methods.Cash.cents, 2025); assert.strictEqual(t.methods.Venmo.cents, 650); assert.strictEqual(t.methods.Zelle.cents, 0); assert.strictEqual(t.totalCents, 2675); assert.strictEqual(t.orders, 2);
+test('takings are card payments taken minus refunds, per pickup day', () => {
+  const { s, a, b } = two(); let t = Core.takings(s.orders, 'E1');
+  assert.strictEqual(t.cardCents, 2675); assert.strictEqual(t.refundCents, 0); assert.strictEqual(t.netCents, 2675); assert.strictEqual(t.orders, 2);
+  assert.ok(act(s, b.orderNumber, 'cancel').ok); t = Core.takings(s.orders, 'E1');
+  assert.strictEqual(t.cardCents, 2675); assert.strictEqual(t.refundCents, 650); assert.strictEqual(t.netCents, 2025); assert.strictEqual(t.orders, 1);
+  assert.strictEqual(Core.takings(s.orders, 'E2').netCents, 0);
 });
-test('reconcile: expected cash is float plus cash takings; Zelle and Venmo are checked against the app', () => {
-  const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash'); act(s, b.orderNumber, 'collect', 'Venmo'); const tk = Core.takingsByMethod(s.orders, 'E1');
-  const r = Core.reconcile(tk, { floatCents: 5000, counted: { Cash: 7025, Zelle: 0, Venmo: 650 }, notes: {} });
-  assert.ok(r.ok); assert.strictEqual(r.rows.map(x => x.expectedCents).join(), '7025,0,650,0,0'); assert.strictEqual(r.rows.map(x => x.diffCents).join(), '0,0,0,0,0'); assert.strictEqual(r.totals.expectedCents, 7675); assert.strictEqual(r.totals.diffCents, 0);
+test('reconcile: the expected payout is compared with the amount received', () => {
+  const { s } = two(); const tk = Core.takings(s.orders, 'E1');
+  const r = Core.reconcile(tk, { expectedCents: 2675, receivedCents: 2675, note: '' });
+  assert.ok(r.ok); assert.strictEqual(r.diffCents, 0); assert.strictEqual(r.netCents, 2675);
 });
-test('reconcile: a difference needs a note, a missing count or float is refused', () => {
-  const { s, a } = two(); act(s, a.orderNumber, 'collect', 'Cash'); const tk = Core.takingsByMethod(s.orders, 'E1');
-  let r = Core.reconcile(tk, { floatCents: 5000, counted: { Cash: 7000, Zelle: 0, Venmo: 0 }, notes: {} });
-  assert.ok(!r.ok); assert.ok(/Fix: write a note to explain the \$0\.25 short for Cash/.test(r.problems[0])); assert.strictEqual(r.rows[0].diffCents, -25);
-  r = Core.reconcile(tk, { floatCents: 5000, counted: { Cash: 7100, Zelle: 0, Venmo: 0 }, notes: { Cash: 'Tip left in the till' } }); assert.ok(r.ok); assert.strictEqual(r.rows[0].diffCents, 75);
-  r = Core.reconcile(tk, { floatCents: NaN, counted: { Cash: 7025, Zelle: 0, Venmo: 0 }, notes: {} }); assert.ok(/write the float/.test(r.problems[0]));
-  r = Core.reconcile(tk, { floatCents: 5000, counted: { Cash: null, Zelle: 0, Venmo: 0 }, notes: {} }); assert.ok(/write the cash counted in the drawer/.test(r.problems[0]));
+test('reconcile: a difference needs a note; missing amounts are refused with the field named', () => {
+  const { s } = two(); const tk = Core.takings(s.orders, 'E1');
+  let r = Core.reconcile(tk, { expectedCents: 2675, receivedCents: 2600, note: '' });
+  assert.ok(!r.ok); assert.ok(/Fix: write a note to explain the \$0\.75 short/.test(r.problems[0])); assert.strictEqual(r.items[0].field, 'note'); assert.strictEqual(r.diffCents, -75);
+  r = Core.reconcile(tk, { expectedCents: 2675, receivedCents: 2700, note: 'Provider fee refunded' }); assert.ok(r.ok); assert.strictEqual(r.diffCents, 25);
+  r = Core.reconcile(tk, { expectedCents: NaN, receivedCents: null, note: '' });
+  assert.strictEqual(r.items.map(x => x.field).join(), 'expected,received'); assert.ok(/expected payout from the payment provider/.test(r.problems[0])); assert.ok(/write the amount received/.test(r.problems[1]));
+  assert.ok(/over/.test(Core.reconcile(tk, { expectedCents: 100, receivedCents: 200, note: '' }).problems[0]));
 });
 test('reconciled: owner only, records who and when, and the day\'s payments are locked', () => {
-  const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash', { now: AFTER }); const input = { eventId: 'E1', floatCents: 5000, counted: { Cash: 7025, Zelle: 0, Venmo: 0 }, notes: {} };
+  const { s, a, b } = two(); act(s, a.orderNumber, 'collect', undefined, { now: AFTER }); const input = { eventId: 'E1', expectedCents: 2675, receivedCents: 2675, note: '' };
   const rec = (who, o) => Core.runSync(Core.reconcileGen(s, Object.assign({ actor: who }, input, o || {}), { now: AFTER }), new MockLock());
   assert.strictEqual(rec(COUNTER).code, 'NO_ACCESS'); assert.ok(/still waiting/.test(rec(OWNER).message));          // order b is still waiting
   act(s, b.orderNumber, 'noshow', undefined, { now: AFTER });
-  assert.ok(/note to explain/.test(rec(OWNER, { counted: { Cash: 7000, Zelle: 0, Venmo: 0 } }).message)); assert.strictEqual(s.getRecon('E1'), null);
-  const r = rec(OWNER); assert.ok(r.ok); assert.strictEqual(r.recon.by, 'Maple Ashby'); assert.ok(r.recon.at);
+  assert.ok(/note to explain/.test(rec(OWNER, { receivedCents: 2600 }).message)); assert.strictEqual(s.getRecon('E1'), null);
+  const r = rec(OWNER); assert.ok(r.ok); assert.strictEqual(r.recon.by, 'Maple Ashby'); assert.ok(r.recon.at); assert.strictEqual(r.recon.netCents, 2675); assert.strictEqual(r.recon.expectedCents, 2675); assert.strictEqual(r.recon.receivedCents, 2675);
   assert.strictEqual(rec(OWNER).code, 'LOCKED'); assert.strictEqual(act(s, a.orderNumber, 'undo', undefined, { now: AFTER }).code, 'LOCKED');
 });
-
 console.log('Pickup day names and report periods');
 test('every pickup day name matches the weekday of its date', () => {
   const ok = [{ id: 'A', name: 'Saturday Loaf Day', pickup: new Date(2026, 11, 5).getTime() }, { id: 'B', name: 'Midweek Festive Bake', pickup: new Date(2026, 11, 23).getTime() }];
@@ -647,64 +650,113 @@ test('customer sees only their own orders', () => {
   const s = fresh({ cap: 99 }); place(s, req({ email: 'a@example.com' })); place(s, req({ email: 'b@example.com', name: 'B' }));
   assert.strictEqual(Core.ordersOfCustomer(s.orders, 'A@example.com').length, 1); assert.strictEqual(Core.ordersOfCustomer(s.orders, '').length, 0);
 });
-const payNow = (s, o, result, token) => Core.runSync(Core.payOnlineGen(s, { orderNumber: o.orderNumber, token: token === undefined ? o.token : token, result }), new MockLock());
-test('pay now by card: pending, then Paid or Not paid; only the order owner can finish it', () => {
-  const s = fresh({ cap: 99 }); const o = place(s, req({ pay: 'card' })).order;
-  assert.strictEqual(Core.payState(o), 'pending');
-  assert.strictEqual(payNow(s, o, 'paid', 'wrong').code, 'NO_ACCESS');
-  let r = payNow(s, o, 'cancel'); assert.ok(r.ok); assert.strictEqual(Core.payState(s.getOrder(o.orderNumber)), 'unpaid'); assert.strictEqual(s.getOrder(o.orderNumber).paidCents, 0);
-  r = payNow(s, o, 'paid'); assert.ok(r.ok); const p = s.getOrder(o.orderNumber); assert.strictEqual(Core.payState(p), 'paid'); assert.strictEqual(p.paidCents, p.totalCents); assert.strictEqual(p.paymentMethod, 'Card');
-  assert.ok(payNow(s, o, 'paid').duplicate);
+const NOTPAID = 'Not paid. Your order was not placed. Try again.';
+test('an order exists only once it is paid: no payment reference, no order, and stock stays free', () => {
+  const s = fresh({ cap: 99 }); const r = place(s, req({ paymentRef: undefined }));
+  assert.ok(!r.ok); assert.strictEqual(r.code, 'NOT_PAID'); assert.strictEqual(r.message, NOTPAID); assert.strictEqual(s.orders.length, 0); assert.strictEqual((s.getSold('E1').COUNTRY || 0), 0);
+  const ok = place(s, req()); assert.ok(ok.ok); assert.strictEqual(ok.order.payment, 'Card online (paid)'); assert.strictEqual(ok.order.paidCents, ok.order.totalCents); assert.strictEqual(ok.order.paymentMethod, 'Card'); assert.ok(ok.order.payRef);
+  assert.ok(!/pickup/i.test(JSON.stringify(ok.order)), 'no Pay at pickup anywhere');
 });
-test('an order paid online is only marked collected at the counter, and Undo keeps the payment', () => {
-  const s = fresh({ cap: 99 }); const o = place(s, req({ pay: 'card' })).order; s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }); payNow(s, o, 'paid');
-  const r = act(s, o.orderNumber, 'collect'); assert.ok(r.ok, r.message); const c = s.getOrder(o.orderNumber); assert.strictEqual(c.status, 'collected'); assert.strictEqual(c.paymentMethod, 'Card'); assert.strictEqual(c.paidCents, c.totalCents);
-  act(s, o.orderNumber, 'undo'); const u = s.getOrder(o.orderNumber); assert.strictEqual(u.status, 'new'); assert.strictEqual(u.paidCents, u.totalCents);
+test('pre-check (dry run) returns totals, credit and card amount and saves nothing', () => {
+  const s = fresh({ cap: 99 }); const r = place(s, req({ paymentRef: undefined }), { dryRun: true });
+  assert.ok(r.ok && r.dryRun); assert.strictEqual(r.cardCents, 650); assert.strictEqual(r.creditCents, 0); assert.strictEqual(s.orders.length, 0);
+  const sold = place(fresh({ countryStock: 0 }), req({ paymentRef: undefined }), { dryRun: true }); assert.strictEqual(sold.code, 'STOCK');   // stock problems show before anyone pays
 });
-test('counter can take card in person; the choice must be Cash, Card, Zelle or Venmo', () => {
-  const { s, a, b } = two(); assert.ok(act(s, a.orderNumber, 'collect', 'Card').ok); assert.ok(/Cash, Card, Zelle or Venmo/.test(act(s, b.orderNumber, 'collect', 'Cheque').message));
+test('stock that runs out while the customer is paying: the order is refused, nothing is saved', () => {
+  const s = fresh({ countryStock: 1 }); assert.ok(place(s, req()).ok); const r = place(s, req());
+  assert.strictEqual(r.code, 'STOCK'); assert.strictEqual(s.orders.length, 1);
 });
-test('takings split card into in person and online, and the total equals the paid orders', () => {
-  const s = fresh({ cap: 99 }); const a = place(s, req({ pay: 'card' })).order, b = place(s, req({ name: 'B', lines: [{ sku: 'RYE', qty: 1 }] })).order, c = place(s, req({ name: 'C', lines: [{ sku: 'COUNTRY', qty: 2 }] })).order;
-  [a, b, c].forEach(o => s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' })); payNow(s, a, 'paid'); act(s, a.orderNumber, 'collect'); act(s, b.orderNumber, 'collect', 'Card'); act(s, c.orderNumber, 'collect', 'Cash');
-  const tk = Core.takingsByMethod(s.orders, 'E1'); assert.strictEqual(tk.methods['Card online'].orders, 1); assert.strictEqual(tk.methods['Card in person'].orders, 1); assert.strictEqual(tk.methods.Cash.orders, 1);
-  const paid = s.orders.filter(o => o.paidCents > 0).reduce((n, o) => n + o.paidCents, 0); assert.strictEqual(tk.totalCents, paid);
-  const r = Core.reconcile(tk, { floatCents: 5000, counted: { Cash: 5000 + tk.methods.Cash.cents }, notes: { 'Card online': 'x', 'Card in person': 'x', Zelle: 'x', Venmo: 'x' } });
-  assert.strictEqual(r.totals.takenCents, tk.totalCents); assert.strictEqual(r.rows[0].expectedCents, 5000 + tk.methods.Cash.cents);
+// credit
+const SIGNED = 'maple@example.com';
+function creditOrder(s, email, lines, over) {   // an order that was not collected and kept as credit
+  const o = place(s, req({ email: email || SIGNED, lines: lines || [{ sku: 'COUNTRY', qty: 2 }] }, over)).order;
+  s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }); assert.ok(act(s, o.orderNumber, 'noshow').ok); return s.getOrder(o.orderNumber);
+}
+test('customer credit: balance comes from kept-as-credit orders and is spent first at the next checkout', () => {
+  const s = fresh({ cap: 99 }); const c = creditOrder(s); assert.strictEqual(Core.payState(c), 'credit');
+  const bal = () => Core.creditBalance(s.orders, SIGNED, id => s.getEvent(id));
+  assert.strictEqual(bal().cents, 1300); assert.strictEqual(Core.creditBalance(s.orders, 'other@example.com').cents, 0);
+  const pre = place(s, req({ email: SIGNED, useCredit: true, paymentRef: undefined, lines: [{ sku: 'RYE', qty: 3 }] }), { dryRun: true, signedInEmail: SIGNED });
+  assert.strictEqual(pre.totals.totalCents, 2175); assert.strictEqual(pre.creditCents, 1300); assert.strictEqual(pre.cardCents, 875);
+  const r = place(s, req({ email: SIGNED, useCredit: true, lines: [{ sku: 'RYE', qty: 3 }] }), { signedInEmail: SIGNED });
+  assert.ok(r.ok); assert.strictEqual(r.order.creditUsedCents, 1300); assert.strictEqual(r.order.paidCents, 875);
+  assert.strictEqual(bal().cents, 0);
 });
-test('an online-paid order that is cancelled is refunded and leaves the takings', () => {
-  const s = fresh({ cap: 99 }); const o = place(s, req({ pay: 'card' })).order; payNow(s, o, 'paid'); assert.ok(act(s, o.orderNumber, 'cancel').ok);
-  assert.strictEqual(Core.takingsByMethod(s.orders, 'E1').totalCents, 0); assert.strictEqual(Core.payState(s.getOrder(o.orderNumber)), 'refunded');
+test('customer credit: it covers the whole order, so no card payment is asked for', () => {
+  const s = fresh({ cap: 99 }); creditOrder(s, SIGNED, [{ sku: 'RYE', qty: 2 }]);   // 14.50 credit
+  const r = place(s, req({ email: SIGNED, useCredit: true, paymentRef: undefined, lines: [{ sku: 'COUNTRY', qty: 1 }] }), { signedInEmail: SIGNED });
+  assert.ok(r.ok); assert.strictEqual(r.order.payment, 'Paid with credit'); assert.strictEqual(r.order.paidCents, 0); assert.strictEqual(r.order.creditUsedCents, 650); assert.strictEqual(r.order.paymentMethod, 'Credit');
+  assert.strictEqual(Core.creditBalance(s.orders, SIGNED).cents, 800);
+  assert.strictEqual(Core.takings(s.orders, 'E1').cardCents, 1450);   // the credit order adds no card money
 });
-test('paid-online no-show: Refund leaves the takings, Keep as credit keeps them, owner only, never blocks reconcile or Close the day', () => {
-  const s = fresh({ cap: 99 }); const o = place(s, req({ pay: 'card' })).order, q = place(s, req({ name: 'Q', lines: [{ sku: 'RYE', qty: 1 }] })).order;
-  [o, q].forEach(x => s.updateOrder(x.orderNumber, { packedAt: '2026-12-14T09:00:00Z' })); payNow(s, o, 'paid'); payNow(s, q, 'paid');
-  assert.ok(act(s, o.orderNumber, 'noshow').ok); assert.ok(act(s, q.orderNumber, 'noshow').ok);
-  const total = () => Core.takingsByMethod(s.orders, 'E1').totalCents; const before = total(); assert.ok(before > 0, 'undecided money counts as taken');
-  const cn = Core.runSync(Core.actionGen(s, { orderNumber: o.orderNumber, action: 'refund', actor: COUNTER }, { now }), new MockLock()); assert.strictEqual(cn.code, 'NO_ACCESS');
-  assert.ok(act(s, o.orderNumber, 'refund').ok); assert.strictEqual(Core.payState(s.getOrder(o.orderNumber)), 'refunded'); assert.strictEqual(total(), before - o.totalCents);
-  assert.ok(act(s, q.orderNumber, 'credit').ok); assert.strictEqual(Core.payState(s.getOrder(q.orderNumber)), 'credit'); assert.strictEqual(total(), q.totalCents);
-  assert.ok(/already refunded/.test(act(s, o.orderNumber, 'undo').message)); assert.ok(/only a paid-online/.test(act(s, o.orderNumber, 'credit').message));
-  assert.ok(act(s, q.orderNumber, 'undo').ok); assert.strictEqual(Core.payState(s.getOrder(q.orderNumber)), 'paid');
-  assert.ok(act(s, q.orderNumber, 'noshow').ok);
-  const ev = s.getEvent('E1'); ev.cutoff = new Date(0).toISOString();
-  const tk = Core.takingsByMethod(s.orders, 'E1'), cnt = {}; Core.RECON_METHODS.forEach(m => { cnt[m] = tk.methods[m].cents + (m === 'Cash' ? 5000 : 0); });
-  const rr = Core.runSync(Core.reconcileGen(s, { eventId: 'E1', actor: OWNER, floatCents: 5000, counted: cnt, notes: {} }, { now }), new MockLock()); assert.ok(rr.ok, rr.message);
-  assert.ok(closeDay(s, OWNER).ok);
-  assert.strictEqual(s.getEvent('E1').summary.takingsCents, total());
+test("customer credit: only the signed-in customer's own credit can be used, and only when asked for", () => {
+  const s = fresh({ cap: 99 }); creditOrder(s);
+  const guest = place(s, req({ email: SIGNED, useCredit: true, paymentRef: undefined }), { signedInEmail: '' });   // a guest typing someone else's email
+  assert.strictEqual(guest.code, 'NOT_PAID');
+  const other = place(s, req({ email: SIGNED, useCredit: true, paymentRef: undefined }), { signedInEmail: 'x@example.com' }); assert.strictEqual(other.code, 'NOT_PAID');
+  const off = place(s, req({ email: SIGNED, paymentRef: undefined }), { signedInEmail: SIGNED }); assert.strictEqual(off.code, 'NOT_PAID');
+  assert.strictEqual(Core.creditBalance(s.orders, SIGNED).cents, 1300);
 });
-test('Day summary takings is the same figure as the takings by method, always', () => {
-  const s = fresh({ cap: 99 }); const a = place(s, req({ pay: 'card' })).order, b = place(s, req({ name: 'B', lines: [{ sku: 'RYE', qty: 1 }] })).order;
-  s.updateOrder(a.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }); s.updateOrder(b.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }); payNow(s, a, 'paid');
-  const same = () => assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').takingsCents, Core.takingsByMethod(s.orders, 'E1').totalCents);
-  same(); act(s, b.orderNumber, 'collect', 'Cash'); same(); act(s, a.orderNumber, 'collect'); same(); assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').takingsCents, a.totalCents + b.totalCents);
+test('customer credit: cancelling the order that used it gives it back', () => {
+  const s = fresh({ cap: 99 }); creditOrder(s);
+  const o = place(s, req({ email: SIGNED, useCredit: true, lines: [{ sku: 'RYE', qty: 1 }] }), { signedInEmail: SIGNED }).order;
+  assert.strictEqual(Core.creditBalance(s.orders, SIGNED).cents, 575); assert.ok(act(s, o.orderNumber, 'cancel').ok);
+  assert.strictEqual(Core.creditBalance(s.orders, SIGNED).cents, 1300); assert.strictEqual(s.getOrder(o.orderNumber).paidCents, 0);
 });
-test('progress for the customer: Ordered, Paid or Pay at pickup, Being baked, Packed, Ready to collect, Collected', () => {
+test('no-show setting: the default is credit, the owner can change it, and every Not collected follows it', () => {
+  const s = fresh({ cap: 99 }); assert.strictEqual(s.getNoshowPolicy(), 'credit');
+  const set = (who, policy) => Core.runSync(Core.setPolicyGen(s, { actor: who, policy }, { now }), new MockLock());
+  assert.strictEqual(set(COUNTER, 'refund').code, 'NO_ACCESS'); assert.strictEqual(set(OWNER, 'cash').code, 'CHECK'); assert.strictEqual(s.getNoshowPolicy(), 'credit');
+  const a = creditOrder(s, 'a@example.com'); assert.strictEqual(Core.payState(a), 'credit'); assert.ok(!a.refundedAt);
+  assert.ok(set(OWNER, 'refund').ok); assert.strictEqual(s.getNoshowPolicy(), 'refund'); assert.strictEqual(s.getPolicyLog()[0].policy, 'refund'); assert.strictEqual(s.getPolicyLog()[0].by, 'Maple Ashby');
+  const b = creditOrder(s, 'b@example.com'); assert.strictEqual(Core.payState(b), 'refunded'); assert.ok(b.refundedAt); assert.ok(/Automatic/.test(b.refundedBy)); assert.strictEqual(b.paidCents, b.totalCents);
+  assert.strictEqual(Core.creditBalance(s.orders, 'b@example.com').cents, 0);
+  assert.strictEqual(Core.takings(s.orders, 'E1').refundCents, b.totalCents);
+  assert.strictEqual(act(s, b.orderNumber, 'undo').code, 'STATE');   // a refund cannot be undone
+});
+test('no-show outcome for one order: owner changes credit to refund; a refund cannot be undone; credit can be undone until Close the day', () => {
+  const s = fresh({ cap: 99 }); const a = creditOrder(s, 'a@example.com'), b = creditOrder(s, 'b@example.com', [{ sku: 'RYE', qty: 1 }]);
+  const go = (n, action, who, note) => Core.runSync(Core.actionGen(s, { orderNumber: n, action, note, actor: who }, { now }), new MockLock());
+  assert.strictEqual(go(a.orderNumber, 'refund', COUNTER).code, 'NO_ACCESS');
+  assert.ok(go(a.orderNumber, 'refund', OWNER, '  Asked by phone  ').ok); const ra = s.getOrder(a.orderNumber);
+  assert.strictEqual(Core.payState(ra), 'refunded'); assert.strictEqual(ra.payNote, 'Asked by phone'); assert.strictEqual(ra.refundedBy, 'Maple Ashby');
+  assert.ok(/only an order kept as credit/.test(go(a.orderNumber, 'refund', OWNER).message)); assert.ok(/only an order kept as credit/.test(go(a.orderNumber, 'uncredit', OWNER).message));
+  assert.ok(/already refunded/.test(go(a.orderNumber, 'undo', COUNTER).message));
+  assert.strictEqual(go(b.orderNumber, 'uncredit', COUNTER).code, 'NO_ACCESS');
+  assert.ok(go(b.orderNumber, 'uncredit', OWNER).ok); const rb = s.getOrder(b.orderNumber); assert.strictEqual(rb.status, 'new'); assert.strictEqual(rb.payment, 'Card online (paid)');
+  assert.ok(!go(b.orderNumber, 'credit', OWNER).ok);   // the old credit action is gone
+});
+test('credit already spent cannot be undone or changed to a refund', () => {
+  const s = fresh({ cap: 99 }); const c = creditOrder(s, SIGNED);   // 13.00 credit
+  place(s, req({ email: SIGNED, useCredit: true, lines: [{ sku: 'COUNTRY', qty: 1 }] }), { signedInEmail: SIGNED });   // spends 6.50
+  const go = (action, who) => Core.runSync(Core.actionGen(s, { orderNumber: c.orderNumber, action, actor: who }, { now }), new MockLock());
+  assert.ok(/already used this credit/.test(go('uncredit', OWNER).message)); assert.ok(/already used this credit/.test(go('undo', COUNTER).message));
+  assert.strictEqual(Core.payState(s.getOrder(c.orderNumber)), 'credit');
+  assert.ok(/already used this credit/.test(go('refund', OWNER).message));   // 6.50 of the 13.00 is gone, so it cannot be refunded in full
+});
+test('credit can be undone after the takings are reconciled, but a refund change cannot', () => {
+  const s = fresh({ cap: 99 }); const a = creditOrder(s, 'a@example.com'), b = creditOrder(s, 'b@example.com');
+  assert.ok(settle(s).ok);
+  const go = (n, action, who) => Core.runSync(Core.actionGen(s, { orderNumber: n, action, actor: who }, { now: AFTER }), new MockLock());
+  assert.strictEqual(go(a.orderNumber, 'refund', OWNER).code, 'LOCKED');
+  assert.ok(go(a.orderNumber, 'uncredit', OWNER).ok);
+  assert.ok(closeDay(s, OWNER).message);   // back to waiting, so the day cannot close
+  go(a.orderNumber, 'noshow', COUNTER);
+});
+test('Day summary takings is the same figure as the takings, always', () => {
+  const s = fresh({ cap: 99 }); const a = place(s, req()).order, b = place(s, req({ name: 'B', lines: [{ sku: 'RYE', qty: 1 }] })).order;
+  [a, b].forEach(o => s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }));
+  const same = () => assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').takingsCents, Core.takings(s.orders, 'E1').netCents);
+  same(); act(s, b.orderNumber, 'collect'); same(); act(s, a.orderNumber, 'noshow'); same(); assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').takingsCents, a.totalCents + b.totalCents);
+  act(s, a.orderNumber, 'undo'); act(s, a.orderNumber, 'cancel'); same(); assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').takingsCents, b.totalCents);
+});
+test('progress for the customer: Paid, Being baked, Packed, Ready to collect, then Collected or Not collected', () => {
   const { s, a } = kitchenDay(); const prog = () => Core.orderProgress(s.getOrder(a.orderNumber), s.orders, s.menuAll());
-  let p = prog(); assert.strictEqual(p.steps.map(x => x.label).join(), 'Ordered,Pay at pickup,Being baked,Packed,Ready to collect,Collected'); assert.ok(p.steps[0].done && !p.steps[2].done && p.steps[2].current);
-  bake(s, KITCHEN, 'COUNTRY', 3); bake(s, KITCHEN, 'RYE', 1); p = prog(); assert.ok(p.steps[2].done && p.steps[3].current);
-  Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'pack', actor: PACKING }, { now }), new MockLock()); p = prog(); assert.ok(p.steps[3].done && p.steps[5].current);
-  act(s, a.orderNumber, 'collect', 'Cash'); p = prog(); assert.strictEqual(p.steps[1].label, 'Paid'); assert.ok(p.steps.every(x => x.done));
+  let p = prog(); assert.strictEqual(p.steps.map(x => x.label).join(), 'Paid,Being baked,Packed,Ready to collect,Collected'); assert.ok(p.steps[0].done && !p.steps[1].done && p.steps[1].current);
+  bake(s, KITCHEN, 'COUNTRY', 3); bake(s, KITCHEN, 'RYE', 1); p = prog(); assert.ok(p.steps[1].done && p.steps[2].current);
+  Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'pack', actor: PACKING }, { now }), new MockLock()); p = prog(); assert.ok(p.steps[2].done && p.steps[4].current);
+  act(s, a.orderNumber, 'noshow'); p = prog(); assert.strictEqual(p.ended, 'Not collected'); assert.ok(/credit/.test(p.outcome)); assert.ok(p.steps.every(x => !x.current));
+  act(s, a.orderNumber, 'undo'); act(s, a.orderNumber, 'collect'); p = prog(); assert.ok(p.steps.every(x => x.done)); assert.strictEqual(p.ended, '');
 });
 test('next open pickup day is the first one still taking orders', () => {
   const evs = [{ id: 'A', status: 'closed', pickup: 1000, cutoff: new Date(0).toISOString() }, { id: 'B', status: 'open', pickup: 5e12, cutoff: new Date(4e12).toISOString() }, { id: 'C', status: 'open', pickup: 6e12, cutoff: new Date(5e12).toISOString() }];
@@ -715,8 +767,8 @@ test('forms report every problem at once, each with the field it belongs to', ()
   assert.ok(!r.ok && r.problems.length === 2 && r.problems[0].field === 'name' && r.problems[1].field === 'email');
   const d = setRule(fresh(), OWNER, { on: true, percent: 0, minItems: 1 });
   assert.ok(!d.ok && d.problems.length === 2 && d.problems[0].field === 'percent' && d.problems[1].field === 'minItems');
-  const t = Core.takingsByMethod([], 'E1'), rc = Core.reconcile(t, { floatCents: NaN, counted: {}, notes: {} });
-  assert.ok(!rc.ok && rc.items[0].field === 'float' && rc.items.length === rc.problems.length);
+  const t = Core.takings([], 'E1'), rc = Core.reconcile(t, { expectedCents: NaN, receivedCents: NaN, note: '' });
+  assert.ok(!rc.ok && rc.items[0].field === 'expected' && rc.items[1].field === 'received' && rc.items.length === rc.problems.length);
 });
 test('users: a person can hold several roles; the last Owner is protected', () => {
   const U = users(), set = (email, roles) => Core.manageUsers(U, OWNER, 'setRoles', { email, roles });
@@ -734,23 +786,13 @@ test('unpack: Packing only, until the order is collected', () => {
   const run = who => Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'unpack', actor: who }, { now }), new MockLock());
   assert.strictEqual(run(COUNTER).code, 'NO_ACCESS'); assert.strictEqual(run(OWNER).code, 'NO_ACCESS');
   assert.ok(run(PACKING).ok); assert.ok(!s.getOrder(a.orderNumber).packedAt); assert.ok(/not packed/.test(run(PACKING).message));
-  assert.ok(act(s, a.orderNumber, 'pack').ok); assert.ok(act(s, a.orderNumber, 'collect', 'Cash').ok); assert.ok(/already collected/.test(run(PACKING).message));
-});
-test('refund and credit keep an optional note; credit can be undone by the owner until the day is closed; a refund cannot', () => {
-  const s = fresh({ cap: 99 }); const o = place(s, req({ pay: 'card' })).order, q = place(s, req({ name: 'Q', lines: [{ sku: 'RYE', qty: 1 }] })).order;
-  [o, q].forEach(x => { s.updateOrder(x.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }); payNow(s, x, 'paid'); assert.ok(act(s, x.orderNumber, 'noshow').ok); });
-  const go = (n, action, who, note) => Core.runSync(Core.actionGen(s, { orderNumber: n, action, note, actor: who }, { now }), new MockLock());
-  assert.ok(go(q.orderNumber, 'credit', OWNER, '  Called, will collect Monday  ').ok); assert.strictEqual(s.getOrder(q.orderNumber).payNote, 'Called, will collect Monday');
-  assert.strictEqual(go(q.orderNumber, 'uncredit', COUNTER).code, 'NO_ACCESS');
-  assert.ok(go(q.orderNumber, 'uncredit', OWNER).ok); assert.strictEqual(Core.payState(s.getOrder(q.orderNumber)), 'paid');
-  assert.ok(go(o.orderNumber, 'refund', OWNER, 'Customer asked').ok); assert.strictEqual(s.getOrder(o.orderNumber).payNote, 'Customer asked');
-  assert.ok(/only an order kept as credit/.test(go(o.orderNumber, 'uncredit', OWNER).message)); assert.ok(/already refunded/.test(go(o.orderNumber, 'undo', COUNTER).message));
+  assert.ok(act(s, a.orderNumber, 'pack').ok); assert.ok(act(s, a.orderNumber, 'collect').ok); assert.ok(/already collected/.test(run(PACKING).message));
 });
 test('reopen reconciliation: owner only, reason required and logged, only before Close the day', () => {
-  const s = fresh({ cap: 99 }); const o = place(s, req({})).order; s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }); assert.ok(act(s, o.orderNumber, 'collect', 'Cash').ok);
+  const s = fresh({ cap: 99 }); const o = place(s, req({})).order; s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }); assert.ok(act(s, o.orderNumber, 'collect').ok);
   s.getEvent('E1').cutoff = new Date(0).toISOString();
-  const tk = Core.takingsByMethod(s.orders, 'E1'), cnt = {}; Core.RECON_METHODS.forEach(m => { cnt[m] = tk.methods[m].cents + (m === 'Cash' ? 5000 : 0); });
-  const rec = () => Core.runSync(Core.reconcileGen(s, { eventId: 'E1', actor: OWNER, floatCents: 5000, counted: cnt, notes: {} }, { now }), new MockLock());
+  const tk = Core.takings(s.orders, 'E1');
+  const rec = () => Core.runSync(Core.reconcileGen(s, { eventId: 'E1', actor: OWNER, expectedCents: tk.netCents, receivedCents: tk.netCents, note: '' }, { now }), new MockLock());
   const reopen = (who, reason) => Core.runSync(Core.reopenGen(s, { eventId: 'E1', reason, actor: who }, { now }), new MockLock());
   assert.ok(/not reconciled/.test(reopen(OWNER, 'x').message)); assert.ok(rec().ok);
   assert.strictEqual(reopen(COUNTER, 'x').code, 'NO_ACCESS'); assert.strictEqual(reopen(OWNER, '  ').field, 'reason'); assert.ok(s.getRecon('E1'));
@@ -764,6 +806,24 @@ test('reconcile block names the time orders close, or the orders still waiting',
   const o = place(s, req({})).order; e.cutoff = new Date(0).toISOString();
   assert.ok(/1 order is still waiting/.test(Core.reconcileBlock(e, s.orders, now(), 'x').text));
   s.updateOrder(o.orderNumber, { status: 'collected' }); assert.strictEqual(Core.reconcileBlock(e, s.orders, now(), 'x').text, '');
+});
+
+test('sheet: the no-show setting and the discount live together on the Settings tab, with a log line for each change', () => {
+  const ss = new MockSpreadsheet({ Events: csv('events.csv'), Menu: csv('menu.csv'), Orders: csv('orders.csv'), Users: csv('users.csv'), Settings: csv('settings.csv'), SettingsLog: csv('settings_log.csv'), Reconciliation: csv('reconciliation.csv') });
+  const st = new SheetStore(ss), run = g => Core.runSync(g, new MockLock());
+  assert.strictEqual(st.getNoshowPolicy(), 'credit');
+  assert.ok(run(Core.setPolicyGen(st, { actor: OWNER, policy: 'refund' }, { now })).ok); assert.strictEqual(st.getNoshowPolicy(), 'refund');
+  assert.ok(run(Core.setDiscountGen(st, { actor: OWNER, on: true, percent: 10, minItems: 4 }, { now })).ok);
+  assert.strictEqual(st.getNoshowPolicy(), 'refund'); assert.strictEqual(st.getDiscountRule().percent, 10);   // saving one does not wipe the other
+  const log = ss.tabs.SettingsLog.rows; assert.strictEqual(log[log.length - 2][3], 'Refund');
+});
+test('sheet: a reconciliation is one row per day with the net takings, expected payout and amount received', () => {
+  const ss = new MockSpreadsheet({ Events: csv('events.csv'), Menu: csv('menu.csv'), Orders: csv('orders.csv'), Users: csv('users.csv'), Reconciliation: csv('reconciliation.csv') });
+  const st = new SheetStore(ss); const AF = () => Date.parse('2026-12-30T00:00:00Z');
+  ['SM-0001', 'SM-0002'].forEach(n => Core.runSync(Core.actionGen(st, { orderNumber: n, action: 'collect', actor: COUNTER }, { now: AF }), new MockLock()));
+  const r = Core.runSync(Core.reconcileGen(st, { eventId: 'E1', actor: OWNER, expectedCents: 3175, receivedCents: 3100, note: 'Provider fee' }, { now: AF }), new MockLock()); assert.ok(r.ok, r.message);
+  assert.strictEqual(ss.tabs.Reconciliation.rows.length, 2); assert.strictEqual(ss.tabs.Reconciliation.rows[1].slice(0, 6).join(), 'E1,31.75,31.75,31.00,-0.75,Provider fee');
+  const g = st.getRecon('E1'); assert.strictEqual(g.receivedCents, 3100); assert.strictEqual(g.diffCents, -75);
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

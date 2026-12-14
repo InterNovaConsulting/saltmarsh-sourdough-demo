@@ -5,6 +5,7 @@
 function MemStore(events, menu, orders, users) {
   this.events = events; this.menu = menu; this.orders = orders || []; this.users = users || [];
   this.discount = { on: true, percent: 5, minItems: 6 };
+  this.noshowPolicy = Core.DEFAULT_POLICY; this.policyLog = [];
   this.discountLog = [{ at: '2026-12-01T09:00:00Z', by: 'Maple Ashby', on: true, percent: 5, minItems: 6 }];
 }
 MemStore.prototype.getUsers = function () { return this.users; };
@@ -42,3 +43,6 @@ MemStore.prototype.getReopenLog = function (id) { return (this.getEvent(id).reop
 MemStore.prototype.getDiscountRule = function () { return this.discount; };
 MemStore.prototype.getDiscountLog = function () { return this.discountLog; };
 MemStore.prototype.saveDiscount = function (rule, by, at) { this.discount = rule; this.discountLog.unshift({ at: at, by: by, on: rule.on, percent: rule.percent, minItems: rule.minItems }); };
+MemStore.prototype.getNoshowPolicy = function () { return this.noshowPolicy; };
+MemStore.prototype.saveNoshowPolicy = function (policy, by, at) { this.noshowPolicy = policy; this.policyLog.unshift({ at: at, by: by, policy: policy }); };
+MemStore.prototype.getPolicyLog = function () { return this.policyLog; };

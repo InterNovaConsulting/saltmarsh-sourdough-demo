@@ -166,6 +166,11 @@ var Core = (function () {
       return { ok: false, code: 'SLOT_FULL', slot: slot.label, message: 'The ' + slot.label + ' pickup time is now full. Fix: choose another time.' };
     }
     var totals = computeTotals(lines, menu, store.getDiscountRule ? store.getDiscountRule() : DEFAULT_DISCOUNT);
+    // Credit from an earlier no-show is used first. The card pays the rest. Only a signed-in customer's own credit is used.
+    var bal = req.useCredit && opts.signedInEmail && String(opts.signedInEmail).toLowerCase() === String(req.email || '').trim().toLowerCase() && store.getOrders ? creditBalance(store.getOrders(), req.email, function (id) { return store.getEvent(id); }) : { cents: 0, fromMs: null };
+    var creditUsed = Math.min(bal.cents, totals.totalCents), cardCents = totals.totalCents - creditUsed;
+    if (opts.dryRun) return { ok: true, dryRun: true, totals: totals, creditCents: creditUsed, creditFromMs: creditUsed ? bal.fromMs : null, cardCents: cardCents };
+    if (cardCents > 0 && !req.paymentRef) return { ok: false, code: 'NOT_PAID', message: 'Not paid. Your order was not placed. Try again.' };
 
     yield { op: 'think', what: 'stock looks fine, getting ready to save' };
 
@@ -175,10 +180,11 @@ var Core = (function () {
       name: safeCell(String(req.name).trim()), email: safeCell(String(req.email).trim()),
       slot: req.slot, notes: safeCell(String(req.notes || '').trim()),
       lines: lines, totalCents: totals.totalCents, discountCents: totals.savingCents, discountPercent: totals.discountPercent, discountMinItems: totals.discountMinItems,
-      payment: req.pay === 'card' ? 'Card online (pending)' : 'Pay at pickup', status: 'new',
+      payment: cardCents > 0 ? 'Card online (paid)' : 'Paid with credit', paymentMethod: cardCents > 0 ? 'Card' : 'Credit', paidCents: cardCents,
+      creditUsedCents: creditUsed, creditFrom: creditUsed && bal.fromMs ? new Date(bal.fromMs).toISOString() : '', payRef: String(req.paymentRef || ''), status: 'new',
       token: opts.token || makeToken(req.ref)
     });
-    return { ok: true, order: saved, totals: totals };
+    return { ok: true, order: saved, totals: totals, creditCents: creditUsed, cardCents: cardCents };
   }
 
   function stockMessage(conflicts) {
@@ -231,40 +237,37 @@ var Core = (function () {
 
 
   /* ---------- pickup day work: lists, counter actions, reports, setup checks ---------- */
-  var PAYMENT_METHODS = ['Cash', 'Card', 'Zelle', 'Venmo'];
-  var RECON_METHODS = ['Cash', 'Zelle', 'Venmo', 'Card in person', 'Card online'];
-  /** How an order is being paid: pickup, pending (card checkout open), paid (online), unpaid (checkout cancelled), refunded. Kept in the order's payment column. */
+  /** Every order is paid when it is placed. payment is 'Card online (paid)' or 'Paid with credit'. After a no-show it becomes credit or refunded. */
   function payState(o) {
     var p = String(o.payment || '');
-    return p === 'Card online (paid)' ? 'paid' : p === 'Card online (pending)' ? 'pending' : p === 'Card online (not paid)' ? 'unpaid' : p === 'Card online (refunded)' ? 'refunded' : p === 'Card online (credit)' ? 'credit' : 'pickup';
+    return p === 'Card online (refunded)' ? 'refunded' : p === 'Card online (credit)' ? 'credit' : 'paid';
   }
   function paidOnline(o) { return payState(o) === 'paid'; }
-  /** Money received online and still held: paid, or kept as credit after a no-show. */
-  function onlineHeld(o) { var k = payState(o); return k === 'paid' || k === 'credit'; }
-  /** Demo checkout result. The customer proves it is their order with the private token. A real build gets this from the payment provider. */
-  function* payOnlineGen(store, req, opts) {
-    opts = opts || {};
-    yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
-    var o = store.getOrder(req.orderNumber);
-    if (!o) return { ok: false, code: 'NOT_FOUND', message: 'Fix: that order number was not found.' };
-    if (!req.token || o.token !== req.token) return { ok: false, code: 'NO_ACCESS', message: NO_ACCESS };
-    if (o.status !== 'new') return { ok: false, code: 'STATE', message: 'Fix: only an order still waiting to be collected can be paid for online.' };
-    var st = payState(o);
-    if (st === 'paid') return { ok: true, duplicate: true, order: o };
-    var f;
-    if (req.result === 'paid') f = { payment: 'Card online (paid)', paymentMethod: 'Card', paidCents: o.totalCents };
-    else if (req.result === 'cancel') f = { payment: 'Card online (not paid)', paymentMethod: '', paidCents: 0 };
-    else if (req.result === 'retry') f = { payment: 'Card online (pending)' };
-    else if (req.result === 'pickup') f = { payment: 'Pay at pickup' };
-    else return { ok: false, code: 'VALUE', message: 'Fix: that payment result is not known.' };
-    yield { op: 'write', what: 'saves the payment result' };
-    return { ok: true, order: store.updateOrder(req.orderNumber, f) };
-  }
-  /** Which takings row an order's money belongs in. Null when nothing was paid. */
-  function takingKey(o) {
-    if (!(o.paidCents > 0) || o.status === 'cancelled') return null;
-    if (o.paymentMethod === 'Card') return onlineHeld(o) ? 'Card online' : 'Card in person';
-    return o.paymentMethod;
+  var NOSHOW_POLICIES = ['credit', 'refund'];
+  var DEFAULT_POLICY = 'credit';
+  var POLICY_LABELS = { credit: 'Keep as credit for the next order', refund: 'Refund' };
+  /** What the order was paid with before any no-show outcome. */
+  function basePayment(o) { return o.paidCents > 0 ? 'Card online (paid)' : 'Paid with credit'; }
+  /**
+   * Credit a customer holds, worked out from their orders. A no-show kept as credit adds the order total.
+   * Credit used on an order is spent, unless the order was cancelled or refunded, which gives it back.
+   * fromMs = pickup day of the latest order that created credit. rawCents can go below zero only if something is wrong.
+   */
+  function creditBalance(orders, email, getEvent) {
+    var e = String(email || '').trim().toLowerCase(), raw = 0, from = null;
+    if (!e) return { cents: 0, rawCents: 0, fromMs: null };
+    (orders || []).forEach(function (o) {
+      if (String(o.email).toLowerCase() !== e) return;
+      var used = o.creditUsedCents || 0, k = payState(o);
+      var back = o.status === 'cancelled' || (o.status === 'no-show' && k === 'refunded');
+      if (!back) raw -= used;
+      if (o.status === 'no-show' && k === 'credit') {
+        raw += o.totalCents;
+        var ev = getEvent ? getEvent(o.eventId) : null, pm = ev ? toMs(ev.pickup != null ? ev.pickup : ev.pickupDate) : null;
+        if (pm != null && (from === null || pm > from)) from = pm;
+      }
+    });
+    return { cents: Math.max(0, raw), rawCents: raw, fromMs: from };
   }
   /** Demo sign-in for customers: an email and a 6-digit code. The page shows the code as "Demo code". A real build emails it. */
   function demoCode(email) {
@@ -284,20 +287,22 @@ var Core = (function () {
     var e = String(email || '').trim().toLowerCase();
     return orders.filter(function (o) { return e && String(o.email).toLowerCase() === e; });
   }
-  /** Steps a customer sees: Ordered, Paid (or Pay at pickup), Being baked, Packed, Ready to collect, Collected. */
+  /** Steps a customer sees. An order exists only once it is paid, so Paid is always done. outcome says what happened to the money after a no-show or cancel. */
   function orderProgress(o, orders, menu) {
     var gone = o.status === 'cancelled' || o.status === 'no-show', col = o.status === 'collected';
     var steps = [
-      { key: 'ordered', label: 'Ordered', done: true },
-      { key: 'paid', label: paidOnline(o) || col ? 'Paid' : 'Pay at pickup', done: paidOnline(o) || col },
+      { key: 'paid', label: 'Paid', done: true },
       { key: 'baked', label: 'Being baked', done: col || !!o.packedAt || bakedGate(o, orders, menu) === '' },
       { key: 'packed', label: 'Packed', done: col || !!o.packedAt },
       { key: 'ready', label: 'Ready to collect', done: col || !!o.packedAt },
       { key: 'collected', label: 'Collected', done: col }
     ];
-    var cur = -1; steps.forEach(function (x, i) { if (cur < 0 && !x.done && x.key !== 'paid') cur = i; });
+    var cur = -1; steps.forEach(function (x, i) { if (cur < 0 && !x.done) cur = i; });
     steps.forEach(function (x, i) { x.current = !gone && i === cur; });
-    return { steps: steps, ended: gone ? (o.status === 'cancelled' ? 'Cancelled' : 'Not collected') : '' };
+    var k = payState(o), outcome = '';
+    if (o.status === 'no-show') outcome = k === 'credit' ? 'Kept as credit for your next order' : k === 'refunded' ? 'Refunded' : '';
+    if (o.status === 'cancelled') outcome = 'Refunded';
+    return { steps: steps, ended: gone ? (o.status === 'cancelled' ? 'Cancelled' : 'Not collected') : '', outcome: outcome };
   }
   /** The next pickup day customers can still order for, else the next one coming, else the latest. */
   function nextOpenEvent(events, nowMs) {
@@ -332,11 +337,11 @@ var Core = (function () {
   }
 
   function pickupCounts(orders, eventId) {
-    var r = { toCollect: 0, collected: 0, noshow: 0, dueCents: 0, takenCents: 0 };
+    var r = { toCollect: 0, collected: 0, noshow: 0 };
     liveOrders(orders, eventId).forEach(function (o) {
-      if (o.status === 'collected') { r.collected++; r.takenCents += o.paidCents || 0; }
+      if (o.status === 'collected') r.collected++;
       else if (o.status === 'no-show') r.noshow++;
-      else { r.toCollect++; r.dueCents += o.totalCents; }
+      else r.toCollect++;
     });
     return r;
   }
@@ -350,7 +355,7 @@ var Core = (function () {
   var STAFF_ROLES = ['kitchen', 'packing', 'counter', 'owner'];
   var ROLE_LABELS = { customer: 'Customer', kitchen: 'Kitchen', packing: 'Packing', counter: 'Counter', owner: 'Owner' };
   var ROLE_VIEWS = { customer: ['order', 'orders'], kitchen: ['kitchen'], packing: ['packing'], counter: ['counter'], owner: ['office', 'reports', 'users'] };
-  var ACTION_ROLES = { collect: ['counter'], noshow: ['counter'], undo: ['counter'], cancel: ['owner'], refund: ['owner'], credit: ['owner'], closeday: ['owner'], discount: ['owner'], reconcile: ['owner'], bake: ['kitchen'], pack: ['packing'], unpack: ['packing'], uncredit: ['owner'], reopen: ['owner'] };
+  var ACTION_ROLES = { collect: ['counter'], noshow: ['counter'], undo: ['counter'], cancel: ['owner'], refund: ['owner'], policy: ['owner'], closeday: ['owner'], discount: ['owner'], reconcile: ['owner'], bake: ['kitchen'], pack: ['packing'], unpack: ['packing'], uncredit: ['owner'], reopen: ['owner'] };
   var ROLE_INFO = {
     customer: { sees: 'Order, and My orders after signing in with an email and a code', does: 'Place an order, pay now by card or at pickup, follow and cancel their own orders.' },
     kitchen: { sees: 'Kitchen', does: 'See what to bake and record how much is baked.' },
@@ -512,37 +517,36 @@ var Core = (function () {
     }
     if (action === 'uncredit') {
       if (st !== 'no-show' || payState(order) !== 'credit') return { ok: false, message: 'Fix: only an order kept as credit can be set back.' };
-      return { ok: true, fields: { payment: 'Card online (paid)', payNote: '' } };
+      return { ok: true, fields: { status: 'new', collectedAt: '', payment: basePayment(order), payNote: '' } };
     }
     if (action === 'collect') {
-      if (st === 'collected') return { ok: false, message: 'Fix: this order is already collected and paid.' };
+      if (st === 'collected') return { ok: false, message: 'Fix: this order is already collected.' };
       if (st === 'no-show') return { ok: false, message: 'Fix: this order is marked not collected. Press Undo first.' };
       if (st === 'new' && !order.packedAt) return { ok: false, message: 'Fix: this order is not packed yet. The kitchen marks it packed first.' };
-      if (paidOnline(order)) return { ok: true, fields: { status: 'collected', paymentMethod: 'Card', paidCents: order.totalCents, collectedAt: new Date(opts.now || Date.now()).toISOString() } };
-      if (PAYMENT_METHODS.indexOf(opts.method) < 0) return { ok: false, message: 'Fix: choose how the customer paid: Cash, Card, Zelle or Venmo.' };
-      return { ok: true, fields: { status: 'collected', paymentMethod: opts.method, paidCents: order.totalCents, collectedAt: new Date(opts.now || Date.now()).toISOString() } };
+      return { ok: true, fields: { status: 'collected', collectedAt: new Date(opts.now || Date.now()).toISOString() } };
     }
     if (action === 'noshow') {
       if (st !== 'new') return { ok: false, message: 'Fix: only an order still waiting to be collected can be marked not collected.' };
-      if (paidOnline(order)) return { ok: true, fields: { status: 'no-show', collectedAt: '' } };
-      return { ok: true, fields: { status: 'no-show', paymentMethod: '', paidCents: 0, collectedAt: '' } };
+      // The owner's no-show setting decides. The customer already paid, so the money is kept as credit or refunded.
+      if (opts.policy === 'refund') return { ok: true, fields: { status: 'no-show', collectedAt: '', payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: 'Automatic (no-show setting)', payNote: '' } };
+      return { ok: true, fields: { status: 'no-show', collectedAt: '', payment: 'Card online (credit)', payNote: '' } };
     }
     if (action === 'undo') {
       if (st === 'new') return { ok: false, message: 'Fix: this order is still waiting to be collected. There is nothing to undo.' };
       if (payState(order) === 'refunded') return { ok: false, message: 'Fix: this payment was already refunded, so the order cannot go back to Ready to collect.' };
-      if (payState(order) === 'credit') return { ok: true, fields: { status: 'new', collectedAt: '', payment: 'Card online (paid)' } };
-      if (paidOnline(order)) return { ok: true, fields: { status: 'new', collectedAt: '' } };
-      return { ok: true, fields: { status: 'new', paymentMethod: '', paidCents: 0, collectedAt: '' } };
+      if (payState(order) === 'credit') return { ok: true, fields: { status: 'new', collectedAt: '', payment: basePayment(order), payNote: '' } };
+      return { ok: true, fields: { status: 'new', collectedAt: '' } };
     }
-    if (action === 'refund' || action === 'credit') {
-      if (st !== 'no-show' || payState(order) !== 'paid') return { ok: false, message: 'Fix: only a paid-online order marked not collected can be refunded or kept as credit.' };
-      if (action === 'credit') return { ok: true, fields: { payment: 'Card online (credit)', payNote: String(opts.note || '').trim().slice(0, 200) } };
-      return { ok: true, fields: { payment: 'Card online (refunded)', paymentMethod: '', paidCents: 0, refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: opts.by || '', payNote: String(opts.note || '').trim().slice(0, 200) } };
+    if (action === 'refund') {
+      // Only for one order the owner decides to change from credit to refund. A refund cannot be undone.
+      if (st !== 'no-show' || payState(order) !== 'credit') return { ok: false, message: 'Fix: only an order kept as credit can be changed to a refund.' };
+      return { ok: true, fields: { payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: opts.by || '', payNote: String(opts.note || '').trim().slice(0, 200) } };
     }
     if (action === 'cancel') {
       if (st !== 'new') return { ok: false, message: 'Fix: only an order still waiting to be collected can be cancelled. Press Undo first.' };
-      if (paidOnline(order)) return { ok: true, fields: { status: 'cancelled', payment: 'Card online (refunded)', paymentMethod: '', paidCents: 0, collectedAt: '' } };
-      return { ok: true, fields: { status: 'cancelled', paymentMethod: '', paidCents: 0, collectedAt: '' } };
+      // The card part is refunded. Credit used on the order goes back on the customer's balance.
+      if (order.paidCents > 0) return { ok: true, fields: { status: 'cancelled', payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: opts.by || 'Customer', collectedAt: '' } };
+      return { ok: true, fields: { status: 'cancelled', collectedAt: '' } };
     }
     return { ok: false, message: 'Fix: that action is not known.' };
   }
@@ -578,38 +582,49 @@ var Core = (function () {
     return { ok: true, rule: rule };
   }
 
+  /** Owner chooses what happens to a paid order that is not collected. Applies to new Not collected marks. Logged. */
+  function* setPolicyGen(store, req, opts) {
+    opts = opts || {};
+    var nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
+    var users = store.getUsers ? store.getUsers() : [], acc = checkAccess(users, req.actor, 'action:policy');
+    if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
+    if (NOSHOW_POLICIES.indexOf(req.policy) < 0) return { ok: false, code: 'CHECK', message: 'Fix: choose what happens to an order that is not collected.' };
+    yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
+    var who = findUser(users, req.actor);
+    yield { op: 'write', what: 'saves the setting and the log line' };
+    store.saveNoshowPolicy(req.policy, who ? who.name : String(req.actor), new Date(nowMs).toISOString());
+    return { ok: true, policy: req.policy };
+  }
+
   /* ---------- takings and end-of-day reconciliation ---------- */
-  /** Money taken for one pickup day, by payment method, from the payments recorded at the counter. */
-  function takingsByMethod(orders, eventId) {
-    var out = { methods: {}, totalCents: 0, orders: 0 };
-    RECON_METHODS.forEach(function (m) { out.methods[m] = { method: m, orders: 0, cents: 0 }; });
+  /**
+   * Card payments taken for one pickup day, minus refunds. Every order is paid when it is placed, so this comes straight from the orders.
+   * cardCents = all card payments. refundCents = card payments refunded (cancelled or refunded no-shows). Credit used is not card money.
+   */
+  function takings(orders, eventId) {
+    var out = { orders: 0, cardCents: 0, refundCents: 0, netCents: 0, creditUsedCents: 0 };
     orders.forEach(function (o) {
       if (o.eventId !== eventId) return;
-      var m = out.methods[takingKey(o)]; if (!m) return;
-      m.orders++; m.cents += o.paidCents || 0; out.orders++; out.totalCents += o.paidCents || 0;
+      var paid = o.paidCents || 0, back = o.status === 'cancelled' || payState(o) === 'refunded';
+      out.cardCents += paid; if (back) out.refundCents += paid; else out.orders++;
+      if (o.status !== 'cancelled') out.creditUsedCents += o.creditUsedCents || 0;
     });
+    out.netCents = out.cardCents - out.refundCents;
     return out;
   }
   /**
-   * Compare what the app recorded with what was counted. input = { floatCents, counted: {Cash, Zelle, Venmo} (cents),
-   * notes: {Cash, Zelle, Venmo} }. Expected cash = float + cash takings. Any difference needs a note.
-   * Returns { ok, rows, totals, problems } where problems are plain Fix messages.
+   * Compare the payment provider's payout with what arrived. input = { expectedCents, receivedCents, note }.
+   * Any difference needs a note. Returns { ok, netCents, expectedCents, receivedCents, diffCents, note, problems, items }.
    */
-  function reconcile(takings, input) {
-    var problems = [], items = [], rows = [], tot = { orders: 0, takenCents: 0, expectedCents: 0, countedCents: 0, diffCents: 0 };
-    var fl = input.floatCents;
-    if (!(fl >= 0)) { problems.push('Fix: write the float like 50.00. It is the cash in the till before the first customer.'); items.push({ field: 'float', message: problems[problems.length - 1] }); }
-    RECON_METHODS.forEach(function (m) {
-      var t = takings.methods[m], exp = t.cents + (m === 'Cash' && fl >= 0 ? fl : 0), c = input.counted ? input.counted[m] : null, note = String((input.notes && input.notes[m]) || '').trim();
-      if ((c == null || isNaN(c)) && exp === 0) c = 0;   // nothing expected, nothing to count
-      var have = c != null && !isNaN(c) && c >= 0, diff = have ? c - exp : null;
-      if (!have) { problems.push('Fix: write the ' + (m === 'Cash' ? 'cash counted in the drawer' : m + ' amount received') + ', like 0.00.'); items.push({ field: 'counted:' + m, message: problems[problems.length - 1] }); }
-      else if (diff !== 0 && !note) { problems.push('Fix: write a note to explain the ' + formatCents(Math.abs(diff)) + (diff < 0 ? ' short' : ' over') + ' for ' + m + '.'); items.push({ field: 'note:' + m, message: problems[problems.length - 1] }); }
-      rows.push({ method: m, orders: t.orders, takingsCents: t.cents, expectedCents: exp, countedCents: have ? c : null, diffCents: diff, note: note });
-      tot.orders += t.orders; tot.expectedCents += exp; tot.takenCents += t.cents;
-      if (have) { tot.countedCents += c; tot.diffCents += diff; }
-    });
-    return { ok: problems.length === 0, rows: rows, totals: tot, problems: problems, items: items };
+  function reconcile(t, input) {
+    var problems = [], items = [], e = input.expectedCents, r = input.receivedCents, note = String(input.note || '').trim();
+    function bad(field, msg) { problems.push(msg); items.push({ field: field, message: msg }); }
+    var haveE = typeof e === 'number' && isFinite(e) && e >= 0, haveR = typeof r === 'number' && isFinite(r) && r >= 0;
+    if (!haveE) bad('expected', 'Fix: write the expected payout from the payment provider, like 76.80.');
+    if (!haveR) bad('received', 'Fix: write the amount received, like 76.80.');
+    var diff = haveE && haveR ? r - e : null;
+    if (diff !== null && diff !== 0 && !note) bad('note', 'Fix: write a note to explain the ' + formatCents(Math.abs(diff)) + (diff < 0 ? ' short' : ' over') + '.');
+    return { ok: problems.length === 0, netCents: t.netCents, expectedCents: haveE ? e : null, receivedCents: haveR ? r : null, diffCents: diff, note: note, problems: problems, items: items };
   }
   /** Owner marks the takings reconciled. Records who and when. The day's payments are then locked. */
   function* reconcileGen(store, req, opts) {
@@ -624,11 +639,11 @@ var Core = (function () {
     if (String(ev.status).toLowerCase() === 'draft' || isOpen(ev, nowMs)) return { ok: false, code: 'STATE', message: 'Fix: close orders for ' + ev.name + ' before you reconcile the takings.' };
     var waiting = store.getOrders(req.eventId).filter(function (o) { return o.status === 'new'; }).length;
     if (waiting) return { ok: false, code: 'STATE', message: 'Fix: ' + waiting + ' order' + (waiting === 1 ? ' is' : 's are') + ' still waiting to be collected. Mark each one at the Counter first.' };
-    var r = reconcile(takingsByMethod(store.getOrders(req.eventId), req.eventId), req);
+    var r = reconcile(takings(store.getOrders(req.eventId), req.eventId), req);
     if (!r.ok) return { ok: false, code: 'CHECK', message: r.problems[0], problems: r.problems, items: r.items };
     var who = findUser(users, req.actor);
     yield { op: 'write', what: 'saves the reconciliation' };
-    var rec = { floatCents: req.floatCents, rows: r.rows, totals: r.totals, by: who ? who.name : String(req.actor), byEmail: String(req.actor), at: new Date(nowMs).toISOString() };
+    var rec = { netCents: r.netCents, expectedCents: r.expectedCents, receivedCents: r.receivedCents, diffCents: r.diffCents, note: r.note, by: who ? who.name : String(req.actor), byEmail: String(req.actor), at: new Date(nowMs).toISOString() };
     store.saveRecon(req.eventId, rec);
     return { ok: true, recon: rec };
   }
@@ -654,7 +669,13 @@ var Core = (function () {
     if (evt && String(evt.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'Fix: this pickup day is closed and locked. Orders can no longer change.' };
     if (store.getRecon && store.getRecon(order.eventId) && req.action !== 'pack' && req.action !== 'uncredit') return { ok: false, code: 'LOCKED', message: 'Fix: the takings for this day are reconciled and locked. Orders can no longer change.' };
     var who = findUser(store.getUsers ? store.getUsers() : [], req.actor);
-    var r = actionOrder(order, req.action, { note: req.note, method: req.method, now: nowMs, by: who ? who.name : '', bakedGate: req.action === 'pack' ? bakedGate(order, store.getOrders(order.eventId), store.menuAll ? store.menuAll() : store.getMenu(order.eventId)) : '' });
+    if (req.action === 'undo' || req.action === 'uncredit' || req.action === 'refund') {
+      // Credit that was already spent on a later order cannot be taken back.
+      var cur = order.status === 'no-show' && payState(order) === 'credit' && store.getOrders ? creditBalance(store.getOrders(), order.email, function (id) { return store.getEvent(id); }) : null;
+      if (cur && cur.rawCents - order.totalCents + (req.action === 'refund' ? (order.creditUsedCents || 0) : 0) < 0) return { ok: false, code: 'STATE', message: 'Fix: the customer already used this credit on another order, so it cannot be changed.' };
+    }
+    var policy = store.getNoshowPolicy ? store.getNoshowPolicy() : DEFAULT_POLICY;
+    var r = actionOrder(order, req.action, { note: req.note, policy: policy, now: nowMs, by: who ? who.name : '', bakedGate: req.action === 'pack' ? bakedGate(order, store.getOrders(order.eventId), store.menuAll ? store.menuAll() : store.getMenu(order.eventId)) : '' });
     if (!r.ok) return { ok: false, code: 'STATE', message: r.message };
     yield { op: 'write', what: 'saves the change to the order' };
     return { ok: true, order: store.updateOrder(req.orderNumber, r.fields) };
@@ -662,11 +683,11 @@ var Core = (function () {
 
 
   /* ---------- end of the pickup day ---------- */
-  /** The day's numbers. Cancelled orders are left out. takings = money received for the day: card paid online plus payments taken at collection (one rule, shared with Reports). */
+  /** The day's numbers. Cancelled orders are left out. takings = card payments for the day minus refunds (one rule, shared with Reports). */
   function daySummary(orders, menu, eventId) {
     var t = salesReport(orders, menu, [eventId]).totals;
     return { orders: t.orders, sold: t.ordered, collectedOrders: t.collectedOrders, collected: t.collected, notCollectedOrders: t.noshowOrders,
-      notCollected: t.uncollected, waiting: t.waiting, wasteCents: t.wasteCents, takingsCents: takingsByMethod(orders, eventId).totalCents };
+      notCollected: t.uncollected, waiting: t.waiting, wasteCents: t.wasteCents, takingsCents: takings(orders, eventId).netCents };
   }
   /** '' when the day can be closed, else a plain Fix message. */
   function closeDayCheck(event, orders, menu, nowMs, recon) {
@@ -831,12 +852,12 @@ var Core = (function () {
     ROLES: ROLES, STAFF_ROLES: STAFF_ROLES, ROLE_LABELS: ROLE_LABELS, ROLE_VIEWS: ROLE_VIEWS, ROLE_INFO: ROLE_INFO, NO_ACCESS: NO_ACCESS,
     makeToken: makeToken, findUser: findUser, roleOf: roleOf, canView: canView, canDo: canDo, viewsOf: viewsOf, userRoles: userRoles, roleText: roleText, checkAccess: checkAccess, signIn: signIn, manageUsers: manageUsers, customerCancelOk: customerCancelOk,
     bakeStatus: bakeStatus, productionProgress: productionProgress, bakedGate: bakedGate, orderStage: orderStage, bakeGen: bakeGen,
-    takingsByMethod: takingsByMethod, reconcile: reconcile, reconcileGen: reconcileGen,
+    takings: takings, reconcile: reconcile, setPolicyGen: setPolicyGen, creditBalance: creditBalance, NOSHOW_POLICIES: NOSHOW_POLICIES, DEFAULT_POLICY: DEFAULT_POLICY, POLICY_LABELS: POLICY_LABELS, basePayment: basePayment, reconcileGen: reconcileGen,
     daySummary: daySummary, closeDayCheck: closeDayCheck, closeDayGen: closeDayGen, reopenGen: reopenGen, reconcileBlock: reconcileBlock,
     DEFAULT_DISCOUNT: DEFAULT_DISCOUNT, checkDiscountRule: checkDiscountRule, setDiscountGen: setDiscountGen,
     weekdayMismatch: weekdayMismatch, periodRange: periodRange, eventsInPeriod: eventsInPeriod,
     checkImage: checkImage, IMAGE_MAX_BYTES: IMAGE_MAX_BYTES,
-    PAYMENT_METHODS: PAYMENT_METHODS, RECON_METHODS: RECON_METHODS, payState: payState, paidOnline: paidOnline, onlineHeld: onlineHeld, payOnlineGen: payOnlineGen, takingKey: takingKey, demoCode: demoCode, customerSignIn: customerSignIn, ordersOfCustomer: ordersOfCustomer, orderProgress: orderProgress, nextOpenEvent: nextOpenEvent, productionList: productionList, packingList: packingList, pickupCounts: pickupCounts, actionOrder: actionOrder, actionGen: actionGen, ratePercent: ratePercent, salesReport: salesReport, bestSellers: bestSellers, checkSetup: checkSetup, ordersFor: ordersFor,
+    payState: payState, paidOnline: paidOnline, demoCode: demoCode, customerSignIn: customerSignIn, ordersOfCustomer: ordersOfCustomer, orderProgress: orderProgress, nextOpenEvent: nextOpenEvent, productionList: productionList, packingList: packingList, pickupCounts: pickupCounts, actionOrder: actionOrder, actionGen: actionGen, ratePercent: ratePercent, salesReport: salesReport, bestSellers: bestSellers, checkSetup: checkSetup, ordersFor: ordersFor,
     LOW_STOCK_AT: LOW_STOCK_AT, BUNDLE_MIN_ITEMS: BUNDLE_MIN_ITEMS, BUNDLE_PERCENT: BUNDLE_PERCENT,
     toCents: toCents, formatCents: formatCents, percentOf: percentOf,
     stockLeft: stockLeft, itemStatus: itemStatus, isOpen: isOpen, toMs: toMs,

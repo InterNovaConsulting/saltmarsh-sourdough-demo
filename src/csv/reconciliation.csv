@@ -1,1 +1,1 @@
-event_id,method,orders,expected,counted,difference,note,reconciled_by,reconciled_at
+event_id,net_takings,expected_payout,amount_received,difference,note,reconciled_by,reconciled_at
