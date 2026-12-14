@@ -58,6 +58,7 @@ async def run(p, w, h, mobile):
     async def audit(views):
         for view in views:
             await go_view(view)
+            check('Use this' not in await pg.inner_text('main'), f'{label} {view}: no "Use this to..." line')
             g = await pg.evaluate(GAPS)
             same(g['sec'], above, f'{label} {view}: gap above each section')
             same(g['head'], below, f'{label} {view}: gap under each section heading')
@@ -87,7 +88,7 @@ async def run(p, w, h, mobile):
         if cur['who'] != who: await sign_in(who); cur['who'] = who
         await pg.click(f'nav [data-go={view}]')
     # customer: no sign-in, only Order
-    check((await pg.locator('nav button').all_inner_texts()) == ['Order'], f'{label} customer: the only tab is Order')
+    check((await pg.locator('nav button').all_inner_texts()) == ['New order'], f'{label} customer: the only tab is New order')
     wt = await pg.inner_text('#whoami')
     check('Sign in' in wt and 'Signed in as' not in wt, f'{label} customer: header offers Sign in, no staff header')
     await audit(CUSTOMER_VIEWS)
@@ -131,7 +132,7 @@ async def run(p, w, h, mobile):
         check(await pg.locator('#p-' + views[0]).is_visible(), f'{label} {name}: the link goes back to {tabs[0]}')
     # customer (not signed in): only Order, every staff view refused
     await pg.reload(); await pg.wait_for_timeout(400)
-    check((await pg.locator('nav button').all_inner_texts()) == ['Order'] and await pg.locator('footer [data-go=signin]').is_visible(), f'{label} customer: the only tab is Order, and the footer Sign in link shows')
+    check((await pg.locator('nav button').all_inner_texts()) == ['New order'] and await pg.locator('footer [data-go=signin]').is_visible(), f'{label} customer: the only tab is Order, and the footer Sign in link shows')
     for v in ALL_VIEWS + ['orders']:
         await pg.evaluate(f"location.hash = '#{v}'"); await pg.wait_for_timeout(150)
         check("You don't have access" in await pg.inner_text('#noaccess-body'), f'{label} customer: #{v} is refused')
@@ -218,7 +219,7 @@ async def run(p, w, h, mobile):
     await pg.click('[data-checkout=paid]'); await pg.wait_for_timeout(200)
     import re
     check(bool(re.search(r'SM-\d{4}', await pg.inner_text('#confirm'))), f'{label} order: number shown after save')
-    check(await pg.locator('#order-body [data-another]').count()==1 and await pg.locator('[data-inc=COUNTRY]').count()==0, f'{label} order: confirmed view shows Place another order, menu hidden'); await pg.click('[data-another]'); await pg.wait_for_timeout(300)
+    check(await pg.locator('#order-body [data-another]').count()==1 and await pg.locator('[data-inc=COUNTRY]').count()==0, f'{label} order: confirmed view shows Place new order, menu hidden'); await pg.click('[data-another]'); await pg.wait_for_timeout(300)
     for kind, expect in [('race', 'sold out'), ('double', 'already have'), ('cutoff', 'closed')]:
         await pg.click('#demo-tools summary'); await pg.click(f'[data-trick={kind}]'); await pg.wait_for_timeout(1500)
         t = (await pg.inner_text('#order-body')).lower()
@@ -241,10 +242,10 @@ async def run(p, w, h, mobile):
     await pg.fill('#c-code', '000000' if code.group(1) != '000000' else '111111'); await pg.click('#c-signin')
     check('Fix: that code does not match' in await pg.inner_text('#signin-body'), f'{label} customer sign-in: a wrong code is refused')
     await pg.fill('#c-code', code.group(1)); await pg.click('#c-signin'); await pg.wait_for_timeout(150)
-    check((await pg.locator('nav button').all_inner_texts()) == ['My orders', 'Order'], f'{label} customer: tabs are My orders and Order')
+    check((await pg.locator('nav button').all_inner_texts()) == ['New order', 'My orders'], f'{label} customer: tabs are New order, then My orders')
     wt = await pg.inner_text('#whoami')
     check('maple@example.com' in wt and 'Customer' in wt and 'Sign out' in wt, f'{label} customer: header shows who is signed in')
-    mo = await pg.inner_text('#orders-body')
+    mo = await pg.evaluate("document.querySelector('#orders-body').textContent")
     check(all(x in mo for x in ['Paid', 'Being baked', 'Packed', 'Ready to collect', 'Collected']) and 'Ordered' not in mo.replace('Order SM', '') and 'to pay at pickup' not in mo and 'Pay at pickup' not in mo and 'Cancel my order' in mo, f'{label} My orders: progress runs Paid to Collected, nothing to pay at pickup')
     await audit(['orders'])
     for h_ in ['kitchen', 'counter', 'office', 'reports', 'users', 'packing']:
@@ -265,7 +266,7 @@ async def run(p, w, h, mobile):
     await pg.click('#place'); await pg.wait_for_timeout(1300)
     cf0 = await pg.inner_text('#confirm')
     check(await pg.locator('#checkout-body').is_hidden() and 'Paid with your credit' in cf0 and 'Order confirmed' in cf0, f'{label} order: credit covers everything, so the Demo checkout is skipped')
-    check(await pg.locator('#order-body [data-another]').count()==1 and await pg.locator('[data-inc=COUNTRY]').count()==0, f'{label} order: confirmed view shows Place another order, menu hidden'); await pg.click('[data-another]'); await pg.wait_for_timeout(300)
+    check(await pg.locator('#order-body [data-another]').count()==1 and await pg.locator('[data-inc=COUNTRY]').count()==0, f'{label} order: confirmed view shows Place new order, menu hidden'); await pg.click('[data-another]'); await pg.wait_for_timeout(300)
     # part credit, part card: Demo checkout with the credit line
     for _ in range(4): await pg.click('[data-inc=COUNTRY]')
     await pg.fill('#f-name', 'Maple Ashby'); await pg.check('input[value="10:00 am to 11:00 am"]')
@@ -290,10 +291,11 @@ async def run(p, w, h, mobile):
     check(await pg.locator('#confirm [data-vieworders]').inner_text() == 'View my orders' and 'View or cancel' not in await pg.inner_text('#confirm'), f'{label} confirmation: the second button is View my orders')
     newn = await pg.evaluate("__demo.store().orders.slice(-1)[0].orderNumber")
     await pg.click('#confirm [data-vieworders]'); await pg.wait_for_timeout(100)
-    check(await pg.locator('#p-orders').is_visible() and await pg.locator(f'#ord-{newn}[open]').count() == 1, f'{label} confirmation: signed in, View my orders opens My orders with this order open')
+    check(await pg.locator('#p-orders').is_visible() and await pg.locator(f'#ord-{newn}[data-hl]').count() == 1 and await pg.locator('#orders-body details.ordrow[open]').count() == 0, f'{label} confirmation: signed in, View my orders opens My orders, scrolls to this order and highlights it, all rows collapsed')
     await pg.click('nav [data-go=orders]')
     ot = await pg.inner_text('#orders-body')
-    check('Paid. We are getting your order ready' in ot and 'Pay when you collect' not in ot and 'to pay at pickup' not in ot, f'{label} My orders: the open row says paid, nothing to pay at pickup')
+    ot = await pg.evaluate("document.querySelector('#orders-body').textContent")
+    check('Paid. We are getting your order ready' in ot and 'Pay when you collect' not in ot and 'to pay at pickup' not in ot, f'{label} My orders: the row says paid, nothing to pay at pickup')
     oc = await pg.evaluate("document.querySelector('#orders-body').textContent")
     check('paid online' in oc and oc.count('SM-') >= 3, f'{label} My orders: the new orders are listed as paid online')
     # --- My orders as expandable rows ---
@@ -301,11 +303,13 @@ async def run(p, w, h, mobile):
     mine_n = await pg.evaluate("__demo.store().orders.filter(o => o.email.toLowerCase() === 'maple@example.com').length")
     check(await rows.count() == mine_n and mine_n >= 3, f'{label} My orders: one row for every order ({mine_n})')
     nums = await pg.evaluate("[...document.querySelectorAll('#orders-body details.ordrow')].map(d => d.dataset.ord)")
-    want = await pg.evaluate("__demo.store().orders.filter(o => o.email.toLowerCase() === 'maple@example.com').sort((a, b) => a.createdAt < b.createdAt ? 1 : -1).map(o => o.orderNumber)")
-    check(nums == want, f'{label} My orders: newest first')
+    want = await pg.evaluate("__demo.store().orders.filter(o => o.email.toLowerCase() === 'maple@example.com').sort((a, b) => (a.status === 'new' ? 0 : 1) - (b.status === 'new' ? 0 : 1) || (a.createdAt < b.createdAt ? 1 : -1)).map(o => o.orderNumber)")
+    check(nums == want, f'{label} My orders: upcoming first, newest first in each section')
+    ob = await pg.inner_text('#orders-body')
+    check(re.search(r'Upcoming orders \(\d+\)', ob) and re.search(r'Past orders \(\d+\)', ob) and 'Your orders (' not in ob and 'on the way' not in ob and 'Tap an order to see its details.' in ob and await pg.locator('#orders-body .needs').count() == 0, f'{label} My orders: two headed sections, no summary box, one plain hint')
     sm = await pg.inner_text('#orders-body details.ordrow >> nth=0 >> summary')
     check('SM-' in sm and '$' in sm and any(x in sm for x in ['Paid', 'Being baked', 'Ready to collect']) and 'Dec' in sm, f'{label} My orders: a closed row shows number, pickup, total and one status ({sm!r})')
-    check(await pg.locator('#orders-body details.ordrow[open]').count() == 1 and await pg.locator('#orders-body details.ordrow >> nth=0').get_attribute('open') is not None, f'{label} My orders: only the newest upcoming order is open')
+    check(await pg.locator('#orders-body details.ordrow[open]').count() == 0, f'{label} My orders: every row starts collapsed')
     onum = await pg.locator('#orders-body details.ordrow:not([open]) >> nth=0').get_attribute('data-ord')
     other = pg.locator(f'#ord-{onum}')
     await other.locator('summary').click()
@@ -317,7 +321,8 @@ async def run(p, w, h, mobile):
     await pg.keyboard.press('Space'); await pg.wait_for_timeout(100)
     check(await other.get_attribute('open') is None, f'{label} My orders: Space closes it')
     # cancel from the list, with a confirm that says where the money goes
-    first = pg.locator('#orders-body details.ordrow >> nth=0'); fnum = await first.get_attribute('data-ord')
+    first = pg.locator('#orders-body details.ordrow:has([data-ord-ask])').first if False else pg.locator('#orders-body details.ordrow >> nth=0'); fnum = await first.get_attribute('data-ord')
+    await first.locator('summary').click()
     await first.locator('[data-ord-ask]').click()
     ft = await first.inner_text()
     check('Cancel order ' + fnum in ft and 'goes back to your' in ft and 'Keep my order' in ft, f'{label} My orders: cancel asks first and says where the money goes ({ft[-200:]!r})')
@@ -334,7 +339,7 @@ async def run(p, w, h, mobile):
     check('Sign in with your email to see all your orders.' in mb and await pg.locator('#mine-body [data-go=signin]').count() == 1 and 'Back to the menu' not in mb, f'{label} guest link: sign-in line, no Back to the menu')
     br = pg.locator('#mine-body .btnrow >> nth=0')
     wids = await pg.evaluate("[...document.querySelectorAll('#mine-body .btnrow .btn')].map(b => [b.textContent.trim(), Math.round(b.getBoundingClientRect().width)])")
-    check([x[0] for x in wids] == ['Cancel my order', 'Place another order'] and all(x[1] < (w - 60) for x in wids), f'{label} guest link: Cancel my order and Place another order side by side at normal width ({wids})')
+    check([x[0] for x in wids] == ['Place new order', 'Cancel my order'] and all(x[1] < (w - 60) for x in wids), f'{label} guest link: Place new order and Cancel my order side by side at normal width ({wids})')
     await pg.click('#mine-body [data-go=signin]')
     check(await pg.locator('#p-signin').is_visible(), f'{label} guest link: the sign-in line opens customer sign-in')
     await pg.evaluate("location.hash = '#order'"); await pg.wait_for_timeout(100)
@@ -347,7 +352,7 @@ async def run(p, w, h, mobile):
     await cust_in(pg, 'lena@example.com')
     check(await pg.input_value('#f-name') == '' and await pg.input_value('#f-email') == 'lena@example.com', f'{label} customer: the form is filled only from the signed-in customer')
     await pg.click('#whoami [data-signout]'); await pg.wait_for_timeout(100)
-    check((await pg.locator('nav button').all_inner_texts()) == ['Order'], f'{label} customer: Sign out goes back to Order only')
+    check((await pg.locator('nav button').all_inner_texts()) == ['New order'], f'{label} customer: Sign out goes back to New order only')
     # role pages
     await pg.evaluate("document.querySelector('#demo-tools').open=true"); await pg.click('#reset'); await pg.wait_for_timeout(200)
     cur['who'] = None

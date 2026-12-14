@@ -136,7 +136,7 @@ async def run():
                 await pg.fill('#c-code', code); await pg.click('#c-signin'); await pg.wait_for_timeout(150)
             pg = await fresh(); await cust(pg); await chk(pg, 'my orders')
             pg = await fresh(); await cust(pg); await pg.locator('#orders-body details.ordrow:not([open]) summary').first.click(); await chk(pg, 'my orders, second row open')
-            pg = await fresh(); await cust(pg); await pg.locator('[data-ord-ask]').first.click(); await chk(pg, 'my orders, cancel confirm')
+            pg = await fresh(); await cust(pg); await pg.locator('#orders-body details.ordrow summary').first.click(); await pg.locator('[data-ord-ask]').first.click(); await chk(pg, 'my orders, cancel confirm')
             pg = await fresh(); await cust(pg); await pg.evaluate("location.hash='#counter'"); await pg.wait_for_timeout(150); await chk(pg, 'customer no access')
             pg = await fresh(); await cust(pg); await pg.click('nav [data-go=order]'); [await pg.click('[data-inc=COUNTRY]') for _ in range(4)]; await pg.fill('#f-name', 'Maple Ashby'); await pg.check('input[value="10:00 am to 11:00 am"]'); await chk(pg, 'order, credit line and card amount')
             pg = await fresh(); await cust(pg); await pg.click('nav [data-go=order]'); [await pg.click('[data-inc=COUNTRY]') for _ in range(4)]; await pg.fill('#f-name', 'Maple Ashby'); await pg.check('input[value="10:00 am to 11:00 am"]'); await pg.click('#place'); await pg.wait_for_timeout(300); await chk(pg, 'demo checkout')
