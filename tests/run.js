@@ -68,7 +68,7 @@ test('status words', () => {
 test('order within stock is saved', () => { const s = fresh(); const r = place(s, req({ lines: [{ sku: 'COUNTRY', qty: 4 }] })); assert.ok(r.ok); assert.strictEqual(s.getSold('E1').COUNTRY, 4); });
 test('cannot order more than is left', () => {
   const s = fresh({ countryStock: 3 }); const r = place(s, req({ lines: [{ sku: 'COUNTRY', qty: 4 }] }));
-  assert.strictEqual(r.code, 'STOCK'); assert.strictEqual(r.conflicts[0].left, 3); assert.ok(/Fix:/.test(r.message)); assert.strictEqual(s.orders.length, 0);
+  assert.strictEqual(r.code, 'STOCK'); assert.strictEqual(r.conflicts[0].left, 3); assert.ok(r.message.length > 10 && !/Fix:|Problem:/.test(r.message)); assert.strictEqual(s.orders.length, 0);
 });
 test('sold out says so clearly', () => {
   const s = fresh({ countryStock: 1 }); place(s, req());
@@ -92,11 +92,11 @@ test('unknown item and repeated item are caught', () => {
 test('empty basket is caught', () => { const r = place(fresh(), req({ lines: [{ sku: 'COUNTRY', qty: 0 }] })); assert.ok(/at least one item/.test(r.message)); });
 
 console.log('Form checks');
-test('missing name, email, slot each give a Fix message', () => {
+test('missing name, email, slot each give a plain message', () => {
   const r = place(fresh(), req({ name: ' ', email: '', slot: '' }));
   assert.strictEqual(r.code, 'VALIDATION');
   const f = r.errors.map(e => e.field).sort(); assert.strictEqual(f.join(), 'email,name,slot');
-  r.errors.forEach(e => assert.ok(e.message.startsWith('Fix:')));
+  r.errors.forEach(e => assert.ok(e.message.length > 10 && !/Fix:|Problem:/.test(e.message)));
 });
 test('bad email shapes rejected', () => { ['a', 'a@b', 'a b@c.com', '@c.com', 'a@.com'].forEach(e => assert.ok(!place(fresh(), req({ email: e })).ok, e)); });
 test('unknown slot, overlong note and name rejected', () => {
@@ -189,7 +189,7 @@ test('lock is released if the store throws', () => {
 test('if the lock cannot be taken, the customer gets a clear busy message and nothing is saved', () => {
   const s = fresh(); const lock = new MockLock(); lock.failNext = true;
   const r = Core.runSync(Core.orderGen(s, req(), { now }), lock);
-  assert.strictEqual(r.code, 'BUSY'); assert.ok(/Fix:/.test(r.message)); assert.strictEqual(s.orders.length, 0);
+  assert.strictEqual(r.code, 'BUSY'); assert.ok(r.message.length > 10 && !/Fix:|Problem:/.test(r.message)); assert.strictEqual(s.orders.length, 0);
 });
 
 console.log('Sheet version (mock spreadsheet from the CSV files)');
@@ -325,12 +325,12 @@ test('report filters by pickup date and handles no orders', () => {
   assert.strictEqual(Core.ratePercent(1, 3), 33); assert.strictEqual(Core.ratePercent(1, 8), 13); assert.strictEqual(Core.ratePercent(0, 0), 0); assert.strictEqual(Core.ratePercent(2, 3), 67);
 });
 
-console.log('Back office data checks');
+console.log('Admin data checks');
 const okEvents = () => [{ id: 'E1', name: 'Loaf Day', pickup: Date.parse('2026-12-19'), cutoff: '2026-12-17T18:00:00Z', status: 'draft', slots: [{ label: '9:00 am to 10:00 am', capacity: 5 }] }];
 const okMenu = () => [{ eventId: 'E1', sku: 'A', name: 'Loaf', priceCents: 650, stock: 5, maxPerOrder: 2 }];
 test('a clean setup has no problems', () => { assert.strictEqual(Core.checkSetup(okEvents(), okMenu()).length, 0); });
-test('each setup mistake gets a Fix message', () => {
-  const bad = (fe, fm) => { const e = okEvents(), m = okMenu(); fe(e[0]); fm(m); const r = Core.checkSetup(e, m); assert.ok(r.length >= 1, 'expected a problem'); assert.ok(r.every(x => x.message.startsWith('Fix:'))); return r; };
+test('each setup mistake gets a plain message', () => {
+  const bad = (fe, fm) => { const e = okEvents(), m = okMenu(); fe(e[0]); fm(m); const r = Core.checkSetup(e, m); assert.ok(r.length >= 1, 'expected a problem'); assert.ok(r.every(x => !/Fix:|Problem:/.test(x.message))); return r; };
   bad(e => { e.slots = []; }, () => { }); bad(e => { e.slots[0].capacity = 0; }, () => { }); bad(e => { e.cutoff = 'nonsense'; }, () => { });
   bad(e => { e.cutoff = '2026-12-25T18:00:00Z'; }, () => { });                    // cut-off after pickup
   bad(() => { }, m => { m.length = 0; }); bad(() => { }, m => { m[0].priceCents = NaN; }); bad(() => { }, m => { m[0].stock = -1; });
@@ -357,14 +357,14 @@ test('sheet store: refreshReports fills Production, Packing and Sales tabs', () 
   assert.strictEqual(ss.tabs.Packing.rows.length, 3); assert.strictEqual(ss.tabs.Sales.rows[0][0], 'Item');
 });
 
-test('product image checks: JPEG or PNG, up to 2 MB, plain Fix messages', () => {
+test('product image checks: JPEG or PNG, up to 2 MB, plain plain messages', () => {
   assert.strictEqual(Core.checkImage({ name: 'a.jpg', type: 'image/jpeg', size: 1000 }), '');
   assert.strictEqual(Core.checkImage({ name: 'a.png', type: 'image/png', size: Core.IMAGE_MAX_BYTES }), '');
-  assert.ok(/^Fix: .*JPEG or PNG/.test(Core.checkImage({ name: 'a.gif', type: 'image/gif', size: 1000 })));
-  assert.ok(/^Fix: .*JPEG or PNG/.test(Core.checkImage({ name: 'a.pdf', type: 'application/pdf', size: 1000 })));
-  assert.ok(/^Fix: .*2 MB/.test(Core.checkImage({ name: 'a.jpg', type: 'image/jpeg', size: Core.IMAGE_MAX_BYTES + 1 })));
-  assert.ok(/^Fix: .*empty/.test(Core.checkImage({ name: 'a.jpg', type: 'image/jpeg', size: 0 })));
-  assert.ok(/^Fix: /.test(Core.checkImage(null)));
+  assert.ok(/^.*JPEG or PNG/.test(Core.checkImage({ name: 'a.gif', type: 'image/gif', size: 1000 })));
+  assert.ok(/^.*JPEG or PNG/.test(Core.checkImage({ name: 'a.pdf', type: 'application/pdf', size: 1000 })));
+  assert.ok(/^.*2 MB/.test(Core.checkImage({ name: 'a.jpg', type: 'image/jpeg', size: Core.IMAGE_MAX_BYTES + 1 })));
+  assert.ok(/^.*empty/.test(Core.checkImage({ name: 'a.jpg', type: 'image/jpeg', size: 0 })));
+  assert.ok(/^/.test(Core.checkImage(null)));
   assert.strictEqual(Core.checkImage({ name: 'a.JPG', type: 'IMAGE/JPEG', size: 5 }), '');
 });
 
@@ -377,7 +377,7 @@ test('roles: each role sees only its own tabs', () => {
   assert.strictEqual(tabs(KITCHEN), 'kitchen');
   assert.strictEqual(tabs(COUNTER), 'counter');
   assert.strictEqual(tabs(PACKING), 'packing');
-  assert.strictEqual(tabs(OWNER), 'office,reports,users');      // the owner sees Back office, Reports and Users only
+  assert.strictEqual(tabs(OWNER), 'office,reports,users');      // the owner sees Admin, Reports and Users only
   assert.strictEqual(tabs(DANA), 'packing,counter');             // two roles: the two sections, nothing else
   assert.strictEqual(Core.viewsOf(Core.roleOf(U, DANA)).join(), 'packing,counter');
   assert.ok(Core.canDo(Core.roleOf(U, DANA), 'pack') && Core.canDo(Core.roleOf(U, DANA), 'collect') && !Core.canDo(Core.roleOf(U, DANA), 'bake') && !Core.canDo(Core.roleOf(U, DANA), 'refund'));
@@ -473,7 +473,7 @@ test('close the day: owner only, and not while orders are open or waiting', () =
 });
 test('close the day: saves the summary, locks the day, and orders can no longer change', () => {
   const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash', { now: AFTER }); act(s, b.orderNumber, 'noshow', undefined, { now: AFTER });
-  assert.ok(/reconcile the takings first/.test(closeDay(s, OWNER).message)); assert.ok(settle(s).ok);
+  assert.ok(/reconcile the takings first/i.test(closeDay(s, OWNER).message)); assert.ok(settle(s).ok);
   const r = closeDay(s, OWNER); assert.ok(r.ok); assert.strictEqual(r.event.status, 'done'); assert.strictEqual(r.event.summary.takingsCents, 2675); assert.ok(r.event.closedAt);
   assert.ok(/already closed/.test(closeDay(s, OWNER).message));
   ['undo', 'cancel', 'collect'].forEach(x => assert.strictEqual(act(s, a.orderNumber, x, 'Cash', { now: AFTER }).code, 'LOCKED'));
@@ -507,13 +507,13 @@ test('bake progress: Not started, In progress (1 of 3), Baked, and the summary c
 });
 test('bake progress: whole numbers from 0 to the quantity, kitchen or owner only, nothing for items nobody ordered', () => {
   const { s } = kitchenDay();
-  ['-1', '4', '1.5', '', 'abc'].forEach(v => assert.ok(/Fix: baked must be a whole number from 0 to 3/.test(bake(s, KITCHEN, 'COUNTRY', v).message), v));
+  ['-1', '4', '1.5', '', 'abc'].forEach(v => assert.ok(/Baked must be a whole number from 0 to 3/.test(bake(s, KITCHEN, 'COUNTRY', v).message), v));
   assert.strictEqual(bake(s, COUNTER, 'COUNTRY', 1).code, 'NO_ACCESS'); assert.strictEqual(bake(s, '', 'COUNTRY', 1).code, 'NO_ACCESS');
   assert.strictEqual(bake(s, KITCHEN, 'NOPE', 1).code, 'NOT_FOUND'); assert.strictEqual(prog(s).bakedItems, 0);
 });
 test('packing gate: an order cannot be packed until its items are baked', () => {
   const { s, a, b } = kitchenDay(); const pack = (who, o) => Core.runSync(Core.actionGen(s, { orderNumber: o.orderNumber, action: 'pack', actor: who }, { now }), new MockLock());
-  let r = pack(PACKING, a); assert.ok(!r.ok && /bake the items first\. Country loaf is 0 of 3 baked/.test(r.message)); assert.ok(!s.getOrder(a.orderNumber).packedAt);
+  let r = pack(PACKING, a); assert.ok(!r.ok && /bake the items first\. Country loaf is 0 of 3 baked/i.test(r.message)); assert.ok(!s.getOrder(a.orderNumber).packedAt);
   bake(s, KITCHEN, 'COUNTRY', 3); r = pack(PACKING, b); assert.ok(r.ok); assert.ok(s.getOrder(b.orderNumber).packedAt);                // b only has Country loaf
   r = pack(PACKING, a); assert.ok(!r.ok && /Seeded rye is 0 of 1/.test(r.message));                                                      // a also needs rye
   bake(s, KITCHEN, 'RYE', 1); assert.ok(pack(PACKING, a).ok); assert.ok(/already packed/.test(pack(PACKING, a).message));
@@ -578,10 +578,10 @@ test('reconcile: the expected payout is compared with the amount received', () =
 test('reconcile: a difference needs a note; missing amounts are refused with the field named', () => {
   const { s } = two(); const tk = Core.takings(s.orders, 'E1');
   let r = Core.reconcile(tk, { expectedCents: 2675, receivedCents: 2600, note: '' });
-  assert.ok(!r.ok); assert.ok(/Fix: write a note to explain the \$0\.75 short/.test(r.problems[0])); assert.strictEqual(r.items[0].field, 'note'); assert.strictEqual(r.diffCents, -75);
+  assert.ok(!r.ok); assert.ok(/Write a note to explain the \$0\.75 short/.test(r.problems[0])); assert.strictEqual(r.items[0].field, 'note'); assert.strictEqual(r.diffCents, -75);
   r = Core.reconcile(tk, { expectedCents: 2675, receivedCents: 2700, note: 'Provider fee refunded' }); assert.ok(r.ok); assert.strictEqual(r.diffCents, 25);
   r = Core.reconcile(tk, { expectedCents: NaN, receivedCents: null, note: '' });
-  assert.strictEqual(r.items.map(x => x.field).join(), 'expected,received'); assert.ok(/expected payout from the payment provider/.test(r.problems[0])); assert.ok(/write the amount received/.test(r.problems[1]));
+  assert.strictEqual(r.items.map(x => x.field).join(), 'expected,received'); assert.ok(/expected payout from the payment provider/.test(r.problems[0])); assert.ok(/write the amount received/i.test(r.problems[1]));
   assert.ok(/over/.test(Core.reconcile(tk, { expectedCents: 100, receivedCents: 200, note: '' }).problems[0]));
 });
 test('reconciled: owner only, records who and when, and the day\'s payments are locked', () => {
@@ -598,7 +598,7 @@ test('every pickup day name matches the weekday of its date', () => {
   const ok = [{ id: 'A', name: 'Saturday Loaf Day', pickup: new Date(2026, 11, 5).getTime() }, { id: 'B', name: 'Midweek Festive Bake', pickup: new Date(2026, 11, 23).getTime() }];
   ok.forEach(e => assert.strictEqual(Core.weekdayMismatch(e), ''));
   const bad = Core.weekdayMismatch({ id: 'C', name: 'Saturday Loaf Day', pickup: new Date(2026, 11, 10).getTime() });
-  assert.ok(/says Saturday but the pickup date is a Thursday/.test(bad) && bad.startsWith('Fix:'));
+  assert.ok(/says Saturday but the pickup date is a Thursday/.test(bad) && !/Fix:|Problem:/.test(bad));
   const found = Core.checkSetup([{ id: 'C', name: 'Saturday Loaf Day', pickup: new Date(2026, 11, 10).getTime(), cutoff: '2026-12-08T18:00:00Z', status: 'draft', slots: [{ label: 'x', capacity: 5 }] }], okMenu().map(m => Object.assign(m, { eventId: 'C' })));
   assert.strictEqual(found.length, 1);
 });
@@ -616,9 +616,9 @@ test('periods: this week, last week, this month, last month (weeks start Monday)
   assert.strictEqual(f(Core.periodRange('lastmonth', now)), '1-30/11-11');
   const jan = Core.periodRange('lastmonth', new Date(2027, 0, 5).getTime()); assert.strictEqual(new Date(jan.from).getFullYear() + '-' + (new Date(jan.from).getMonth() + 1), '2026-12');
 });
-test('custom period: To before From is refused with a Fix message; same day is fine', () => {
+test('custom period: To before From is refused with a plain message; same day is fine', () => {
   const now = Date.now(), bad = Core.periodRange('custom', now, '2026-12-10', '2026-12-01');
-  assert.ok(!bad.ok && bad.message === 'Fix: the To date must not be before the From date.');
+  assert.ok(!bad.ok && bad.message === 'The To date must be on or after the From date.');
   assert.ok(!Core.periodRange('custom', now, '', '2026-12-01').ok);
   const one = Core.periodRange('custom', now, '2026-12-05', '2026-12-05'); assert.ok(one.ok && one.to > one.from);
 });
@@ -642,7 +642,7 @@ test('packing is its own role with its own page', () => {
 test('customer demo sign-in: email plus a 6-digit code that matches', () => {
   const code = Core.demoCode('maple@example.com'); assert.ok(/^\d{6}$/.test(code)); assert.strictEqual(Core.demoCode(' Maple@Example.com '), code);
   assert.ok(Core.customerSignIn('maple@example.com', code).ok);
-  assert.ok(/write your email/.test(Core.customerSignIn('maple', code).message));
+  assert.ok(/write your email/i.test(Core.customerSignIn('maple', code).message));
   assert.ok(/6-digit/.test(Core.customerSignIn('maple@example.com', '12').message));
   assert.ok(/does not match/.test(Core.customerSignIn('maple@example.com', code === '123456' ? '654321' : '123456').message));
 });
@@ -720,7 +720,7 @@ test('no-show outcome for one order: owner changes credit to refund; a refund ca
   assert.strictEqual(go(a.orderNumber, 'refund', COUNTER).code, 'NO_ACCESS');
   assert.ok(go(a.orderNumber, 'refund', OWNER, '  Asked by phone  ').ok); const ra = s.getOrder(a.orderNumber);
   assert.strictEqual(Core.payState(ra), 'refunded'); assert.strictEqual(ra.payNote, 'Asked by phone'); assert.strictEqual(ra.refundedBy, 'Maple Ashby');
-  assert.ok(/only an order kept as credit/.test(go(a.orderNumber, 'refund', OWNER).message)); assert.ok(/only an order kept as credit/.test(go(a.orderNumber, 'uncredit', OWNER).message));
+  assert.ok(/only an order kept as credit/i.test(go(a.orderNumber, 'refund', OWNER).message)); assert.ok(/only an order kept as credit/i.test(go(a.orderNumber, 'uncredit', OWNER).message));
   assert.ok(/already refunded/.test(go(a.orderNumber, 'undo', COUNTER).message));
   assert.strictEqual(go(b.orderNumber, 'uncredit', COUNTER).code, 'NO_ACCESS');
   assert.ok(go(b.orderNumber, 'uncredit', OWNER).ok); const rb = s.getOrder(b.orderNumber); assert.strictEqual(rb.status, 'new'); assert.strictEqual(rb.payment, 'Card online (paid)');
@@ -824,6 +824,14 @@ test('sheet: a reconciliation is one row per day with the net takings, expected 
   const r = Core.runSync(Core.reconcileGen(st, { eventId: 'E1', actor: OWNER, expectedCents: 3175, receivedCents: 3100, note: 'Provider fee' }, { now: AF }), new MockLock()); assert.ok(r.ok, r.message);
   assert.strictEqual(ss.tabs.Reconciliation.rows.length, 2); assert.strictEqual(ss.tabs.Reconciliation.rows[1].slice(0, 6).join(), 'E1,31.75,31.75,31.00,-0.75,Provider fee');
   const g = st.getRecon('E1'); assert.strictEqual(g.receivedCents, 3100); assert.strictEqual(g.diffCents, -75);
+});
+
+test('no message anywhere starts with a Fix or Problem prefix', () => {
+  const fs = require('fs'), path = require('path');
+  ['core.gs', 'Code.gs', 'SheetStore.gs', 'MemStore.gs'].forEach(f => {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
+    assert.ok(!/Fix:|Problem:/.test(src), f + ' has a Fix: or Problem: prefix');
+  });
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

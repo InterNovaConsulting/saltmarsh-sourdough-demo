@@ -55,7 +55,7 @@ function doGet(e) {
 function doPost(e) {
   var req;
   try { req = JSON.parse(e.postData.contents); }
-  catch (err) { return json_({ ok: false, code: 'BAD_REQUEST', message: 'Fix: the order did not arrive. Please try again.' }); }
+  catch (err) { return json_({ ok: false, code: 'BAD_REQUEST', message: 'The order did not arrive. Please try again.' }); }
   req.actor = actor_();                                    // never trust an email sent by the page
   if (STAFF_USER_OPS_[req.action]) {                       // Users and access: owner only, checked inside manageUsers
     var store = getStore_(), users = store.getUsers();
