@@ -129,7 +129,7 @@ SheetStore.prototype.closeEvent = function (id, summary, iso) {
     if (String(rows[r][0]) === String(id)) { sheet.getRange(r + 1, 5).setValue('done'); break; }
   }
   this.ss.getSheetByName('DaySummaries').appendRow([id, iso, summary.orders, summary.sold, summary.collected, summary.notCollected,
-    (summary.wasteCents / 100).toFixed(2), (summary.takingsCents / 100).toFixed(2)]);
+    (summary.wasteCents / 100).toFixed(2), (summary.netSalesCents / 100).toFixed(2)]);
   return this.getEvent(id);
 };
 
@@ -141,11 +141,11 @@ SheetStore.prototype.setBaked = function (eventId, sku, n) {
   }
 };
 
-/** Reconciliation tab: one row per pickup day with the net takings, the expected payout, the amount received, who and when. */
+/** Reconciliation tab: one row per pickup day with the net sales, the expected payout, the amount received, who and when. */
 SheetStore.prototype.getRecon = function (id) {
   var r = this._rows('Reconciliation').filter(function (x) { return String(x.event_id) === String(id); })[0];
   if (!r) return null;
-  return { netCents: Core.toCents(r.net_takings), expectedCents: Core.toCents(r.expected_payout), receivedCents: Core.toCents(r.amount_received), diffCents: Core.toCents(r.amount_received) - Core.toCents(r.expected_payout), note: r.note || '', by: r.reconciled_by, at: String(r.reconciled_at) };
+  return { netCents: Core.toCents(r.net_sales), expectedCents: Core.toCents(r.expected_payout), receivedCents: Core.toCents(r.amount_received), diffCents: Core.toCents(r.amount_received) - Core.toCents(r.expected_payout), note: r.note || '', by: r.reconciled_by, at: String(r.reconciled_at) };
 };
 SheetStore.prototype.saveRecon = function (id, rec) {
   var f = function (c) { return (c / 100).toFixed(2); };

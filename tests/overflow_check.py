@@ -1,6 +1,7 @@
 """Overflow check: no pill, badge, button or label text wider than its box, and nothing
 sticking out past its card or table. Visits every tab, sub-tab, opened detail and shot state
 at 1280, 1024 and 390 wide. Run: python3 tests/overflow_check.py"""
+PREP = "(()=>{const st=__demo.store();st.setBaked('E1','COUNTRY',3);st.setBaked('E1','RYE',1);st.orders.filter(o=>o.eventId==='E1'&&o.name==='Maple Ashby')[0].packedAt=new Date(Date.now()-3600000).toISOString()})()"
 import asyncio, os, sys
 from playwright.async_api import async_playwright
 URL = 'file://' + os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', 'index.html')
@@ -38,7 +39,7 @@ async def run():
         for w in (1280, 1024, 390):
             ctx = await b.new_context(viewport={'width': w, 'height': 900}, is_mobile=(w < 700), has_touch=(w < 700))
             async def fresh(view=None, pack=False):
-                pg = await ctx.new_page(); await pg.clock.set_fixed_time('2026-12-12T09:00:00'); await pg.goto(URL); await pg.wait_for_timeout(300)
+                pg = await ctx.new_page(); await pg.clock.set_fixed_time('2026-12-12T09:00:00'); await pg.goto(URL); await pg.wait_for_timeout(300); await pg.evaluate(PREP)
                 if view in ('kitchen', 'packing', 'counter', 'office', 'reports', 'users', 'admin'):
                     await pg.evaluate("__demo.signIn('%s')" % {'kitchen': 'ines.marlow@example.com', 'packing': 'rafael.costa@example.com', 'counter': 'jonas.pell@example.com'}.get(view, 'maple.ashby@example.com'))
                 if pack: await pg.evaluate("__demo.store().orders.filter(o => o.name === 'Jonas Pell' && o.eventId === 'E1')[0].packedAt = new Date().toISOString()")
@@ -46,8 +47,8 @@ async def run():
                 elif view: await pg.click(f'nav [data-go={view}]')
                 return pg
             async def OPEN(pg):
-                await pg.click('[data-tile=noshow]')
-                for sm in await pg.locator('#office-body details.ordrow.staff > summary').all(): await sm.click()
+                await pg.click('#nav [data-go=reports]'); await pg.wait_for_timeout(100)
+                for sm in await pg.locator('#reports-body details.ordrow.staff > summary').all(): await sm.click()
             async def chk(pg, label):
                 nonlocal bad, checks
                 checks += 1
@@ -87,7 +88,7 @@ async def run():
             pg = await fresh('reports'); await pg.click('[data-sub="r:sales"]'); await pg.fill('#r-from', '12/10/2026'); await pg.press('#r-from', 'Tab'); await pg.wait_for_timeout(100); await pg.fill('#r-to', '12/01/2026'); await pg.press('#r-to', 'Tab'); await chk(pg, 'reports custom error')
             pg = await fresh('reports'); await chk(pg, 'takings open day')
             pg = await fresh('reports'); await pg.fill('#t-rec', '1.00'); await chk(pg, 'takings mismatch warning')
-            for sub in ('r:takings', 'r:sales', 'r:best', 'r:waste'):
+            for sub in ('r:recon', 'r:sales', 'r:best', 'r:waste'):
                 pg = await fresh('reports')
                 loc = pg.locator(f'[data-sub="{sub}"]')
                 if await loc.count(): await loc.click()
@@ -105,7 +106,7 @@ async def run():
             pg = await fresh('users'); await chk(pg, 'users with role checkboxes')
             pg = await fresh('counter', True); await pg.locator('[data-act=noshow]').first.click(); await pg.evaluate("__demo.signIn('maple.ashby@example.com')"); await pg.click('nav [data-go=office]'); await OPEN(pg); await pg.locator('[data-payask^="refund"]').last.click(); await chk(pg, 'back office refund confirm step')
             pg = await fresh('counter', True); await pg.locator('[data-act=noshow]').first.click(); await pg.evaluate("__demo.signIn('maple.ashby@example.com')"); await pg.click('nav [data-go=office]'); await OPEN(pg); await chk(pg, 'back office kept as credit with Undo credit')
-            pg = await fresh('reports'); await pg.click('[data-sub="r:takings"]'); await pg.locator('[data-takeday=E0]:visible').click(); await pg.click('[data-reopen=ask]'); await pg.click('#reopen-yes'); await chk(pg, 'reopen reconciliation, reason missing')
+            pg = await fresh('reports'); await pg.click('[data-sub="r:recon"]'); await pg.locator('[data-takeday=E0]:visible').click(); await pg.click('[data-reopen=ask]'); await pg.click('#reopen-yes'); await chk(pg, 'reopen reconciliation, reason missing')
             pg = await fresh(); await pg.evaluate("__demo.signIn('dana.whitfield@example.com')"); await chk(pg, 'Packing and Counter person')
             pg = await fresh(); await pg.evaluate("__demo.signIn('maple.ashby@example.com')"); await pg.click('nav [data-go=admin]'); await pg.click('.subnav [data-go=users]'); await pg.click('[data-invite-open]'); await pg.uncheck('#u-role-kitchen'); await pg.click('#send-invite'); await chk(pg, 'invite with no role ticked')
             pg = await fresh(); await pg.click('#whoami [data-go=signin]'); await pg.evaluate("__demo.signIn('tomas.reyes@example.com')"); await chk(pg, 'sign-in blocked')
@@ -135,7 +136,7 @@ async def run():
             pg = await fresh('counter', True); await pg.locator('[data-act=noshow]').first.click(); await pg.click('[data-sub="c:missed"]'); await chk(pg, 'counter paid-online no-show, refund or credit')
             pg = await fresh('counter', True); await pg.locator('[data-act=noshow]').first.click(); await pg.evaluate("__demo.signIn('maple.ashby@example.com')"); await pg.click('nav [data-go=office]'); await OPEN(pg); await chk(pg, 'back office paid-online no-show, refund or credit'); pg = await fresh('counter', True); await pg.locator('[data-act=noshow]').first.click(); await pg.evaluate("__demo.signIn('maple.ashby@example.com')"); await pg.click('nav [data-go=office]'); await OPEN(pg); await chk(pg, 'back office kept as credit')
             pg = await fresh('counter', True); await pg.locator('[data-act=noshow]').first.click(); await pg.evaluate("__demo.signIn('maple.ashby@example.com')"); await pg.click('nav [data-go=office]'); await OPEN(pg); await pg.locator('[data-payask^="refund"]').last.click(); await pg.click('[data-payok]'); await pg.evaluate("__demo.signIn('jonas.pell@example.com')"); await pg.click('nav [data-go=counter]'); await pg.click('[data-sub="c:missed"]'); await chk(pg, 'counter refunded row')
-            pg = await fresh('reports'); await pg.click('[data-sub="r:takings"]'); await pg.locator('[data-takeday=E0]:visible').click(); await chk(pg, 'takings reconciled day')
+            pg = await fresh('reports'); await pg.click('[data-sub="r:recon"]'); await pg.locator('[data-takeday=E0]:visible').click(); await chk(pg, 'takings reconciled day')
             for per in ('thisweek', 'lastweek', 'thismonth', 'lastmonth'):
                 pg = await fresh('reports'); await pg.click('[data-period=' + per + ']'); await chk(pg, 'takings period ' + per)
             pg = await fresh('admin'); await pg.click('[data-sub="o:menu"]'); await chk(pg, 'menu names')

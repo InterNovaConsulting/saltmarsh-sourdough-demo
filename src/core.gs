@@ -357,11 +357,11 @@ var Core = (function () {
   var ROLE_VIEWS = { customer: ['order', 'orders'], kitchen: ['kitchen'], packing: ['packing'], counter: ['counter'], owner: ['office', 'reports', 'users'] };
   var ACTION_ROLES = { collect: ['counter'], noshow: ['counter'], undo: ['counter'], cancel: ['owner'], refund: ['owner'], policy: ['owner'], closeday: ['owner'], discount: ['owner'], reconcile: ['owner'], bake: ['kitchen'], pack: ['packing'], unpack: ['packing'], uncredit: ['owner'], reopen: ['owner'] };
   var ROLE_INFO = {
-    customer: { sees: 'Order, and My orders after signing in with an email and a code', does: 'Place an order, pay now by card or at pickup, follow and cancel their own orders.' },
-    kitchen: { sees: 'Kitchen', does: 'See what to bake and record how much is baked.' },
-    packing: { sees: 'Packing', does: 'See each order and mark it packed once its items are baked.' },
-    counter: { sees: 'Counter', does: 'Hand over orders and mark the ones not collected.' },
-    owner: { sees: 'Admin, Reports, Users and access', does: 'Set prices, stock and pickup days, cancel orders, refund or keep as credit, reconcile, close the day, manage users.' }
+    customer: { sees: 'Order, and My orders after signing in with an email and a code', does: 'Places orders.' },
+    kitchen: { sees: 'Kitchen', does: 'Bakes bread to meet order demand.' },
+    packing: { sees: 'Packing', does: 'Packs the orders.' },
+    counter: { sees: 'Counter', does: 'Delivers orders to customers.' },
+    owner: { sees: 'Admin, Reports, Users and access', does: 'Manages the bakery, its reports and its users.' }
   };
   var NO_ACCESS = "You don't have access to this. Ask your admin.";
 
@@ -596,7 +596,7 @@ var Core = (function () {
     return { ok: true, policy: req.policy };
   }
 
-  /* ---------- takings and end-of-day reconciliation ---------- */
+  /* ---------- net sales and end-of-day reconciliation ---------- */
   /**
    * Card payments taken for one pickup day, minus refunds. Every order is paid when it is placed, so this comes straight from the orders.
    * cardCents = all card payments. refundCents = card payments refunded (cancelled or refunded no-shows). Credit used is not card money.
@@ -626,7 +626,7 @@ var Core = (function () {
     if (diff !== null && diff !== 0 && !note) bad('note', 'Write a note to explain the ' + formatCents(Math.abs(diff)) + (diff < 0 ? ' short' : ' over') + '.');
     return { ok: problems.length === 0, netCents: t.netCents, expectedCents: haveE ? e : null, receivedCents: haveR ? r : null, diffCents: diff, note: note, problems: problems, items: items };
   }
-  /** Owner marks the takings reconciled. Records who and when. The day's payments are then locked. */
+  /** Owner marks the day reconciled. Records who and when. The day's payments are then locked. */
   function* reconcileGen(store, req, opts) {
     opts = opts || {};
     var nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
@@ -635,8 +635,8 @@ var Core = (function () {
     yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
     var ev = store.getEvent(req.eventId);
     if (!ev) return { ok: false, code: 'NOT_FOUND', message: 'That pickup date was not found.' };
-    if (String(ev.status).toLowerCase() === 'done' || store.getRecon(req.eventId)) return { ok: false, code: 'LOCKED', message: 'The takings for this day are already reconciled and locked.' };
-    if (String(ev.status).toLowerCase() === 'draft' || isOpen(ev, nowMs)) return { ok: false, code: 'STATE', message: 'Close orders for ' + ev.name + ' before you reconcile the takings.' };
+    if (String(ev.status).toLowerCase() === 'done' || store.getRecon(req.eventId)) return { ok: false, code: 'LOCKED', message: 'The payments for this day are already reconciled and locked.' };
+    if (String(ev.status).toLowerCase() === 'draft' || isOpen(ev, nowMs)) return { ok: false, code: 'STATE', message: 'Close orders for ' + ev.name + ' before you reconcile its payments.' };
     var waiting = store.getOrders(req.eventId).filter(function (o) { return o.status === 'new'; }).length;
     if (waiting) return { ok: false, code: 'STATE', message: '' + waiting + ' order' + (waiting === 1 ? ' is' : 's are') + ' still waiting to be collected. Mark each one at the Counter first.' };
     var r = reconcile(takings(store.getOrders(req.eventId), req.eventId), req);
@@ -667,7 +667,7 @@ var Core = (function () {
     }
     var evt = store.getEvent(order.eventId);
     if (evt && String(evt.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'This pickup day is closed and locked. Orders can no longer change.' };
-    if (store.getRecon && store.getRecon(order.eventId) && req.action !== 'pack' && req.action !== 'uncredit') return { ok: false, code: 'LOCKED', message: 'The takings for this day are reconciled and locked. Orders can no longer change.' };
+    if (store.getRecon && store.getRecon(order.eventId) && req.action !== 'pack' && req.action !== 'uncredit') return { ok: false, code: 'LOCKED', message: 'The payments for this day are reconciled and locked. Orders can no longer change.' };
     var who = findUser(store.getUsers ? store.getUsers() : [], req.actor);
     if (req.action === 'undo' || req.action === 'uncredit' || req.action === 'refund') {
       // Credit that was already spent on a later order cannot be taken back.
@@ -683,11 +683,11 @@ var Core = (function () {
 
 
   /* ---------- end of the pickup day ---------- */
-  /** The day's numbers. Cancelled orders are left out. takings = card payments for the day minus refunds (one rule, shared with Reports). */
+  /** The day's numbers. Cancelled orders are left out. net sales = card payments for the day minus refunds (one rule, shared with Reports). */
   function daySummary(orders, menu, eventId) {
     var t = salesReport(orders, menu, [eventId]).totals;
     return { orders: t.orders, sold: t.ordered, collectedOrders: t.collectedOrders, collected: t.collected, notCollectedOrders: t.noshowOrders,
-      notCollected: t.uncollected, waiting: t.waiting, wasteCents: t.wasteCents, takingsCents: takings(orders, eventId).netCents };
+      notCollected: t.uncollected, waiting: t.waiting, wasteCents: t.wasteCents, netSalesCents: takings(orders, eventId).netCents };
   }
   /** '' when the day can be closed, else a plain plain message. */
   function closeDayCheck(event, orders, menu, nowMs, recon) {
@@ -697,7 +697,7 @@ var Core = (function () {
     if (isOpen(event, nowMs)) return 'Orders are still open for ' + event.name + '. Press Close now on the Pickup days tab first.';
     var w = daySummary(orders, menu, event.id).waiting, n = orders.filter(function (o) { return o.eventId === event.id && o.status === 'new'; }).length;
     if (n > 0 || w > 0) return '' + n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting to be collected. Mark each one as collected or not collected at the Counter first.';
-    if (!recon) return 'Reconcile the takings first. Open Reports, then Takings.';
+    if (!recon) return 'Reconcile the payments first. Open Reports, then Reconciliation.';
     return '';
   }
   /** Owner closes the day: the summary is saved with the day and the day is locked. Same lock as orders. */
@@ -711,7 +711,7 @@ var Core = (function () {
     var ev = store.getEvent(req.eventId);
     if (!ev) return { ok: false, code: 'NOT_FOUND', message: 'That pickup date was not found.' };
     if (String(ev.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'This day is closed and locked. A closed day cannot be reopened.' };
-    if (!store.getRecon(req.eventId)) return { ok: false, code: 'STATE', message: 'The takings for this day are not reconciled, so there is nothing to reopen.' };
+    if (!store.getRecon(req.eventId)) return { ok: false, code: 'STATE', message: 'The payments for this day are not reconciled, so there is nothing to reopen.' };
     var reason = String(req.reason || '').trim();
     if (!reason) return { ok: false, code: 'CHECK', field: 'reason', message: 'Write why you are reopening the reconciliation.' };
     var who = findUser(users, req.actor);

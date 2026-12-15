@@ -1,1 +1,1 @@
-event_id,closed_at,orders,items_sold,items_collected,items_not_collected,waste,takings
+event_id,closed_at,orders,items_sold,items_collected,items_not_collected,waste,net_sales
