@@ -655,6 +655,11 @@ async def run(p, w, h, mobile):
     for v_, d_ in [('kitchen', 'k-date'), ('packing', 'p-date'), ('counter', 'c-date')]:
         await nav(v_); opts_ = await pg.evaluate(f"[...document.querySelectorAll('#{d_} option')].map(o => o.textContent)")
         check(len(opts_) >= 1 and not any('Dec 5' in x for x in opts_), f'{label} {v_}: no past pickup day in the picker {opts_}')
+    # tab order: work sections first, then Reports, Admin always last, for every role mix
+    for roles_ in (['owner'], ['kitchen', 'owner'], ['owner', 'counter'], ['packing', 'counter', 'owner'], ['kitchen'], ['packing', 'counter']):
+        tabs_ = await pg.evaluate("(roles => { const u = __demo.store().users[0]; const old = u.roles, oldr = u.role; u.roles = roles; delete u.role; __demo.signIn(u.email); const t = [...document.querySelectorAll('#nav button')].map(b => b.textContent.trim()); u.roles = old; if (oldr !== undefined) u.role = oldr; return t })", roles_)
+        ok_ = ('Admin' not in tabs_ or tabs_[-1] == 'Admin') and ('Reports' not in tabs_ or tabs_.index('Reports') == len(tabs_) - (2 if 'Admin' in tabs_ else 1))
+        check(ok_, f'{label} tab order for {roles_}: work sections, then Reports, Admin last {tabs_}')
     # hand-off: Kitchen bakes everything -> Packing sees Ready to pack -> Mark as packed -> Counter shows Ready for pickup
     await pg.evaluate("document.querySelector('#demo-tools').open=true"); await pg.click('#reset'); await pg.wait_for_timeout(200); cur['who'] = None
     await nav('kitchen')

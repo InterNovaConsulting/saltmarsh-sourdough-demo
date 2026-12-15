@@ -348,7 +348,7 @@ function setTrace(html){$('#trace-out').innerHTML=html}
 /* ---------- navigation ---------- */
 var VIEW_LABEL={kitchen:'Kitchen',packing:'Packing',counter:'Counter',office:'Orders',reports:'Reports'};
 var ADMIN_TABS=[['menu','Maintain menu'],['dates','Maintain pickup days'],['settings','Maintain settings'],['checks','Maintain checks']];
-function navFor(r){if(r.length===1&&r[0]==='customer')return custEmail?[['order','New order'],['orders','My orders']]:[['order','New order']];var out=[];Core.viewsOf(r).forEach(function(v){if(v==='users'){if(!out.some(function(n){return n[0]==='admin'}))out.push(['admin','Admin'])}else out.push([v,VIEW_LABEL[v]])});return out}
+function navFor(r){if(r.length===1&&r[0]==='customer')return custEmail?[['order','New order'],['orders','My orders']]:[['order','New order']];var out=[];Core.viewsOf(r).forEach(function(v){if(v==='users'){if(!out.some(function(n){return n[0]==='admin'}))out.push(['admin','Admin'])}else out.push([v,VIEW_LABEL[v]])});var rank=function(n){return n[0]==='admin'?2:n[0]==='reports'?1:0};return out.map(function(n,i){return [rank(n),i,n]}).sort(function(a,b){return a[0]-b[0]||a[1]-b[1]}).map(function(x){return x[2]})}
 var ALLV=['order','kitchen','packing','counter','office','reports','users','signin','noaccess','mine','orders','checkout'];
 function role(){return Core.roleOf(store.users,session)}
 function me(){return Core.findUser(store.users,session)}
