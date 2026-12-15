@@ -467,14 +467,39 @@ var Core = (function () {
     rows.forEach(function (r) { items += r.qty; done += Math.min(r.baked, r.qty); });
     return { rows: rows, items: items, bakedItems: done, toGo: items - done };
   }
-  /** Is every item of this order baked? Returns '' or a plain plain message. */
-  function bakedGate(order, orders, menu) {
-    var prog = productionProgress(orders, menu, order.eventId).rows, msg = '';
-    order.lines.forEach(function (l) {
-      var r = prog.filter(function (x) { return x.sku === l.sku; })[0];
-      if (r && r.status !== 'baked' && !msg) msg = 'Bake the items first. ' + r.name + ' is ' + Math.min(r.baked, r.qty) + ' of ' + r.qty + ' baked.';
+  /** Start of a pickup slot label like "10:00 am to 11:00 am", in minutes, so slots sort in time order. */
+  function slotMinutes(label) {
+    var m = /(\d{1,2}):(\d{2})\s*(am|pm)/i.exec(String(label || ''));
+    if (!m) return 0;
+    return ((+m[1]) % 12 + (/pm/i.test(m[3]) ? 12 : 0)) * 60 + (+m[2]);
+  }
+  /**
+   * Baked stock goes to orders in pickup-time order. Orders already packed or collected use their share first.
+   * An order whose items are all covered is ready to pack. An earlier order that is short keeps the stock it needs, so a later order cannot jump the queue.
+   * Returns { orderNumber: '' } when ready, or a plain message when it still waits.
+   */
+  function bakeAllocation(orders, menu, eventId) {
+    var left = {}, names = {}, out = {};
+    menu.forEach(function (m) { if (m.eventId === eventId) { left[m.sku] = m.baked || 0; names[m.sku] = m.name; } });
+    var live = orders.filter(function (o) { return o.eventId === eventId && o.status !== 'cancelled'; });
+    live.filter(function (o) { return o.packedAt || o.status === 'collected' || o.status === 'no-show'; }).forEach(function (o) {
+      o.lines.forEach(function (l) { left[l.sku] = (left[l.sku] || 0) - l.qty; }); out[o.orderNumber] = '';
     });
-    return msg;
+    live.filter(function (o) { return !(o.packedAt || o.status === 'collected' || o.status === 'no-show'); })
+      .sort(function (a, b) { return (slotMinutes(a.slot) - slotMinutes(b.slot)) || (a.orderNumber < b.orderNumber ? -1 : 1); })
+      .forEach(function (o) {
+        var short = o.lines.filter(function (l) { return (left[l.sku] || 0) < l.qty; })[0];
+        if (!short) { o.lines.forEach(function (l) { left[l.sku] -= l.qty; }); out[o.orderNumber] = ''; return; }
+        out[o.orderNumber] = 'Bake the items first. ' + (names[short.sku] || short.sku) + ': ' + Math.max(0, left[short.sku] || 0) + ' baked for this order, ' + short.qty + ' needed.';
+        o.lines.forEach(function (l) { if ((left[l.sku] || 0) < l.qty) left[l.sku] = 0; });
+      });
+    return out;
+  }
+  /** Is every item of this order baked and set aside for it? Returns '' or a plain message. */
+  function bakedGate(order, orders, menu) {
+    if (order.status === 'cancelled') return '';
+    var g = bakeAllocation(orders, menu, order.eventId)[order.orderNumber];
+    return g === undefined ? '' : g;
   }
   /** What an order is, in plain words: waiting-not-packed, ready, collected, noshow, cancelled. */
   function orderStage(o) {
@@ -851,7 +876,7 @@ var Core = (function () {
   return {
     ROLES: ROLES, STAFF_ROLES: STAFF_ROLES, ROLE_LABELS: ROLE_LABELS, ROLE_VIEWS: ROLE_VIEWS, ROLE_INFO: ROLE_INFO, NO_ACCESS: NO_ACCESS,
     makeToken: makeToken, findUser: findUser, roleOf: roleOf, canView: canView, canDo: canDo, viewsOf: viewsOf, userRoles: userRoles, roleText: roleText, checkAccess: checkAccess, signIn: signIn, manageUsers: manageUsers, customerCancelOk: customerCancelOk,
-    bakeStatus: bakeStatus, productionProgress: productionProgress, bakedGate: bakedGate, orderStage: orderStage, bakeGen: bakeGen,
+    bakeStatus: bakeStatus, productionProgress: productionProgress, bakedGate: bakedGate, bakeAllocation: bakeAllocation, orderStage: orderStage, bakeGen: bakeGen,
     takings: takings, reconcile: reconcile, setPolicyGen: setPolicyGen, creditBalance: creditBalance, NOSHOW_POLICIES: NOSHOW_POLICIES, DEFAULT_POLICY: DEFAULT_POLICY, POLICY_LABELS: POLICY_LABELS, basePayment: basePayment, reconcileGen: reconcileGen,
     daySummary: daySummary, closeDayCheck: closeDayCheck, closeDayGen: closeDayGen, reopenGen: reopenGen, reconcileBlock: reconcileBlock,
     DEFAULT_DISCOUNT: DEFAULT_DISCOUNT, checkDiscountRule: checkDiscountRule, setDiscountGen: setDiscountGen,

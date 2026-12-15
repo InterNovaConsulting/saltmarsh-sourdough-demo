@@ -10,7 +10,7 @@ A small bakery sells bread on pickup days only. Stock is tiny, so the same loaf 
 - **My orders (signed-in customer).** Two plain sections, Upcoming and Past, newest first. Every order is one collapsed row (order number, pickup, total, one status pill) that opens with a tap or Enter to show the items, progress and a "Cancel my order" button next to "Place new order". Cancelling asks first and says where the money goes. Coming from "View my orders" on the confirmation scrolls to the order and highlights it, still collapsed. A guest sees only the one order from the private link, with a "Sign in with your email to see all your orders" line. Progress: Paid, Being baked, Packed, Ready to collect, then Collected. An order that was not collected reads "Not collected" with what happened to the money: kept as credit for the next order, or refunded.
 - **Kitchen.** To bake only: each item shows Quantity, how many are Baked (a stepper), and a status (Not started, In progress, Baked). The summary is one line, for example "4 of 5 baked so far; orders close Thu, Dec 17, 6:00 pm."
 - **Kitchen, Packing and Counter show only today and future pickup days.** The date picker sits at the top, opens on the nearest day, and never lists a past day.
-- **Packing.** A separate role and page. Each order shows To pack, Packed or Waiting for baking, with a Mark packed button once its items are baked. Kitchen cannot pack and Packing cannot bake. Packing can also press Unpack on an order until it is collected.
+- **Packing.** A separate role and page. Each order shows Ready to pack, Packed or Waiting for baking. Baked stock goes to orders in pickup-time order, so 7 of 9 Country loaves already lets the earlier orders show Ready to pack with a Mark as packed button; the rest wait. Baked counts are shared by all roles and apply at once. Kitchen cannot pack and Packing cannot bake. Packing can also press Unpack on an order until it is collected.
 - **Counter.** Ready to collect, Collected, Not collected. Orders that are not packed yet wait in a closed list and cannot be handed over. **Nobody takes payment at the counter.** Every Ready row shows a "Paid online" pill, a "Mark collected" button and a "Not collected" button. Not collected follows the owner's setting automatically (see Settings below): the money is kept as credit or refunded. The Not collected tab shows the outcome of each order. Credit can be undone with Undo until the day is reconciled. A refund cannot be undone.
 - **Empty lists** on every screen say just "None.", with no extra explanation line.
 - **Orders (owner).** Only today and future pickup days. A Pickup date picker at the top starts on "All upcoming". The tiles are the order statuses for what is shown, in process order (Not packed, Ready to collect, and Collected when there is one), and they add up to the count in the summary ("3 upcoming orders: 2 not packed, 1 ready to collect."). Pills use the same words as the tiles. Orders that were not collected are handled in Reports > Reconciliation.
@@ -120,8 +120,8 @@ Process first: this map comes before any build. On a real job it is agreed in wr
 *Packing*
 | Status | Meaning | Who acts next | Buttons | Goes to |
 |---|---|---|---|---|
-| Waiting for baking | Some items not baked | Kitchen | None | To pack |
-| To pack | All items baked | Packing | Mark packed | Packed |
+| Waiting for baking | Some items not baked | Kitchen | None | Ready to pack |
+| Ready to pack | All items baked | Packing | Mark as packed | Packed |
 | Packed (with time) | In the bag | Counter | None | Ready to collect |
 
 *Pickup days*

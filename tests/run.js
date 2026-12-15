@@ -513,11 +513,22 @@ test('bake progress: whole numbers from 0 to the quantity, kitchen or owner only
 });
 test('packing gate: an order cannot be packed until its items are baked', () => {
   const { s, a, b } = kitchenDay(); const pack = (who, o) => Core.runSync(Core.actionGen(s, { orderNumber: o.orderNumber, action: 'pack', actor: who }, { now }), new MockLock());
-  let r = pack(PACKING, a); assert.ok(!r.ok && /bake the items first\. Country loaf is 0 of 3 baked/i.test(r.message)); assert.ok(!s.getOrder(a.orderNumber).packedAt);
+  let r = pack(PACKING, a); assert.ok(!r.ok && /bake the items first\. Country loaf: 0 baked for this order, 2 needed/i.test(r.message)); assert.ok(!s.getOrder(a.orderNumber).packedAt);
   bake(s, KITCHEN, 'COUNTRY', 3); r = pack(PACKING, b); assert.ok(r.ok); assert.ok(s.getOrder(b.orderNumber).packedAt);                // b only has Country loaf
-  r = pack(PACKING, a); assert.ok(!r.ok && /Seeded rye is 0 of 1/.test(r.message));                                                      // a also needs rye
+  r = pack(PACKING, a); assert.ok(!r.ok && /Seeded rye: 0 baked for this order, 1 needed/.test(r.message));                                                      // a also needs rye
   bake(s, KITCHEN, 'RYE', 1); assert.ok(pack(PACKING, a).ok); assert.ok(/already packed/.test(pack(PACKING, a).message));
   assert.strictEqual(pack(COUNTER, a).code, 'NO_ACCESS'); assert.strictEqual(pack(KITCHEN, a).code, 'NO_ACCESS');   // only Packing and Owner pack
+});
+test('baked stock goes to orders in pickup-time order: 7 of 9 loaves cover the first two orders', () => {
+  const s = fresh({ cap: 99 }); const mk = (name, slot) => place(s, req({ name, slot, lines: [{ sku: 'COUNTRY', qty: 3 }] })).order;
+  const late = mk('Late', '10:00 am to 11:00 am'), early = mk('Early', '9:00 am to 10:00 am'), mid = mk('Mid', '9:00 am to 10:00 am');
+  const gate = o => Core.bakedGate(s.getOrder(o.orderNumber), s.orders, s.menu);
+  assert.ok(gate(early) && gate(mid) && gate(late));                       // nothing baked: all wait
+  bake(s, KITCHEN, 'COUNTRY', 7);
+  assert.strictEqual(gate(early), ''); assert.strictEqual(gate(mid), ''); assert.ok(/baked for this order/.test(gate(late)));   // the earlier slot goes first
+  const r = Core.runSync(Core.actionGen(s, { orderNumber: early.orderNumber, action: 'pack', actor: PACKING }, { now }), new MockLock()); assert.ok(r.ok);
+  assert.strictEqual(gate(mid), ''); assert.ok(gate(late));               // a packed order keeps its share
+  bake(s, KITCHEN, 'COUNTRY', 9); assert.strictEqual(gate(late), '');
 });
 test('counter gate: Collect is refused until the kitchen has packed the order; plain stages', () => {
   const { s, a } = kitchenDay(); const col = m => Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', method: m, actor: COUNTER }, { now }), new MockLock());
