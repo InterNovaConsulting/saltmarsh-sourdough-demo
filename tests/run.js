@@ -113,8 +113,8 @@ test('formula-looking text is made safe before it reaches the Sheet', () => {
   assert.ok(r.ok); assert.strictEqual(r.order.name[0], "'"); assert.strictEqual(r.order.notes[0], "'");
 });
 
-console.log('Cut-off times');
-test('open before, closed at and after the cut-off', () => {
+console.log('Cutoff times');
+test('open before, closed at and after the cutoff', () => {
   const s = fresh(); const cut = Date.parse(CUT);
   assert.ok(Core.isOpen(s.events[0], cut - 1)); assert.ok(!Core.isOpen(s.events[0], cut)); assert.ok(!Core.isOpen(s.events[0], cut + 1));
   assert.strictEqual(Core.runSync(Core.orderGen(s, req(), { now: () => cut }), new MockLock()).code, 'CLOSED');
@@ -124,8 +124,8 @@ test('draft or closed status and bad dates never open an event', () => {
   assert.ok(!Core.isOpen({ status: 'draft', cutoff: CUT }, T0)); assert.ok(!Core.isOpen({ status: 'closed', cutoff: CUT }, T0));
   assert.ok(!Core.isOpen({ status: 'open', cutoff: 'not a date' }, T0)); assert.ok(!Core.isOpen(null, T0));
 });
-test('cut-off given as a Date object (what Sheets returns) works', () => { assert.ok(Core.isOpen({ status: 'open', cutoff: new Date(CUT) }, T0)); });
-test('cut-off with a time zone offset is read correctly', () => {
+test('cutoff given as a Date object (what Sheets returns) works', () => { assert.ok(Core.isOpen({ status: 'open', cutoff: new Date(CUT) }, T0)); });
+test('cutoff with a time zone offset is read correctly', () => {
   const ev = { status: 'open', cutoff: '2026-12-17T18:00:00-05:00' };   // 23:00 UTC
   assert.ok(Core.isOpen(ev, Date.parse('2026-12-17T22:59:59Z'))); assert.ok(!Core.isOpen(ev, Date.parse('2026-12-17T23:00:00Z')));
 });
@@ -138,7 +138,7 @@ test('same reference twice saves one order and returns the same number', () => {
 test('duplicate stays a success even if stock has since run out', () => {
   const s = fresh({ countryStock: 1 }); const r = req(); place(s, r); assert.ok(place(s, r).ok);
 });
-test('duplicate stays a success even after the cut-off', () => {
+test('duplicate stays a success even after the cutoff', () => {
   const s = fresh(); const r = req(); place(s, r);
   assert.ok(Core.runSync(Core.orderGen(s, r, { now: () => Date.parse(CUT) + 1000 }), new MockLock()).duplicate);
 });
@@ -230,7 +230,7 @@ test('sheet store: race on the Sheet version also sells the last item once', () 
 });
 
 
-console.log('Counter actions (pickup, payment, not collected)');
+console.log('Counter actions (pickup, payment, not picked up)');
 function two() { const s = fresh({ cap: 99 }); const a = place(s, req({ lines: [{ sku: 'COUNTRY', qty: 2 }, { sku: 'RYE', qty: 1 }] })).order; const b = place(s, req({ name: 'Second', lines: [{ sku: 'COUNTRY', qty: 1 }] })).order; [a, b].forEach(o => s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' })); return { s, a, b }; }
 const ACTOR = { pack: PACKING, collect: COUNTER, noshow: COUNTER, undo: COUNTER };   // each action is done by the role that owns it
 const act = (s, num, action, method, o) => Core.runSync(Core.actionGen(s, { orderNumber: num, action, method, actor: ACTOR[action] || OWNER }, Object.assign({ now }, o)), new MockLock());
@@ -242,17 +242,17 @@ test('there is no way to take payment at the counter: a method sent by the page 
   const { s, a } = two(); const r = Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', method: 'Cash', paidCents: 1, actor: COUNTER }, { now }), new MockLock());
   assert.ok(r.ok); assert.strictEqual(r.order.paymentMethod, 'Card'); assert.strictEqual(r.order.paidCents, a.totalCents);
 });
-test('an order cannot be collected twice', () => {
+test('an order cannot be picked up twice', () => {
   const { s, a } = two(); act(s, a.orderNumber, 'collect', 'Cash'); const r = act(s, a.orderNumber, 'collect', 'Cash');
-  assert.ok(!r.ok && /already collected/.test(r.message)); assert.strictEqual(s.getOrder(a.orderNumber).paidCents, a.totalCents);
+  assert.ok(!r.ok && /already picked up/.test(r.message)); assert.strictEqual(s.getOrder(a.orderNumber).paidCents, a.totalCents);
 });
 test('two counter devices collecting the same order at once: paid once', () => {
   const { s, a } = two();
   const out = Core.runInterleaved([{ name: 'Counter 1', gen: Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', actor: COUNTER }, { now }) }, { name: 'Counter 2', gen: Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', actor: COUNTER }, { now }) }]);
   assert.strictEqual(out.results.filter(x => x.result.ok).length, 1); assert.strictEqual(s.getOrder(a.orderNumber).paymentMethod, 'Card');
-  assert.ok(/already collected/.test(out.results[1].result.message));
+  assert.ok(/already picked up/.test(out.results[1].result.message));
 });
-test('not collected, undo, and cancel follow the rules', () => {
+test('not picked up, undo, and cancel follow the rules', () => {
   const { s, a, b } = two();
   assert.ok(act(s, a.orderNumber, 'noshow').ok); assert.strictEqual(s.getOrder(a.orderNumber).status, 'no-show');
   assert.ok(!act(s, a.orderNumber, 'collect', 'Cash').ok);                       // must undo first
@@ -261,7 +261,7 @@ test('not collected, undo, and cancel follow the rules', () => {
   act(s, b.orderNumber, 'collect', 'Cash'); assert.ok(!act(s, b.orderNumber, 'cancel').ok);   // collected cannot be cancelled
   assert.ok(act(s, a.orderNumber, 'cancel').ok); assert.ok(!act(s, a.orderNumber, 'collect', 'Cash').ok);
 });
-test('cancelling gives the stock back; not collected does not', () => {
+test('cancelling gives the stock back; not picked up does not', () => {
   const { s, a } = two(); const before = s.getSold('E1').COUNTRY;
   act(s, a.orderNumber, 'noshow'); assert.strictEqual(s.getSold('E1').COUNTRY, before);
   act(s, a.orderNumber, 'undo'); act(s, a.orderNumber, 'cancel'); assert.strictEqual(s.getSold('E1').COUNTRY, before - 2);
@@ -285,7 +285,7 @@ test('packing list is in pickup time order, then order number, with notes', () =
   const p = Core.packingList(s.orders, s.menu, s.events[0]);
   assert.strictEqual(p.map(x => x.name).join(), 'Early,Early2,Late'); assert.strictEqual(p[2].notes, 'No bag'); assert.strictEqual(p[0].items[0].name, 'Country loaf');
 });
-test('pickup counts: waiting, collected, not collected, amounts', () => {
+test('pickup counts: waiting, collected, not picked up, amounts', () => {
   const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash'); act(s, b.orderNumber, 'noshow');
   const c = Core.pickupCounts(s.orders, 'E1'); assert.strictEqual(c.toCollect, 0); assert.strictEqual(c.collected, 1); assert.strictEqual(c.noshow, 1);
 });
@@ -301,13 +301,13 @@ function reportData() {
   act(s, o1.orderNumber, 'collect'); act(s, o2.orderNumber, 'collect'); act(s, o3.orderNumber, 'noshow'); act(s, o4.orderNumber, 'cancel');
   return s;
 }
-test('sales by item: collected only, waste for not collected, cancelled left out', () => {
+test('sales by item: collected only, waste for not picked up, cancelled left out', () => {
   const s = reportData(), r = Core.salesReport(s.orders, s.menu, ['E1']), by = {}; r.rows.forEach(x => by[x.sku] = x);
   assert.strictEqual(by.COUNTRY.ordered, 4); assert.strictEqual(by.COUNTRY.collected, 4); assert.strictEqual(by.COUNTRY.salesCents, 2600);
   assert.strictEqual(by.RYE.ordered, 5); assert.strictEqual(by.RYE.collected, 3); assert.strictEqual(by.RYE.uncollected, 2);
   assert.strictEqual(by.RYE.salesCents, 2175); assert.strictEqual(by.RYE.wasteCents, 1450);
 });
-test('sales rows add up: ordered = collected + not collected + to collect', () => { const s = reportData(), r = Core.salesReport(s.orders, s.menu, null); r.rows.forEach(x => assert.strictEqual(x.ordered, x.collected + x.uncollected + x.waiting)); assert.strictEqual(r.totals.ordered, r.totals.collected + r.totals.uncollected + r.totals.waiting); });
+test('sales rows add up: ordered = collected + not picked up + to collect', () => { const s = reportData(), r = Core.salesReport(s.orders, s.menu, null); r.rows.forEach(x => assert.strictEqual(x.ordered, x.collected + x.uncollected + x.waiting)); assert.strictEqual(r.totals.ordered, r.totals.collected + r.totals.uncollected + r.totals.waiting); });
 test('totals: gross, discount, net reconcile to the order totals taken', () => {
   const s = reportData(), t = Core.salesReport(s.orders, s.menu, null).totals;
   assert.strictEqual(t.grossCents, 4775);                       // 2600 + 2175
@@ -332,7 +332,7 @@ test('a clean setup has no problems', () => { assert.strictEqual(Core.checkSetup
 test('each setup mistake gets a plain message', () => {
   const bad = (fe, fm) => { const e = okEvents(), m = okMenu(); fe(e[0]); fm(m); const r = Core.checkSetup(e, m); assert.ok(r.length >= 1, 'expected a problem'); assert.ok(r.every(x => !/Fix:|Problem:/.test(x.message))); return r; };
   bad(e => { e.slots = []; }, () => { }); bad(e => { e.slots[0].capacity = 0; }, () => { }); bad(e => { e.cutoff = 'nonsense'; }, () => { });
-  bad(e => { e.cutoff = '2026-12-25T18:00:00Z'; }, () => { });                    // cut-off after pickup
+  bad(e => { e.cutoff = '2026-12-25T18:00:00Z'; }, () => { });                    // cutoff after pickup
   bad(() => { }, m => { m.length = 0; }); bad(() => { }, m => { m[0].priceCents = NaN; }); bad(() => { }, m => { m[0].stock = -1; });
   bad(() => { }, m => { m[0].stock = 2.5; }); bad(() => { }, m => { m[0].maxPerOrder = 0; }); bad(() => { }, m => { m.push(Object.assign({}, m[0])); });
 });
@@ -405,13 +405,13 @@ test('roles: the server refuses actions by the wrong role, even if the page send
   assert.strictEqual(s.getOrder(a.orderNumber).status, 'new');
   assert.ok(run(COUNTER, 'collect').ok); assert.strictEqual(run(OWNER, 'undo').code, 'NO_ACCESS'); assert.ok(run(COUNTER, 'undo').ok); assert.ok(run(OWNER, 'cancel').ok);
 });
-test('roles: a customer can cancel only their own order, with the private link, before the cut-off', () => {
+test('roles: a customer can cancel only their own order, with the private link, before the cutoff', () => {
   const { s, a, b } = two(); assert.ok(a.token && a.token !== b.token);
   const run = (num, token, nowFn) => Core.runSync(Core.actionGen(s, { orderNumber: num, action: 'cancel', token }, { now: nowFn || now }), new MockLock());
   assert.strictEqual(run(a.orderNumber, b.token).code, 'NO_ACCESS');           // someone else's link
   assert.strictEqual(run(a.orderNumber, '').code, 'NO_ACCESS');
   assert.strictEqual(Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'collect', method: 'Cash', token: a.token }, { now }), new MockLock()).code, 'NO_ACCESS');
-  assert.ok(/closed/.test(run(a.orderNumber, a.token, () => Date.parse(CUT) + 1).message));   // after the cut-off
+  assert.ok(/closed/.test(run(a.orderNumber, a.token, () => Date.parse(CUT) + 1).message));   // after the cutoff
   assert.ok(run(a.orderNumber, a.token).ok); assert.strictEqual(s.getOrder(a.orderNumber).status, 'cancelled');
 });
 test('users: only an owner can invite, with checks', () => {
@@ -457,7 +457,7 @@ console.log('End of the pickup day');
 const AFTER = () => Date.parse(CUT) + 3600000;
 const settle = (s, who) => { const tk = Core.takings(s.orders, 'E1'); return Core.runSync(Core.reconcileGen(s, { eventId: 'E1', actor: who || OWNER, expectedCents: tk.netCents, receivedCents: tk.netCents, note: '' }, { now: AFTER }), new MockLock()); };
 const closeDay = (s, who, nowFn) => Core.runSync(Core.closeDayGen(s, { eventId: 'E1', actor: who }, { now: nowFn || AFTER }), new MockLock());
-test('day summary adds up: sold, collected, not collected, waste, net sales', () => {
+test('day summary adds up: sold, collected, not picked up, waste, net sales', () => {
   const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash', { now: AFTER }); act(s, b.orderNumber, 'noshow', undefined, { now: AFTER });
   const sm = Core.daySummary(s.orders, s.menu, 'E1');
   assert.strictEqual(sm.sold, 4); assert.strictEqual(sm.collected, 3); assert.strictEqual(sm.notCollected, 1); assert.strictEqual(sm.waiting, 0);
@@ -466,8 +466,8 @@ test('day summary adds up: sold, collected, not collected, waste, net sales', ()
 test('close the day: owner only, and not while orders are open or waiting', () => {
   const { s, a, b } = two();
   assert.strictEqual(closeDay(s, COUNTER).code, 'NO_ACCESS'); assert.strictEqual(closeDay(s, KITCHEN).code, 'NO_ACCESS'); assert.strictEqual(closeDay(s, '').code, 'NO_ACCESS');
-  assert.ok(/still open/.test(closeDay(s, OWNER, now).message));                      // before the cut-off
-  assert.ok(/2 orders are still waiting/.test(closeDay(s, OWNER).message));          // after the cut-off, nothing collected yet
+  assert.ok(/still open/.test(closeDay(s, OWNER, now).message));                      // before the cutoff
+  assert.ok(/2 orders are still waiting/.test(closeDay(s, OWNER).message));          // after the cutoff, nothing collected yet
   act(s, a.orderNumber, 'collect', 'Cash', { now: AFTER }); assert.ok(/1 order is still waiting/.test(closeDay(s, OWNER).message));
   assert.strictEqual(s.getEvent('E1').status, 'open');
 });
@@ -679,7 +679,7 @@ test('stock that runs out while the customer is paying: the order is refused, no
 });
 // credit
 const SIGNED = 'maple@example.com';
-function creditOrder(s, email, lines, over) {   // an order that was not collected and kept as credit
+function creditOrder(s, email, lines, over) {   // an order that was not picked up and kept as credit
   const o = place(s, req({ email: email || SIGNED, lines: lines || [{ sku: 'COUNTRY', qty: 2 }] }, over)).order;
   s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }); assert.ok(act(s, o.orderNumber, 'noshow').ok); return s.getOrder(o.orderNumber);
 }
@@ -714,7 +714,7 @@ test('customer credit: cancelling the order that used it gives it back', () => {
   assert.strictEqual(Core.creditBalance(s.orders, SIGNED).cents, 575); assert.ok(act(s, o.orderNumber, 'cancel').ok);
   assert.strictEqual(Core.creditBalance(s.orders, SIGNED).cents, 1300); assert.strictEqual(s.getOrder(o.orderNumber).paidCents, 0);
 });
-test('no-show setting: the default is credit, the owner can change it, and every Not collected follows it', () => {
+test('no-show setting: the default is credit, the owner can change it, and every Not picked up follows it', () => {
   const s = fresh({ cap: 99 }); assert.strictEqual(s.getNoshowPolicy(), 'credit');
   const set = (who, policy) => Core.runSync(Core.setPolicyGen(s, { actor: who, policy }, { now }), new MockLock());
   assert.strictEqual(set(COUNTER, 'refund').code, 'NO_ACCESS'); assert.strictEqual(set(OWNER, 'cash').code, 'CHECK'); assert.strictEqual(s.getNoshowPolicy(), 'credit');
@@ -761,12 +761,12 @@ test('Day summary net sales is the same figure as the net sales, always', () => 
   same(); act(s, b.orderNumber, 'collect'); same(); act(s, a.orderNumber, 'noshow'); same(); assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').netSalesCents, a.totalCents + b.totalCents);
   act(s, a.orderNumber, 'undo'); act(s, a.orderNumber, 'cancel'); same(); assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').netSalesCents, b.totalCents);
 });
-test('progress for the customer: Paid, Being baked, Packed, Ready to collect, then Collected or Not collected', () => {
+test('progress for the customer: Paid, Being baked, Packed, Ready for pickup, then Picked up or Not picked up', () => {
   const { s, a } = kitchenDay(); const prog = () => Core.orderProgress(s.getOrder(a.orderNumber), s.orders, s.menuAll());
-  let p = prog(); assert.strictEqual(p.steps.map(x => x.label).join(), 'Paid,Being baked,Packed,Ready to collect,Collected'); assert.ok(p.steps[0].done && !p.steps[1].done && p.steps[1].current);
+  let p = prog(); assert.strictEqual(p.steps.map(x => x.label).join(), 'Paid,Being baked,Packed,Ready for pickup,Picked up'); assert.ok(p.steps[0].done && !p.steps[1].done && p.steps[1].current);
   bake(s, KITCHEN, 'COUNTRY', 3); bake(s, KITCHEN, 'RYE', 1); p = prog(); assert.ok(p.steps[1].done && p.steps[2].current);
   Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'pack', actor: PACKING }, { now }), new MockLock()); p = prog(); assert.ok(p.steps[2].done && p.steps[4].current);
-  act(s, a.orderNumber, 'noshow'); p = prog(); assert.strictEqual(p.ended, 'Not collected'); assert.ok(/credit/.test(p.outcome)); assert.ok(p.steps.every(x => !x.current));
+  act(s, a.orderNumber, 'noshow'); p = prog(); assert.strictEqual(p.ended, 'Not picked up'); assert.ok(/credit/.test(p.outcome)); assert.ok(p.steps.every(x => !x.current));
   act(s, a.orderNumber, 'undo'); act(s, a.orderNumber, 'collect'); p = prog(); assert.ok(p.steps.every(x => x.done)); assert.strictEqual(p.ended, '');
 });
 test('next open pickup day is the first one still taking orders', () => {
@@ -792,12 +792,12 @@ test('users: a person can hold several roles; the last Owner is protected', () =
   assert.ok(inv.ok); assert.strictEqual(inv.user.roles.join(), 'packing,counter');
   assert.ok(/at least one role/.test(Core.manageUsers(U, OWNER, 'invite', { name: 'A B', email: 'ab@example.com', roles: [] }).message));
 });
-test('unpack: Packing only, until the order is collected', () => {
+test('unpack: Packing only, until the order is picked up', () => {
   const { s, a } = two(); bake(s, KITCHEN, 'COUNTRY', 3); bake(s, KITCHEN, 'RYE', 1); assert.ok(s.getOrder(a.orderNumber).packedAt);
   const run = who => Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'unpack', actor: who }, { now }), new MockLock());
   assert.strictEqual(run(COUNTER).code, 'NO_ACCESS'); assert.strictEqual(run(OWNER).code, 'NO_ACCESS');
   assert.ok(run(PACKING).ok); assert.ok(!s.getOrder(a.orderNumber).packedAt); assert.ok(/not packed/.test(run(PACKING).message));
-  assert.ok(act(s, a.orderNumber, 'pack').ok); assert.ok(act(s, a.orderNumber, 'collect').ok); assert.ok(/already collected/.test(run(PACKING).message));
+  assert.ok(act(s, a.orderNumber, 'pack').ok); assert.ok(act(s, a.orderNumber, 'collect').ok); assert.ok(/already picked up/.test(run(PACKING).message));
 });
 test('reopen reconciliation: owner only, reason required and logged, only before Close the day', () => {
   const s = fresh({ cap: 99 }); const o = place(s, req({})).order; s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }); assert.ok(act(s, o.orderNumber, 'collect').ok);

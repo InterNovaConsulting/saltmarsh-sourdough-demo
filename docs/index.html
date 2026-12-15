@@ -212,6 +212,7 @@ table.nobold td:first-child,table.nobold td.cn{font-weight:400}.toolpanel p.hint
 p.static{margin:0;min-height:48px;display:flex;align-items:center;gap:var(--s3);font-size:var(--fs-body,16px)}
 table.g tr.sel td{background:#E0F7F8}
 summary .cnt{margin-left:.4em;font-size:.9em;font-weight:600}
+.rowtoggle{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--navy);cursor:pointer;min-height:44px;text-align:left;display:inline-flex;align-items:center}.rowtoggle::before{content:'';flex:none;width:8px;height:8px;margin:0 var(--s3) 2px 2px;border-right:2px solid var(--teal);border-bottom:2px solid var(--teal);transform:rotate(-45deg)}.rowtoggle[aria-expanded=true]::before{transform:rotate(45deg)}.rowtoggle:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -225,7 +226,7 @@ summary .cnt{margin-left:.4em;font-size:.9em;font-weight:600}
 <main id="main" class="wrap" tabindex="-1">
 <div id="band"></div>
 <section id="p-order" class="page" aria-labelledby="h-home"><h1 id="h-home">Place your order</h1>
-  <div class="sec"><div class="hero"><div id="hero-art" role="img" aria-label="A sourdough loaf on a floured board"></div><p class="lead">Slow bread, baked in small batches. Pick a pickup day, choose your bread and pay by card when you order. Then collect it warm on pickup day.</p></div></div>
+  <div class="sec"><div class="hero"><div id="hero-art" role="img" aria-label="A sourdough loaf on a floured board"></div><p class="lead">Slow bread, baked in small batches. Pick a pickup day, choose your bread and pay by card when you order. Then pick it up warm on pickup day.</p></div></div>
 <div id="order-body"></div></section>
 <section id="p-packing" class="page" aria-labelledby="h-packing"><h1 id="h-packing">Packing</h1><div id="packing-body"></div></section>
 <section id="p-orders" class="page" aria-labelledby="h-orders"><h1 id="h-orders">My orders</h1><div id="orders-body"></div></section>
@@ -243,7 +244,7 @@ summary .cnt{margin-left:.4em;font-size:.9em;font-weight:600}
 <div class="footlinks"><details class="tools" id="demo-tools"><summary aria-expanded="false">Demo tools</summary><div class="toolpanel">
 <p class="hint" id="tools-today" style="font-size:var(--fs-small)"></p>
 <p class="hint">InterNova demo build with invented data. Nothing is saved or sent.</p>
-<div class="field"><span class="lbl">Edge cases on the order page</span><div class="stack"><button class="btn ghost" data-trick="race" type="button">Simulate a sold-out loaf</button><button class="btn ghost" data-trick="norace" type="button">Same race with no lock</button><button class="btn ghost" data-trick="double" type="button">Tap Place order twice</button><button class="btn ghost" data-trick="cutoff" type="button">Move past the order cut-off</button></div></div>
+<div class="field"><span class="lbl">Edge cases on the order page</span><div class="stack"><button class="btn ghost" data-trick="race" type="button">Simulate a sold-out loaf</button><button class="btn ghost" data-trick="norace" type="button">Same race with no lock</button><button class="btn ghost" data-trick="double" type="button">Tap Place order twice</button><button class="btn ghost" data-trick="cutoff" type="button">Move past the order cutoff</button></div></div>
 <div id="trace-out" aria-live="polite"></div>
 <div class="field"><button class="btn" id="reset" type="button">Reset data</button></div>
 </div></details></div></div></div></footer>
@@ -252,7 +253,7 @@ summary .cnt{margin-left:.4em;font-size:.9em;font-weight:600}
 <script>
 /**
  * Saltmarsh Sourdough (invented demo bakery).
- * Core rules: money, stock, cut-off, validation, and the order handler.
+ * Core rules: money, stock, cutoff, validation, and the order handler.
  * Plain JavaScript with no Google calls, so the same file runs in Apps Script,
  * in the demo page and in the Node tests.
  */
@@ -284,7 +285,7 @@ var Core = (function () {
     return Math.floor((cents * pct + 50) / 100);
   }
 
-  /* ---------- stock and cut-off ---------- */
+  /* ---------- stock and cutoff ---------- */
   function stockLeft(stock, sold) { return Math.max(0, (stock | 0) - (sold | 0)); }
   function itemStatus(left) {
     if (left <= 0) return { key: 'soldout', label: 'Sold out' };
@@ -300,7 +301,7 @@ var Core = (function () {
     if (!event || String(event.status).toLowerCase() !== 'open') return false;
     var c = toMs(event.cutoff);
     if (isNaN(c)) return false;            // a bad date closes the event, never opens it
-    return nowMs < c;                       // at the exact cut-off it is closed
+    return nowMs < c;                       // at the exact cutoff it is closed
   }
 
   /* ---------- totals ---------- */
@@ -546,15 +547,15 @@ var Core = (function () {
       { key: 'paid', label: 'Paid', done: true },
       { key: 'baked', label: 'Being baked', done: col || !!o.packedAt || bakedGate(o, orders, menu) === '' },
       { key: 'packed', label: 'Packed', done: col || !!o.packedAt },
-      { key: 'ready', label: 'Ready to collect', done: col || !!o.packedAt },
-      { key: 'collected', label: 'Collected', done: col }
+      { key: 'ready', label: 'Ready for pickup', done: col || !!o.packedAt },
+      { key: 'collected', label: 'Picked up', done: col }
     ];
     var cur = -1; steps.forEach(function (x, i) { if (cur < 0 && !x.done) cur = i; });
     steps.forEach(function (x, i) { x.current = !gone && i === cur; });
     var k = payState(o), outcome = '';
-    if (o.status === 'no-show') outcome = k === 'credit' ? 'Kept as credit for your next order' : k === 'refunded' ? 'Refunded' : '';
+    if (o.status === 'no-show') outcome = k === 'credit' ? 'Store credit for your next order' : k === 'refunded' ? 'Refunded' : '';
     if (o.status === 'cancelled') outcome = 'Refunded';
-    return { steps: steps, ended: gone ? (o.status === 'cancelled' ? 'Cancelled' : 'Not collected') : '', outcome: outcome };
+    return { steps: steps, ended: gone ? (o.status === 'cancelled' ? 'Cancelled' : 'Not picked up') : '', outcome: outcome };
   }
   /** The next pickup day customers can still order for, else the next one coming, else the latest. */
   function nextOpenEvent(events, nowMs) {
@@ -699,7 +700,7 @@ var Core = (function () {
     }
     return { ok: false, message: 'That change is not known.' };
   }
-  /** Customer cancel from the private link: the token must match, and only before the cut-off. */
+  /** Customer cancel from the private link: the token must match, and only before the cutoff. */
   function customerCancelOk(order, token, event, nowMs) {
     if (!order || !token || order.token !== token) return { ok: false, message: NO_ACCESS };
     if (nowMs >= toMs(event.cutoff)) return { ok: false, message: 'Orders for this pickup day have closed. Please ask at the counter.' };
@@ -726,7 +727,7 @@ var Core = (function () {
     return ((+m[1]) % 12 + (/pm/i.test(m[3]) ? 12 : 0)) * 60 + (+m[2]);
   }
   /**
-   * Baked stock goes to orders in pickup-time order. Orders already packed or collected use their share first.
+   * Baked stock goes to orders in pickup-time order. Orders already packed or picked up use their share first.
    * An order whose items are all covered is ready to pack. An earlier order that is short keeps the stock it needs, so a later order cannot jump the queue.
    * Returns { orderNumber: '' } when ready, or a plain message when it still waits.
    */
@@ -781,14 +782,14 @@ var Core = (function () {
     var st = order.status;
     if (st === 'cancelled') return { ok: false, message: 'This order was cancelled. It cannot be changed.' };
     if (action === 'pack') {
-      if (st !== 'new') return { ok: false, message: 'Only an order still waiting to be collected can be packed.' };
+      if (st !== 'new') return { ok: false, message: 'Only an order still waiting for pickup can be packed.' };
       if (order.packedAt) return { ok: false, message: 'This order is already packed.' };
       if (opts.bakedGate) return { ok: false, message: opts.bakedGate };
       return { ok: true, fields: { packedAt: new Date(opts.now || Date.now()).toISOString() } };
     }
     if (action === 'unpack') {
-      if (st === 'collected') return { ok: false, message: 'This order was already collected, so it cannot be unpacked.' };
-      if (st !== 'new') return { ok: false, message: 'Only an order still waiting to be collected can be unpacked.' };
+      if (st === 'collected') return { ok: false, message: 'This order was already picked up, so it cannot be unpacked.' };
+      if (st !== 'new') return { ok: false, message: 'Only an order still waiting for pickup can be unpacked.' };
       if (!order.packedAt) return { ok: false, message: 'This order is not packed.' };
       return { ok: true, fields: { packedAt: '' } };
     }
@@ -797,20 +798,20 @@ var Core = (function () {
       return { ok: true, fields: { status: 'new', collectedAt: '', payment: basePayment(order), payNote: '' } };
     }
     if (action === 'collect') {
-      if (st === 'collected') return { ok: false, message: 'This order is already collected.' };
-      if (st === 'no-show') return { ok: false, message: 'This order is marked not collected. Press Undo first.' };
+      if (st === 'collected') return { ok: false, message: 'This order is already picked up.' };
+      if (st === 'no-show') return { ok: false, message: 'This order is marked not picked up. Press Undo first.' };
       if (st === 'new' && !order.packedAt) return { ok: false, message: 'This order is not packed yet. The kitchen marks it packed first.' };
       return { ok: true, fields: { status: 'collected', collectedAt: new Date(opts.now || Date.now()).toISOString() } };
     }
     if (action === 'noshow') {
-      if (st !== 'new') return { ok: false, message: 'Only an order still waiting to be collected can be marked not collected.' };
+      if (st !== 'new') return { ok: false, message: 'Only an order still waiting for pickup can be marked not picked up.' };
       // The owner's no-show setting decides. The customer already paid, so the money is kept as credit or refunded.
       if (opts.policy === 'refund') return { ok: true, fields: { status: 'no-show', collectedAt: '', payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: 'Automatic (no-show setting)', payNote: '' } };
       return { ok: true, fields: { status: 'no-show', collectedAt: '', payment: 'Card online (credit)', payNote: '' } };
     }
     if (action === 'undo') {
-      if (st === 'new') return { ok: false, message: 'This order is still waiting to be collected. There is nothing to undo.' };
-      if (payState(order) === 'refunded') return { ok: false, message: 'This payment was already refunded, so the order cannot go back to Ready to collect.' };
+      if (st === 'new') return { ok: false, message: 'This order is still waiting for pickup. There is nothing to undo.' };
+      if (payState(order) === 'refunded') return { ok: false, message: 'This payment was already refunded, so the order cannot go back to Ready for pickup.' };
       if (payState(order) === 'credit') return { ok: true, fields: { status: 'new', collectedAt: '', payment: basePayment(order), payNote: '' } };
       return { ok: true, fields: { status: 'new', collectedAt: '' } };
     }
@@ -820,7 +821,7 @@ var Core = (function () {
       return { ok: true, fields: { payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: opts.by || '', payNote: String(opts.note || '').trim().slice(0, 200) } };
     }
     if (action === 'cancel') {
-      if (st !== 'new') return { ok: false, message: 'Only an order still waiting to be collected can be cancelled. Press Undo first.' };
+      if (st !== 'new') return { ok: false, message: 'Only an order still waiting for pickup can be cancelled. Press Undo first.' };
       // The card part is refunded. Credit used on the order goes back on the customer's balance.
       if (order.paidCents > 0) return { ok: true, fields: { status: 'cancelled', payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: opts.by || 'Customer', collectedAt: '' } };
       return { ok: true, fields: { status: 'cancelled', collectedAt: '' } };
@@ -859,13 +860,13 @@ var Core = (function () {
     return { ok: true, rule: rule };
   }
 
-  /** Owner chooses what happens to a paid order that is not collected. Applies to new Not collected marks. Logged. */
+  /** Owner chooses what happens to a paid order that is not picked up. Applies to new Not picked up marks. Logged. */
   function* setPolicyGen(store, req, opts) {
     opts = opts || {};
     var nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
     var users = store.getUsers ? store.getUsers() : [], acc = checkAccess(users, req.actor, 'action:policy');
     if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
-    if (NOSHOW_POLICIES.indexOf(req.policy) < 0) return { ok: false, code: 'CHECK', message: 'Choose what happens to an order that is not collected.' };
+    if (NOSHOW_POLICIES.indexOf(req.policy) < 0) return { ok: false, code: 'CHECK', message: 'Choose what happens to an order that is not picked up.' };
     yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
     var who = findUser(users, req.actor);
     yield { op: 'write', what: 'saves the setting and the log line' };
@@ -915,7 +916,7 @@ var Core = (function () {
     if (String(ev.status).toLowerCase() === 'done' || store.getRecon(req.eventId)) return { ok: false, code: 'LOCKED', message: 'The payments for this day are already reconciled and locked.' };
     if (String(ev.status).toLowerCase() === 'draft' || isOpen(ev, nowMs)) return { ok: false, code: 'STATE', message: 'Close orders for ' + ev.name + ' before you reconcile its payments.' };
     var waiting = store.getOrders(req.eventId).filter(function (o) { return o.status === 'new'; }).length;
-    if (waiting) return { ok: false, code: 'STATE', message: '' + waiting + ' order' + (waiting === 1 ? ' is' : 's are') + ' still waiting to be collected. Mark each one at the Counter first.' };
+    if (waiting) return { ok: false, code: 'STATE', message: '' + waiting + ' order' + (waiting === 1 ? ' is' : 's are') + ' still waiting for pickup. Mark each one at the Counter first.' };
     var r = reconcile(takings(store.getOrders(req.eventId), req.eventId), req);
     if (!r.ok) return { ok: false, code: 'CHECK', message: r.problems[0], problems: r.problems, items: r.items };
     var who = findUser(users, req.actor);
@@ -973,7 +974,7 @@ var Core = (function () {
     if (String(event.status).toLowerCase() === 'draft') return 'This pickup date was never opened for orders.';
     if (isOpen(event, nowMs)) return 'Orders are still open for ' + event.name + '. Press Close now on the Pickup days tab first.';
     var w = daySummary(orders, menu, event.id).waiting, n = orders.filter(function (o) { return o.eventId === event.id && o.status === 'new'; }).length;
-    if (n > 0 || w > 0) return '' + n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting to be collected. Mark each one as collected or not collected at the Counter first.';
+    if (n > 0 || w > 0) return '' + n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting for pickup. Mark each one as picked up or not picked up at the Counter first.';
     if (!recon) return 'Reconcile the payments first. Open Reports, then Reconciliation.';
     return '';
   }
@@ -1002,7 +1003,7 @@ var Core = (function () {
     if (String(event.status).toLowerCase() === 'draft') return { text: 'This pickup day has not opened for orders yet.', link: 'dates' };
     if (isOpen(event, nowMs)) return { text: 'Orders close ' + cutText + '. You can reconcile after that.', link: 'dates' };
     var n = orders.filter(function (o) { return o.eventId === event.id && o.status === 'new'; }).length;
-    if (n) return { text: n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting to be collected. Mark each one at the Counter first.', link: 'orders' };
+    if (n) return { text: n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting for pickup. Mark each one at the Counter first.', link: 'orders' };
     return { text: '', link: '' };
   }
   function* closeDayGen(store, req, opts) {
@@ -1099,8 +1100,8 @@ var Core = (function () {
       if (!e.slots || !e.slots.length) bad('Add at least one pickup time to ' + nm + '.');
       else e.slots.forEach(function (s) { if (!(s.capacity >= 1)) bad('Set how many orders the ' + s.label + ' pickup time can take for ' + nm + '.'); });
       var cut = toMs(e.cutoff), pick = toMs(e.pickup != null ? e.pickup : e.pickupDate);
-      if (isNaN(cut)) bad('Set a valid order cut-off for ' + nm + '.');
-      else if (!isNaN(pick) && cut > pick) bad('The order cut-off for ' + nm + ' must be before the pickup date.');
+      if (isNaN(cut)) bad('Set a valid order cutoff for ' + nm + '.');
+      else if (!isNaN(pick) && cut > pick) bad('The order cutoff for ' + nm + ' must be before the pickup date.');
       var wd = weekdayMismatch(e);
       if (wd) bad(wd);
       if (!items.length) bad('Add at least one item to ' + nm + '.');
@@ -1232,7 +1233,7 @@ function seed(){
    m('E3','COUNTRY','Country loaf','Classic tangy sourdough','6.50',12,4),m('E3','FOCACCIA','Rosemary focaccia','Sea salt and olive oil','8.00',6,2)];
   var ago=function(h){return new Date(now.getTime()-h*3600000).toISOString()};
   store=new MemStore(events,menu,[],[{name:'Maple Ashby',email:'maple.ashby@example.com',roles:['owner'],status:'active',lastActive:ago(2)},{name:'Jonas Pell',email:'jonas.pell@example.com',roles:['counter'],status:'active',lastActive:ago(28)},{name:'Ines Marlow',email:'ines.marlow@example.com',roles:['kitchen'],status:'active',lastActive:ago(31)},{name:'Rafael Costa',email:'rafael.costa@example.com',roles:['packing'],status:'active',lastActive:ago(26)},{name:'Dana Whitfield',email:'dana.whitfield@example.com',roles:['packing','counter'],status:'active',lastActive:ago(27)},{name:'Tomas Reyes',email:'tomas.reyes@example.com',roles:['counter'],status:'removed',lastActive:ago(24*22)}]);
-  // Last week: every order was paid by card when it was placed. One was not collected and kept as credit, one was not collected and refunded.
+  // Last week: every order was paid by card when it was placed. One was not picked up and kept as credit, one was not picked up and refunded.
   [['Maple Ashby','9:00 am to 10:00 am',[['COUNTRY',2],['RYE',1]],'collected'],['Jonas Pell','10:00 am to 11:00 am',[['COUNTRY',1],['BUN',1]],'collected'],
    ['Dee Okafor','10:00 am to 11:00 am',[['FOCACCIA',1]],'collected'],['Rui Santos','11:00 am to 12:00 pm',[['RYE',2],['BUN',1]],'refunded'],
    ['Lena Fisk','9:00 am to 10:00 am',[['COUNTRY',3],['RYE',2],['BUN',1]],'collected'],['Maple Ashby','11:00 am to 12:00 pm',[['COUNTRY',1],['RYE',1]],'credit']].forEach(function(o,i){
@@ -1247,7 +1248,7 @@ function seed(){
     var r=Core.runSync(Core.orderGen(store,{ref:'seed-ref-000'+i,eventId:s[0],name:s[1],email:s[2],slot:s[3],notes:s[4],paymentRef:'seed-pay-'+i,lines:s[5].map(function(l){return {sku:l[0],qty:l[1]}})}),fakeLock);
     if(r.ok)r.order.createdAt=new Date(Date.now()-(3-i)*3600000*5).toISOString();
   });
-  // kitchen progress: last week's day is fully baked. The coming days have nothing baked, packed or collected yet.
+  // kitchen progress: last week's day is fully baked. The coming days have nothing baked, packed or picked up yet.
   Core.productionList(store.orders,store.menu,'E0').forEach(function(r){store.setBaked('E0',r.sku,r.qty)});
   // last week's payments were counted and signed off by the owner
   (function(){var tk=Core.takings(store.orders,'E0');
@@ -1257,7 +1258,7 @@ function seed(){
 }
 function newRef(){return 'web-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
 function clearForm(email){form={name:'',email:email||'',slot:'',notes:''}}
-function resetState(){nameEdit=false;ordDay='all';custEmail='';custEmailIn='';custCodeIn='';custStage='email';custMsg='';custField='';checkoutReq=null;takeIn={};discForm=null;discMsg='';npOpen=false;counterTab='ready';reportTab='recon';custFrom='';custTo='';seed();daySel='';confirmClose=false;session=null;blocked='';signMsg='';mineToken='';mineAsk=false;mineMsg='';confirmRemove='';inviteOpen=false;inviteForm={name:'',email:'',roles:['kitchen']};inviteMsg='';basket={E1:{},E2:{},E3:{}};form={name:'',email:'',slot:'',notes:''};refs={E1:newRef(),E2:newRef(),E3:newRef()};fieldErrors={};summaryErrors=[];banner=null;confirmation=null;announce=null;pending=false}
+function resetState(){ctrOpen={};nameEdit=false;ordDay='all';custEmail='';custEmailIn='';custCodeIn='';custStage='email';custMsg='';custField='';checkoutReq=null;takeIn={};discForm=null;discMsg='';npOpen=false;counterTab='ready';reportTab='recon';custFrom='';custTo='';seed();daySel='';confirmClose=false;session=null;blocked='';signMsg='';mineToken='';mineAsk=false;mineMsg='';confirmRemove='';inviteOpen=false;inviteForm={name:'',email:'',roles:['kitchen']};inviteMsg='';basket={E1:{},E2:{},E3:{}};form={name:'',email:'',slot:'',notes:''};refs={E1:newRef(),E2:newRef(),E3:newRef()};fieldErrors={};summaryErrors=[];banner=null;confirmation=null;announce=null;pending=false}
 
 /* ---------- product images (photos arrive later; calm placeholder until then) ---------- */
 var IMG_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="#007B80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>';
@@ -1266,7 +1267,7 @@ function imgSrc(sku){return userImgs[sku]===''?'':(userImgs[sku]||'assets/produc
 function thumb(sku,big){return '<span class="thumb'+(big?' t64':'')+'" data-thumb="'+esc(sku)+'">'+IMG_ICON+(imgSrc(sku)?'<img src="'+imgSrc(sku)+'" alt="" onerror="this.remove()">':'')+'</span>'}
 function art(sku){return thumb(sku,true)}
 function pcell(sku,name){return '<span class="pcell">'+thumb(sku)+'<span>'+nb(name)+'</span></span>'}
-function heroArt(){return '<div class="herobox">'+IMG_ICON+'<img src="assets/hero.jpg" alt="Fresh sourdough loaves on a wooden board" onerror="this.remove()"><div class="heroover"><span class="herot">Saltmarsh Sourdough</span><span class="heros">Fresh sourdough, ready to collect.</span></div></div>'}
+function heroArt(){return '<div class="herobox">'+IMG_ICON+'<img src="assets/hero.jpg" alt="Fresh sourdough loaves on a wooden board" onerror="this.remove()"><div class="heroover"><span class="herot">Saltmarsh Sourdough</span><span class="heros">Fresh sourdough, ready for pickup.</span></div></div>'}
 
 /* ---------- helpers ---------- */
 function ev(id){return store.getEvent(id)}
@@ -1376,9 +1377,9 @@ function stepsHtml(o){var p=Core.orderProgress(o,store.orders,store.menu);
 function stageWord(o){
   var g=Core.orderStage(o);
   if(g==='cancelled')return ['closed','✕ Cancelled'];
-  if(g==='noshow'){var ps=Core.payState(o);return ps==='credit'?['closed','○ Kept as credit']:ps==='refunded'?['closed','✕ Refunded']:['closed','✕ Not collected']}
-  if(g==='collected')return ['available','✓ Collected'];
-  if(o.packedAt)return ['low','○ Ready to collect'];
+  if(g==='noshow'){var ps=Core.payState(o);return ps==='credit'?['closed','○ Store credit']:ps==='refunded'?['closed','✕ Refunded']:['closed','✕ Not picked up']}
+  if(g==='collected')return ['available','✓ Picked up'];
+  if(o.packedAt)return ['low','○ Ready for pickup'];
   var started=store.menu.some(function(m){return m.eventId===o.eventId&&(m.baked||0)>0&&o.lines.some(function(l){return l.sku===m.sku})});
   return started?['low','○ Being baked']:['available','✓ Paid'];
 }
@@ -1415,7 +1416,7 @@ function cancelFromList(num){
 function renderCheckout(){
   var q=checkoutReq,pre=q.pre,t=pre.totals,e=ev(q.id);
   var h='<div class="sec"><div class="card attn"><span class="ic" aria-hidden="true">⚠</span><div><p><b>Demo checkout:</b> in the real system this is the payment provider\'s secure page (for example Stripe or Square). No card details are entered here.</p></div></div></div>';
-  h+='<div class="sec"><h2>Your order</h2><div class="card lines"><p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, '+slotHtml(q.req.slot)+'</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+(t.savingCents>0?'<p>'+esc("Owner's offer ("+t.discountPercent+'% off '+t.discountMinItems+' or more items)')+': <b class="nw">−'+Core.formatCents(t.savingCents)+'</b></p>':'')+
+  h+='<div class="sec"><h2>Your order</h2><div class="card lines"><p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, '+slotHtml(q.req.slot)+'</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+(t.savingCents>0?'<p>'+esc("Volume discount ("+t.discountPercent+'% off '+t.discountMinItems+' or more items)')+': <b class="nw">−'+Core.formatCents(t.savingCents)+'</b></p>':'')+
    '<p>Order total <b>'+Core.formatCents(t.totalCents)+'</b></p>'+(pre.creditCents>0?'<p>Credit from '+fmtMD(pre.creditFromMs)+': <b class="nw">−'+Core.formatCents(pre.creditCents)+'</b></p>':'')+'<p>Amount for your card <b>'+Core.formatCents(pre.cardCents)+'</b></p></div><div class="stack"><button class="btn" type="button" data-checkout="paid">Pay '+Core.formatCents(pre.cardCents)+'</button><button class="btn ghost" type="button" data-checkout="cancel">Cancel</button></div></div>';
   $('#checkout-body').innerHTML=h;
 }
@@ -1456,9 +1457,9 @@ function renderUsers(){
     '<div class="btnrow"><button class="btn" type="button" id="send-invite">Send invite</button><button class="btn ghost" type="button" data-invite-cancel="1">Cancel</button></div></div>';
   h+='<div class="tw"><table class="g nobold"><thead><tr><th>Name</th><th data-w="x">Email</th><th data-w="i">Roles</th><th data-w="z">Status</th><th data-w="e">Last active</th><th data-w="h">Actions</th></tr></thead><tbody>'+all.map(function(u){
     var self=String(u.email).toLowerCase()===String(session).toLowerCase(),gone=u.status==='removed';
-    var act=gone?'':self?'<span class="hint">This is you</span>':'<div class="btnrow tight"><button class="btn ghost" type="button" data-user-edit="'+esc(u.email)+'" aria-label="Edit '+esc(u.name)+'">Edit</button><button class="btn ghost" type="button" data-remove="'+esc(u.email)+'" aria-label="Remove '+esc(u.name)+'">Remove</button></div>';
+    var act=gone?'':self?'<span class="hint">This is you</span>':'<div class="btnrow tight"><button class="btn ghost" type="button" data-user-edit="'+esc(u.email)+'" aria-label="Edit '+esc(u.name)+'">Edit</button></div>';
     var row='<tr><td>'+esc(u.name)+'</td><td>'+esc(u.email)+'</td><td>'+Core.roleText(Core.userRoles(u))+'</td><td>'+userPill(u)+'</td><td>'+lastSeen(u)+'</td><td>'+act+'</td></tr>';
-    if(userEdit===u.email&&!gone)row+='<tr class="panelrow"><td colspan="6" class="cpanel"><div class="card form panel"><h3>Edit access for '+esc(u.name)+'</h3><div class="field"><span class="lbl">Roles (tick one or more)</span>'+roleChecks(u)+'</div><div class="btnrow"><button class="btn" type="button" data-roles-save="'+esc(u.email)+'">Save changes</button><button class="btn ghost" type="button" data-user-cancel="1">Cancel</button></div></div></td></tr>';
+    if(userEdit===u.email&&!gone)row+='<tr class="panelrow"><td colspan="6" class="cpanel"><div class="card form panel"><h3>Edit access for '+esc(u.name)+'</h3><div class="field"><span class="lbl">Roles (tick one or more)</span>'+roleChecks(u)+'</div><div class="btnrow"><button class="btn" type="button" data-roles-save="'+esc(u.email)+'">Save changes</button><button class="btn ghost" type="button" data-user-cancel="1">Cancel</button><button class="btn ghost" type="button" data-remove="'+esc(u.email)+'" aria-label="Remove '+esc(u.name)+'">Remove access</button></div></div></td></tr>';
     return row}).join('')+'</tbody></table></div></div>';
   $('#users-body').innerHTML=h;fixWidths($('#users-body'));
 }
@@ -1517,7 +1518,7 @@ function basketInner(e,menu){
   if(!t.lines.length)return '<p>Your basket is empty.</p>';
   var h='<div><table><tbody>';t.lines.forEach(function(l){h+='<tr><td>'+l.qty+' × '+esc(l.name)+'</td><td>'+Core.formatCents(l.lineCents)+'</td></tr>'});
   h+='<tr><td>Subtotal</td><td>'+Core.formatCents(t.subtotalCents)+'</td></tr>';
-  if(t.savingCents)h+='<tr><td>Owner\'s offer ('+rule.percent+'% off '+rule.minItems+' or more items)</td><td>−'+Core.formatCents(t.savingCents)+'</td></tr>';
+  if(t.savingCents)h+='<tr><td>Volume discount ('+rule.percent+'% off '+rule.minItems+' or more items)</td><td>−'+Core.formatCents(t.savingCents)+'</td></tr>';
   else if(rule.on&&t.units>0)h+='<tr><td colspan="2" class="note">Add '+(rule.minItems-t.units)+' more item'+(rule.minItems-t.units===1?'':'s')+' for '+rule.percent+'% off.</td></tr>';
   h+='<tr class="tot"><td>Total</td><td>'+Core.formatCents(t.totalCents)+'</td></tr>';
   var pi=payInfo(e,menu);
@@ -1531,7 +1532,7 @@ function confirmHtml(){
    '<p>Order number</p><div class="onum">'+esc(o.orderNumber)+'</div>'+
    '<p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, <b>'+esc(o.slot)+'</b>.</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+
    (o.discountCents>0?'<p>'+esc(discLine(o))+': <b class="nw">−'+Core.formatCents(o.discountCents)+'</b></p>':'')+
-   '<p>Total <b>'+Core.formatCents(o.totalCents)+'</b>. <span class="pill wide available">✓ Paid</span>'+(o.creditUsedCents>0?' '+(o.paidCents>0?Core.formatCents(o.paidCents)+' by card and '+Core.formatCents(o.creditUsedCents)+' credit.':'Paid with your credit.'):' By card.')+'</p><p>Just collect it. There is nothing more to pay.</p>'+
+   '<p>Total <b>'+Core.formatCents(o.totalCents)+'</b>. <span class="pill wide available">✓ Paid</span>'+(o.creditUsedCents>0?' '+(o.paidCents>0?Core.formatCents(o.paidCents)+' by card and '+Core.formatCents(o.creditUsedCents)+' credit.':'Paid with your credit.'):' By card.')+'</p><p>Just pick it up. There is nothing more to pay.</p>'+
    '<p>Your private link lets you view or cancel this order. Save it.</p><div class="btnrow"><button class="btn" type="button" data-another="1">Place new order</button><button class="btn ghost" type="button" data-vieworders="'+esc(o.token)+'" data-num="'+esc(o.orderNumber)+'">View my orders</button></div></div>';
 }
 
@@ -1594,7 +1595,7 @@ function trick(kind){
   if(kind==='cutoff'){
     basket[id]={};basket[id][it.sku]=1;pending=true;render();
     setTimeout(function(){ev(id).cutoff=new Date(Date.now()-1000).toISOString();var r=Core.runSync(Core.orderGen(store,buildReq(id,true),{now:Date.now}),fakeLock);pending=false;
-      setTrace('<div class="alert info"><span class="ic" aria-hidden="true">ℹ</span><div>The cut-off passed while the order was being sent. The time is checked again when the order is saved, so it was refused. Reset data opens the day again.</div></div>');
+      setTrace('<div class="alert info"><span class="ic" aria-hidden="true">ℹ</span><div>The cutoff passed while the order was being sent. The time is checked again when the order is saved, so it was refused. Reset data opens the day again.</div></div>');
       handleResult(id,r)},700);return}
   var sold=soldFor(id)[it.sku]||0;
   if(kind==='double'){
@@ -1629,7 +1630,7 @@ function trick(kind){
 
 /* ---------- roles: kitchen, counter, admin, reports ---------- */
 var WCLASS={d2:152,ro:208,dd:216,bb:96,v3:224,k2:128,i2:120,x:200,v2:192,m2:120,t2:144,s2:184,e:120,f:112,j:232,o:112,r2:144,u:200,y:208,g:232,h:168,v:232,z:144,n:80,m:128,l:176,p:208,t:168,q:72,w:264,k:88,s:64,a:64,i:176};
-var HCLS={'Sales':'m','Card taken':'z','Refunds':'z','Net':'f','Waste value':'m','Amount':'m','Price':'n','Discount':'m','Total':'k','Actions':'m','Roles':'ro','Last active':'z','SKU':'n','Name':'e','Product':'w','Image':'m','Change':'m','Item':'l','Price ($)':'k','Max per order':'m','Still available':'m','Missed':'n','Baked':'u','Orders':'n','Stock':'k','Sold':'s','Left':'q','Availability':'p','Active':'a','Order number':'m','Event':'n','Created':'m','Discount ($)':'m','Missed (% of ordered)':'l','Total':'k','Pickup time':'t2','Items':'j','Total ($)':'n','Status':'s2','Action':'m','Ref':'m','Email':'l','Notes':'l','Payment':'m','Pickup':'m','Order cut-off':'l','Quantity':'n','Ordered':'n','Collected':'n','Not collected':'n','To collect':'n','Sales ($)':'m','Rank':'n','Waste value ($)':'m','Measure':'l','Amount ($)':'m','Outcome':'m'};
+var HCLS={'Sales':'m','Card taken':'z','Refunds':'z','Net':'f','Waste value':'m','Amount':'m','Price':'n','Discount':'m','Total':'k','Actions':'m','Roles':'ro','Last active':'z','SKU':'n','Name':'e','Product':'w','Image':'m','Change':'m','Item':'l','Price ($)':'k','Max per order':'m','Available':'m','Not picked up':'n','Baked':'u','Orders':'n','Stock':'k','Sold':'s','Left':'q','Availability':'p','Active':'a','Order number':'m','Event':'n','Created':'m','Discount ($)':'m','Not picked up (% of ordered)':'l','Total':'k','Pickup time':'t2','Items':'j','Total ($)':'n','Status':'s2','Action':'m','Ref':'m','Email':'l','Notes':'l','Payment':'m','Pickup':'m','Order cutoff':'l','Quantity':'n','Ordered':'n','Picked up':'n','Not picked up':'n','To pick up':'n','Sales ($)':'m','Rank':'n','Waste value ($)':'m','Measure':'l','Amount ($)':'m','Outcome':'m'};
 function nOrders(id){return Core.ordersFor(store.orders,id).filter(function(o){return o.status!=='cancelled'}).length}
 function needsBox(big,decide,extra){return '<div class="sec"><div class="card needs" role="status"><p class="big">'+big+'</p>'+(decide&&!/^Use this/.test(decide)?'<p class="decide">'+decide+'</p>':'')+'</div>'+(extra||'')+'</div>'}
 function staffDays(){var t0=new Date();t0.setHours(0,0,0,0);return store.events.filter(function(e){return e.status!=='draft'&&e.pickup>=t0.getTime()}).sort(function(a,b){return a.pickup-b.pickup})}
@@ -1654,18 +1655,18 @@ function checkLead(n){return n===1?'Check this 1 thing':'Check these '+n+' thing
 function fail(lead,items,rerender){ferr={};items.forEach(function(i){if(i.id)ferr[i.id]=i.message});sum={lead:checkLead(items.length),items:items};(rerender||render)();focusSummary()}
 function clearFail(){ferr={};sum=null}
 function okAlert(h){return '<div class="alert ok" role="status"><span class="ic" aria-hidden="true">✓</span><div><p>'+h+'</p></div></div>'}
-function statusText(o,customer){var g=Core.orderStage(o),k={notpacked:['low',customer?'○ Being prepared':'○ Not packed'],ready:['low','○ Ready to collect'],collected:['available','✓ Collected'],noshow:['closed','✕ Not collected'],cancelled:['closed','✕ Cancelled']}[g];if(g==='noshow'){var ps=Core.payState(o);if(ps==='refunded')k=['closed','✕ Refunded'];else if(ps==='credit')k=['closed','○ Kept as credit']}return '<span class="pill '+k[0]+'">'+k[1]+'</span>'}
+function statusText(o,customer){var g=Core.orderStage(o),k={notpacked:['low',customer?'○ Being prepared':'○ Not packed'],ready:['low','○ Ready for pickup'],collected:['available','✓ Picked up'],noshow:['closed','✕ Not picked up'],cancelled:['closed','✕ Cancelled']}[g];if(g==='noshow'){var ps=Core.payState(o);if(ps==='refunded')k=['closed','✕ Refunded'];else if(ps==='credit')k=['closed','○ Store credit']}return '<span class="pill '+k[0]+'">'+k[1]+'</span>'}
 function slotHtml(t){return esc(t).replace(/(\d) (am|pm)/g,'$1&nbsp;$2')}
 function nb(t){return esc(t).replace(/\(([^)]*)\)/g,function(m){return '<span class="nw">'+m+'</span>'})}
 function statusPlain(o){var e=ev(o.eventId),when=e?fmtDay(e.pickup):'',ps=Core.payState(o);
   var m={notpacked:'Paid. We are getting your order ready for '+when+', '+o.slot+'.',
-   ready:'Paid and packed. Collect it on '+when+', '+o.slot+'.',
-   collected:'Collected. Thank you.',
-   noshow:ps==='credit'?'Not collected on the pickup day. Your payment is kept as credit for your next order.':ps==='refunded'?'Not collected on the pickup day. Your payment was refunded.':'Not collected on the pickup day.',
+   ready:'Paid and packed. Pick it up on '+when+', '+o.slot+'.',
+   collected:'Picked up. Thank you.',
+   noshow:ps==='credit'?'Not picked up on the pickup day. Your payment is kept as credit for your next order.':ps==='refunded'?'Not picked up on the pickup day. Your payment was refunded.':'Not picked up on the pickup day.',
    cancelled:'Cancelled and refunded. The stock went back to other customers.'};
   return m[Core.orderStage(o)]||''}
-function offerText(r){return "Owner's offer: "+r.percent+'% off '+r.minItems+' or more items'}
-function discLine(o){return o.discountCents>0?"Owner's offer ("+o.discountPercent+'% off '+o.discountMinItems+' or more items)':''}
+function offerText(r){return "Volume discount: "+r.percent+'% off '+r.minItems+' or more items'}
+function discLine(o){return o.discountCents>0?"Volume discount ("+o.discountPercent+'% off '+o.discountMinItems+' or more items)':''}
 function itemsHtml(o){var nm={};store.menu.forEach(function(m){if(m.eventId===o.eventId)nm[m.sku]=m.name});return '<span class="cv">'+o.lines.map(function(l){return esc(l.qty+' × ')+nb(nm[l.sku]||l.sku)}).join('<br>')+'</span>'}
 function fixWidths(root){
   root.querySelectorAll('table.g').forEach(function(t){var heads=[].map.call(t.querySelectorAll('th'),function(th){return th.textContent.trim()});var w=0;
@@ -1707,29 +1708,29 @@ function renderCounter(){
   var e=ev(staffEvent),all=Core.ordersFor(store.orders,e.id).filter(function(o){return o.status!=='cancelled'}),by=function(g){return all.filter(function(o){return Core.orderStage(o)===g})};
   var ready=by('ready'),np=by('notpacked'),paid=by('collected'),miss=by('noshow'),locked=e.status==='done'||!!store.getRecon(e.id);
   var payCell=function(o){return '<span class="pill wide available">✓ Paid online</span>'};
-  var big=ready.length?'<b>'+ready.length+' order'+(ready.length===1?'':'s')+' ready to collect</b>. Every order is already paid.'+(np.length?' '+np.length+' not packed yet.':''):(np.length?'<b>Nothing is ready to collect.</b> '+np.length+' order'+(np.length===1?' is':'s are')+' not packed yet.':'<b>Nothing is waiting to be collected.</b>');
+  var big=ready.length?'<b>'+ready.length+' order'+(ready.length===1?'':'s')+' ready for pickup</b>. Every order is already paid.'+(np.length?' '+np.length+' not packed yet.':''):(np.length?'<b>Nothing is ready for pickup.</b> '+np.length+' order'+(np.length===1?' is':'s are')+' not packed yet.':'<b>Nothing is waiting for pickup.</b>');
   var h=msgSec()+'<div class="sec">'+dateField('c-date',staffEvent,false,false,days)+'</div>'+needsBox(big,locked?'This day is reconciled and locked, so orders can no longer change.':'');
-  h+='<div class="sec">'+subtabs('c',[['ready','Ready to collect'],['paid','Collected'],['missed','Not collected']],counterTab)+'</div>';
-  var list={ready:ready,paid:paid,missed:miss}[counterTab],ttl={ready:'Ready to collect',paid:'Collected',missed:'Not collected'}[counterTab],ord=function(a,b){var sl=e.slots.map(function(x){return x.label}),d=sl.indexOf(a.slot)-sl.indexOf(b.slot);return d||(a.orderNumber<b.orderNumber?-1:1)};
+  h+='<div class="sec">'+subtabs('c',[['ready','Ready for pickup'],['paid','Picked up'],['missed','Not picked up']],counterTab)+'</div>';
+  var list={ready:ready,paid:paid,missed:miss}[counterTab],ttl={ready:'Ready for pickup',paid:'Picked up',missed:'Not picked up'}[counterTab],ord=function(a,b){var sl=e.slots.map(function(x){return x.label}),d=sl.indexOf(a.slot)-sl.indexOf(b.slot);return d||(a.orderNumber<b.orderNumber?-1:1)};
   list=list.slice().sort(ord);
   var items=function(o){return o.notes?'<div class="stk">'+itemsHtml(o)+'<span class="sub">Note: '+esc(o.notes)+'</span></div>':itemsHtml(o)};
   var heads,row;
-  if(counterTab==='paid'){heads=[['Name'],['Items'],['Payment'],['Collected'],['Action']];
+  if(counterTab==='paid'){heads=[['Name'],['Items'],['Payment'],['Picked up'],['Action']];
     row=function(o){return '<td>'+esc(o.name)+'</td><td>'+items(o)+'</td><td>'+payCell(o)+'</td><td>'+fmtTime(Date.parse(o.collectedAt))+'</td><td>'+(locked?'':'<button class="btn ghost" data-act="undo" data-num="'+o.orderNumber+'">Undo</button>')+'</td>'}}
   else if(counterTab==='missed'){heads=[['Name'],['Pickup time'],['Items'],['Outcome'],['Action']];
     row=function(o){return '<td>'+esc(o.name)+'</td><td>'+slotHtml(o.slot)+'</td><td>'+itemsHtml(o)+'</td><td>'+statusText(o)+'</td><td>'+(Core.payState(o)==='refunded'?'<span class="sub">Refunded'+(o.refundedAt?' on '+fmtMDY(Date.parse(o.refundedAt)):'')+'</span>':locked?'':'<button class="btn ghost" data-act="undo" data-num="'+o.orderNumber+'">Undo</button>')+'</td>'}}
   else{heads=[['Name'],['Pickup time'],['Items'],['Payment'],['Action','','x']];
-    row=function(o){return '<td>'+esc(o.name)+'</td><td>'+slotHtml(o.slot)+'</td><td>'+items(o)+'</td><td>'+payCell(o)+'</td><td>'+(locked?'':'<div class="stk"><button class="btn" data-act="collect" data-num="'+o.orderNumber+'">Mark collected</button><button class="btn ghost" data-act="noshow" data-num="'+o.orderNumber+'">Not collected</button></div>')+'</td>'}}
+    row=function(o){var op=!!ctrOpen[o.orderNumber];return '<td>'+(locked?esc(o.name):'<button class="rowtoggle" type="button" data-rowopen="'+esc(o.orderNumber)+'" aria-expanded="'+op+'" aria-label="'+(op?'Hide':'Show')+' more actions for '+esc(o.name)+'">'+esc(o.name)+'</button>')+'</td><td>'+slotHtml(o.slot)+'</td><td>'+items(o)+'</td><td>'+payCell(o)+'</td><td>'+(locked?'':'<button class="btn" data-act="collect" data-num="'+o.orderNumber+'">Mark picked up</button>')+'</td>'+(op&&!locked?'</tr><tr class="panelrow"><td colspan="5" class="cpanel"><div class="card form panel"><p>The customer did not come? Mark the order not picked up. The owner\'s setting decides what happens to the money.</p><div class="btnrow"><button class="btn ghost" data-act="noshow" data-num="'+o.orderNumber+'">Not picked up</button></div></div></td>':'')}}
   h+='<div class="sec"><h2>'+ttl+'</h2>'+(list.length?table(heads,list.map(function(o){return '<tr>'+row(o)+'</tr>'}),true):'<p>None.</p>')+'</div>';
   if(counterTab==='ready'&&np.length){
     h+='<div class="sec"><details class="card calm flat" id="notpacked"'+(npOpen?' open':'')+'><summary aria-expanded="'+npOpen+'">Not packed<span class="cnt">('+np.length+')</span></summary><div class="secbody">'+table([['Name'],['Pickup time'],['Items'],['Status']],np.sort(ord).map(function(o){return '<tr><td>'+esc(o.name)+'</td><td>'+slotHtml(o.slot)+'</td><td>'+itemsHtml(o)+'</td><td>'+statusText(o)+'</td></tr>'}),true)+'</div></details></div>';
   }
   $('#counter-body').innerHTML=h;fixWidths($('#counter-body'));
 }
-/* Admin: one paid order that was not collected. The setting decided its outcome. The owner can change it here. */
+/* Admin: one paid order that was not picked up. The setting decided its outcome. The owner can change it here. */
 function noshowCard(o,inner){
   var e=ev(o.eventId),k=Core.payState(o),lk=e.status==='done',rec=!!store.getRecon(o.eventId),ask=payAsk&&payAsk.num===o.orderNumber,amt=Core.formatCents(o.totalCents),
-    h=inner?'<div class="stk">'+(o.payNote?'<p>Note: '+esc(o.payNote)+'</p>':''):'<div class="card lines"><p><b>'+esc(o.name)+'</b>, '+amt+'. Pickup '+fmtDay(e.pickup)+'. <span class="pill closed">'+(k==='refunded'?'✕ Refunded':'○ Kept as credit')+'</span></p>'+(o.payNote?'<p>Note: '+esc(o.payNote)+'</p>':'');
+    h=inner?'<div class="stk">'+(o.payNote?'<p>Note: '+esc(o.payNote)+'</p>':''):'<div class="card lines"><p><b>'+esc(o.name)+'</b>, '+amt+'. Pickup '+fmtDay(e.pickup)+'. <span class="pill closed">'+(k==='refunded'?'✕ Refunded':'○ Store credit')+'</span></p>'+(o.payNote?'<p>Note: '+esc(o.payNote)+'</p>':'');
   if(k==='refunded')return h+'<p>Refunded'+(o.refundedAt?' on '+fmtMDY(Date.parse(o.refundedAt)):'')+(o.refundedBy?' by '+esc(o.refundedBy):'')+'. A refund cannot be undone.</p></div>';
   if(lk)return h+'<p>This day is closed and locked, so this order can no longer change.</p></div>';
   if(ask)return h+'<div class="card attn"><span class="ic" aria-hidden="true">⚠</span><div class="stk"><p><b>Change to a refund of '+amt+' to '+esc(o.name)+'?</b> The money leaves the net sales. A refund cannot be undone.</p><div class="field"><label for="pay-note">Note (optional)</label><input type="text" id="pay-note" maxlength="200" value="'+esc(payNote)+'" autocomplete="off"></div><div class="stack"><button class="btn" type="button" data-payok="1">Yes, refund</button><button class="btn ghost" type="button" data-payno="1">Go back</button></div></div></div></div>';
@@ -1738,7 +1739,7 @@ function noshowCard(o,inner){
 function doAction(num,action,method,note){
   payAsk=null;
   var r=Core.runSync(Core.actionGen(store,{orderNumber:num,action:action,note:note,actor:session},{now:Date.now}),fakeLock);
-  if(r.ok){staffMsg='';toast({pack:'Order '+num+' marked packed.',collect:'Order '+num+' marked collected.',noshow:'Order '+num+' marked not collected: '+({credit:'kept as credit for the next order.',refund:'refunded.'}[store.getNoshowPolicy()]),refund:'Order '+num+' changed to a refund: the amount left the net sales.',undo:'Order '+num+' undone: back in Ready to collect.',unpack:'Order '+num+' unpacked: back to To pack.',uncredit:'Credit undone: order '+num+' is back in Ready to collect.',cancel:'Order '+num+' cancelled: refunded, stock given back.'}[action]||'Order '+num+' saved.')}
+  if(r.ok){staffMsg='';toast({pack:'Order '+num+' marked packed.',collect:'Order '+num+' marked picked up.',noshow:'Order '+num+' marked not picked up: '+({credit:'kept as credit for the next order.',refund:'refunded.'}[store.getNoshowPolicy()]),refund:'Order '+num+' changed to a refund: the amount left the net sales.',undo:'Order '+num+' undone: back in Ready for pickup.',unpack:'Order '+num+' unpacked: back to To pack.',uncredit:'Credit undone: order '+num+' is back in Ready for pickup.',cancel:'Order '+num+' cancelled: refunded, stock given back.'}[action]||'Order '+num+' saved.')}
   else return fail('That did not work. Please fix this:',[{message:r.message}]);
   render();
 }
@@ -1746,11 +1747,11 @@ function doAction(num,action,method,note){
 function kpi(n,l){return '<div class="card kpi"><span class="kpin">'+n+'</span><span class="kpil">'+l+'</span></div>'}
 function daySummaryHtml(x){
   var done=x.status==='done',sm=done&&x.summary?x.summary:Core.daySummary(store.orders,store.menu,x.id);
-  var h='<div class="sec"><h2>Day summary: '+esc(x.name)+'</h2><div class="kpis">'+kpi(sm.sold,'Items sold')+kpi(sm.collected,'Items collected')+kpi(sm.notCollected,'Items not collected')+kpi(Core.formatCents(sm.wasteCents),'Waste ($)')+kpi(Core.formatCents(sm.netSalesCents),'Net sales ($)')+'</div>';
+  var h='<div class="sec"><h2>Day summary: '+esc(x.name)+'</h2><div class="kpis">'+kpi(sm.sold,'Items sold')+kpi(sm.collected,'Items picked up')+kpi(sm.notCollected,'Items not picked up')+kpi(Core.formatCents(sm.wasteCents),'Waste ($)')+kpi(Core.formatCents(sm.netSalesCents),'Net sales ($)')+'</div>';
   h+='';
   if(done)h+=okAlert('<b>This day is closed and locked.</b> Closed on '+fmtDay(Date.parse(x.closedAt))+'. The numbers and orders can no longer change.');
   else if(confirmClose)h+='<div class="card attn"><span class="ic" aria-hidden="true">⚠</span><div><p><b>Lock '+esc(x.name)+'?</b> The numbers above are saved and the orders can no longer change.</p><div class="stack"><button class="btn" type="button" data-closeday-yes="'+x.id+'">Lock the day</button><button class="btn ghost" type="button" data-closeday-no="1">Keep open</button></div></div></div>';
-  else{if(sm.waiting)h+='<div class="card attn"><span class="ic" aria-hidden="true">⚠</span><div><p><b>'+sm.waiting+' item'+(sm.waiting===1?'':'s')+' still waiting to be collected.</b> Mark each order at the Counter before you close the day.</p></div></div>';
+  else{if(sm.waiting)h+='<div class="card attn"><span class="ic" aria-hidden="true">⚠</span><div><p><b>'+sm.waiting+' item'+(sm.waiting===1?'':'s')+' still waiting for pickup.</b> Mark each order at the Counter before you close the day.</p></div></div>';
     var why=Core.closeDayCheck(x,store.orders.filter(function(o){return o.eventId===x.id}),store.getMenu(x.id),Date.now(),store.getRecon(x.id));
     h+='<div class="stk"><button class="btn" type="button" data-closeday="'+x.id+'">Close the day</button>'+(why&&!sm.waiting?'<p class="hint" id="close-why">Not ready yet: '+esc(why.replace(/^/,''))+'</p>':'')+'</div>'}
   return h+'<div><button class="btn ghost" type="button" data-daysum-close="1">Hide summary</button></div></div>';
@@ -1764,11 +1765,11 @@ function closeTheDay(id){
   renderOffice();
 }
 function setupProblems(){return Core.checkSetup(store.events,store.menu)}
-var nameEdit=false,ordDay='all',ordFilter='',ordOpenS={},reasonAsk=null,histLog={};
+var ctrOpen={},nameEdit=false,ordDay='all',ordFilter='',ordOpenS={},reasonAsk=null,histLog={};
 function histItems(o){var out=[{at:Date.parse(o.createdAt),text:'Placed and paid by '+o.name+'.'}];
   if(o.packedAt)out.push({at:Date.parse(o.packedAt),text:'Marked packed.'});
-  if(o.collectedAt&&o.status==='collected')out.push({at:Date.parse(o.collectedAt),text:'Marked collected.'});
-  if(o.status==='no-show')out.push({at:Date.parse(o.collectedAt)||Date.parse(o.createdAt),text:'Marked not collected. '+(Core.payState(o)==='refunded'?'Refunded.':'Kept as credit.')});
+  if(o.collectedAt&&o.status==='collected')out.push({at:Date.parse(o.collectedAt),text:'Marked picked up.'});
+  if(o.status==='no-show')out.push({at:Date.parse(o.collectedAt)||Date.parse(o.createdAt),text:'Marked not picked up. '+(Core.payState(o)==='refunded'?'Refunded.':'Store credit.')});
   if(o.refundedAt&&Core.payState(o)==='refunded')out.push({at:Date.parse(o.refundedAt),text:'Refunded'+(o.refundedBy?' by '+o.refundedBy:'')+'.'});
   (histLog[o.orderNumber]||[]).forEach(function(x){out.push(x)});
   return out.sort(function(a,b){return a.at-b.at})}
@@ -1778,7 +1779,7 @@ function staffPanel(o){
   h+='<p>'+itemsHtml(o)+'</p>'+(o.discountCents>0?'<p>'+esc(discLine(o))+': <b class="nw">−'+Core.formatCents(o.discountCents)+'</b></p>':'')+(o.notes?'<p>Note: '+esc(o.notes)+'</p>':'')+'<p>Total <b>'+Core.formatCents(o.totalCents)+'</b></p>'+stepsHtml(o);
   if(reasonAsk&&reasonAsk.num===o.orderNumber){
     var lab={cancel:'Cancel this order',uncredit:'Undo this credit'}[reasonAsk.action];
-    h+='<div class="card attn"><span class="ic" aria-hidden="true">⚠</span><div class="reasonbox"><p><b>'+lab+'?</b> '+(reasonAsk.action==='cancel'?esc(moneyBack(o))+'. The stock goes back to other customers.':'The order goes back to Ready to collect.')+'</p><div class="field"><label for="ord-reason">Reason</label><input type="text" id="ord-reason" maxlength="200" autocomplete="off"'+fa('ord-reason')+'>'+fm('ord-reason')+'<span class="hint">The reason is kept in the History log.</span></div><div class="btnrow"><button class="btn" type="button" data-reason-yes="1">'+lab+'</button><button class="btn ghost" type="button" data-reason-no="1">Go back</button></div></div></div>';
+    h+='<div class="card attn"><span class="ic" aria-hidden="true">⚠</span><div class="reasonbox"><p><b>'+lab+'?</b> '+(reasonAsk.action==='cancel'?esc(moneyBack(o))+'. The stock goes back to other customers.':'The order goes back to Ready for pickup.')+'</p><div class="field"><label for="ord-reason">Reason</label><input type="text" id="ord-reason" maxlength="200" autocomplete="off"'+fa('ord-reason')+'>'+fm('ord-reason')+'<span class="hint">The reason is kept in the History log.</span></div><div class="btnrow"><button class="btn" type="button" data-reason-yes="1">'+lab+'</button><button class="btn ghost" type="button" data-reason-no="1">Go back</button></div></div></div>';
   }else if(o.status==='new')h+='<div class="btnrow"><button class="btn ghost" type="button" data-reason-ask="cancel:'+num+'">Cancel order</button></div>';
   else if(Core.orderStage(o)==='noshow')h+=noshowCard(o,true);
   var hi=histItems(o);
@@ -1824,7 +1825,7 @@ function ordersData(){
   var bucket=function(o){return o.status==='new'?(o.packedAt?'ready':'notpacked'):o.status==='collected'?'done':''};
   var list=store.orders.filter(function(o){return ids.indexOf(o.eventId)>=0&&bucket(o)}).sort(function(a,b){var ea=ev(a.eventId).pickup,eb=ev(b.eventId).pickup;return ea-eb||(a.slot<b.slot?-1:a.slot>b.slot?1:0)||(a.orderNumber<b.orderNumber?-1:1)});
   var cnt={notpacked:0,ready:0,done:0};list.forEach(function(o){cnt[bucket(o)]++});
-  var tl=[['notpacked','Not packed'],['ready','Ready to collect']];if(cnt.done)tl.push(['done','Collected']);
+  var tl=[['notpacked','Not packed'],['ready','Ready for pickup']];if(cnt.done)tl.push(['done','Picked up']);
   var parts=tl.filter(function(t){return cnt[t[0]]}).map(function(t){return cnt[t[0]]+' '+t[1].toLowerCase()});
   var what=ordDay==='all'?'upcoming order':'order';
   var big='<b>'+list.length+' '+what+(list.length===1?'':'s')+(ordDay==='all'?'':' for '+esc(ev(ordDay).name)+', '+fmtDay(ev(ordDay).pickup))+(list.length?':</b> '+parts.join(', ')+'.':'.</b>');
@@ -1833,24 +1834,24 @@ function ordersData(){
 function renderOffice(){
   var probs=setupProblems(),e=ev(staffEvent);
   var nNew=store.orders.filter(function(o){return o.status==='new'}).length,nOpen=store.events.filter(function(x){return evState(x)==='open'}).length,fixTxt=probs.length?'<b>'+probs.length+' check'+(probs.length===1?'':'s')+' need'+(probs.length===1?'s':'')+' a fix</b> before the pickup dates are ready.':'<b>All data checks passed.</b> The pickup dates are ready.';
-  var box={menu:[fixTxt,'Use this to set prices, stock and Max per order for each pickup day.'],dates:['<b>'+nOpen+' pickup date'+(nOpen===1?' is':'s are')+' open</b> for orders.','Use this to open or close a pickup date.'],orders:[officeTab==='orders'?ordersData().big:'',''],settings:['<b>Not collected orders: '+policyNow()+'.</b> Owner\'s offer is '+(store.getDiscountRule().on?'on':'off')+'.</b> '+(store.getDiscountRule().on?store.getDiscountRule().percent+'% off '+store.getDiscountRule().minItems+' or more items.':'Orders pay full price.'),'Use this to choose what happens to paid orders that are not collected, and to change the discount.'],checks:[fixTxt,'Use this to fix setup mistakes before you open orders.']}[officeTab];
+  var box={menu:[fixTxt,'Use this to set prices, stock and Max per order for each pickup day.'],dates:['<b>'+nOpen+' pickup date'+(nOpen===1?' is':'s are')+' open</b> for orders.','Use this to open or close a pickup date.'],orders:[officeTab==='orders'?ordersData().big:'',''],settings:['<b>Not picked up orders: '+policyNow()+'.</b> Volume discount is '+(store.getDiscountRule().on?'on':'off')+'.</b> '+(store.getDiscountRule().on?store.getDiscountRule().percent+'% off '+store.getDiscountRule().minItems+' or more items.':'Orders pay full price.'),'Use this to choose what happens to paid orders that are not picked up, and to change the discount.'],checks:[fixTxt,'Use this to fix setup mistakes before you open orders.']}[officeTab];
   var isAdmin=officeTab!=='orders';setTitle(isAdmin?{menu:'Maintain menu',dates:'Maintain pickup days',settings:'Maintain settings',checks:'Maintain checks'}[officeTab]:'Orders');
   var od=officeTab==='orders'?ordersData():null;
   var h=msgSec()+(isAdmin?'<div class="sec">'+adminBand(officeTab)+'</div>':'')+(od?'<div class="sec">'+dateField('ord-date',ordDay,true,false,od.days,'All upcoming')+'</div>':'')+(officeTab==='menu'?'<div class="sec">'+dateField('o-date',staffEvent,false,true)+'</div>':'')+needsBox(box[0],box[1]);
   if(officeTab==='menu'){
     var menu=store.menu.filter(function(m){return m.eventId===staffEvent}),sold=soldFor(staffEvent);
     h+='<div class="sec"><div id="menu-err" aria-live="polite">'+(imgMsg?(/^Image (added|removed)/.test(imgMsg)?okAlert(esc(imgMsg)):errAlert(imgMsg)):'')+'</div></div>';
-    h+='<div class="sec"><div class="addrow"><button class="btn" type="button" data-menu-add="1">Add a menu item</button></div>'+(menuAdd?menuForm(null):'')+'<div class="tw"><table class="g"><thead><tr><th data-w="v3">Name</th><th data-w="n" class="r">Price</th><th data-w="n" class="c">Stock</th><th data-w="m" class="c" title="Most one customer can order">Max per order</th><th data-w="m" class="c">Still available</th><th data-w="k2">Availability</th><th data-w="m">Actions</th></tr></thead><tbody>';
+    h+='<div class="sec"><div class="addrow"><button class="btn" type="button" data-menu-add="1">Add a menu item</button></div>'+(menuAdd?menuForm(null):'')+'<div class="tw"><table class="g"><thead><tr><th data-w="v3">Name</th><th data-w="n" class="r">Price</th><th data-w="n" class="c">Stock</th><th data-w="m" class="c" title="Most one customer can order">Max per order</th><th data-w="m" class="c">Available</th><th data-w="k2">Availability</th><th data-w="m">Actions</th></tr></thead><tbody>';
     menu.forEach(function(m){var left=Core.stockLeft(m.stock,sold[m.sku]||0),st=Core.itemStatus(left),ix=store.menu.indexOf(m);
       h+='<tr><td><span class="pcell">'+thumb(m.sku)+'<span>'+esc(m.name)+(m.active?'':' <span class="hint">(hidden)</span>')+'</span></span></td><td class="r">'+Core.formatCents(m.priceCents)+'</td><td class="c">'+m.stock+'</td><td class="c">'+m.maxPerOrder+'</td><td class="c"><b>'+left+'</b></td><td>'+pillHtml(st.key,st.label).replace('class="pill ','class="pill cmp ')+'</td><td><button class="btn ghost" type="button" data-menu-edit="'+ix+'" aria-label="Edit '+esc(m.name)+'">Edit</button></td></tr>';
       if(menuEdit===ix)h+='<tr class="panelrow"><td colspan="7" class="cpanel">'+menuForm(m,ix)+'</td></tr>'});
     h+='</tbody></table></div><input type="file" id="img-file" accept="image/jpeg,image/png" class="hidden" aria-label="Choose a product image"></div>';
   }
   if(officeTab==='dates'){
-    h+='<div class="sec"><h2>Pickup dates</h2><div class="tw"><table class="g"><thead><tr><th>Name</th><th>Pickup</th><th>Order cut-off</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
+    h+='<div class="sec"><h2>Pickup dates</h2><div class="tw"><table class="g"><thead><tr><th>Name</th><th>Pickup</th><th>Order cutoff</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
     store.events.forEach(function(x){var st=evState(x);
       h+='<tr><td>'+esc(x.name)+'</td><td>'+fmtDay(x.pickup)+'</td><td>'+fmtDay(Core.toMs(x.cutoff))+', '+fmtTime(Core.toMs(x.cutoff))+'</td><td><span class="pill '+st+'">'+stateIcon(st)+stateWord(st)+'</span></td><td>'+
-       (x.status==='draft'?'<button class="btn" data-announce="'+x.id+'">Announce</button>':(st==='open'?'<button class="btn ghost" data-closenow="'+x.id+'">Close now</button>':'<button class="btn ghost" data-daysum="'+x.id+'">Day summary</button>'))+'</td></tr>'});
+       (x.status==='draft'?'<button class="btn" data-announce="'+x.id+'">Publish</button>':(st==='open'?'<button class="btn ghost" data-closenow="'+x.id+'">Close now</button>':'<button class="btn ghost" data-daysum="'+x.id+'">Day summary</button>'))+'</td></tr>'});
     h+='</tbody></table></div></div>';
     if(daySel&&ev(daySel))h+=daySummaryHtml(ev(daySel));
   }
@@ -1864,10 +1865,10 @@ function renderOffice(){
     var pol=store.getNoshowPolicy(),plog=store.getPolicyLog(),rule=store.getDiscountRule(),log=store.getDiscountLog(),f=discForm||{on:rule.on?'on':'off',percent:String(rule.percent),minItems:String(rule.minItems)};
     var ruleText=rule.on?rule.percent+'% off '+rule.minItems+' or more items':'Off, orders pay full price';
     h+='<div class="sec"><div class="tw"><table class="g"><thead><tr><th data-w="v3">Setting</th><th data-w="w">Current value</th><th data-w="m">Actions</th></tr></thead><tbody>'+
-     '<tr><td>When an order is not collected</td><td>'+esc(Core.POLICY_LABELS[pol])+'</td><td><button class="btn ghost" type="button" data-set-edit="pol" aria-label="Edit when an order is not collected">Edit</button></td></tr>'+
-     (setEdit==='pol'?'<tr class="panelrow"><td colspan="3" class="cpanel"><div class="card form panel"><h3>When an order is not collected</h3><div class="field"><label for="pol">What happens to the money</label><select id="pol">'+Core.NOSHOW_POLICIES.map(function(k){return '<option value="'+k+'"'+(k===(polForm||pol)?' selected':'')+'>'+esc(Core.POLICY_LABELS[k])+'</option>'}).join('')+'</select>'+fm('pol')+'</div><details class="card calm flat"><summary aria-expanded="false">What this setting does</summary><div class="secbody"><p>Every order is paid when it is placed. When the counter marks an order Not collected, this setting decides what happens to the money. It applies from now on. You can change one order in Orders. Credit is used first at the customer\'s next checkout.</p><p class="hint">'+(plog.length?'Last changed by '+esc(plog[0].by)+' on '+fmtStamp(plog[0].at)+'.':'Not changed yet. The starting setting is: '+esc(Core.POLICY_LABELS[Core.DEFAULT_POLICY])+'.')+'</p></div></details><div class="btnrow"><button class="btn" type="button" id="pol-save">Save changes</button><button class="btn ghost" type="button" data-set-cancel="1">Cancel</button></div></div></td></tr>':'')+
-     '<tr><td>Owner\'s offer</td><td>'+esc(ruleText)+'</td><td><button class="btn ghost" type="button" data-set-edit="disc" aria-label="Edit the owner\'s offer">Edit</button></td></tr>'+
-     (setEdit==='disc'?'<tr class="panelrow"><td colspan="3" class="cpanel"><div class="card form panel"><h3>Owner\'s offer</h3><div class="field"><label for="d-on">Discount</label><select id="d-on"><option value="on"'+(f.on==='on'?' selected':'')+'>On</option><option value="off"'+(f.on==='off'?' selected':'')+'>Off</option></select></div>'+
+     '<tr><td>When an order is not picked up</td><td>'+esc(Core.POLICY_LABELS[pol])+'</td><td><button class="btn ghost" type="button" data-set-edit="pol" aria-label="Edit when an order is not picked up">Edit</button></td></tr>'+
+     (setEdit==='pol'?'<tr class="panelrow"><td colspan="3" class="cpanel"><div class="card form panel"><h3>When an order is not picked up</h3><div class="field"><label for="pol">What happens to the money</label><select id="pol">'+Core.NOSHOW_POLICIES.map(function(k){return '<option value="'+k+'"'+(k===(polForm||pol)?' selected':'')+'>'+esc(Core.POLICY_LABELS[k])+'</option>'}).join('')+'</select>'+fm('pol')+'</div><details class="card calm flat"><summary aria-expanded="false">What this setting does</summary><div class="secbody"><p>Every order is paid when it is placed. When the counter marks an order Not picked up, this setting decides what happens to the money. It applies from now on. You can change one order in Orders. Credit is used first at the customer\'s next checkout.</p><p class="hint">'+(plog.length?'Last changed by '+esc(plog[0].by)+' on '+fmtStamp(plog[0].at)+'.':'Not changed yet. The starting setting is: '+esc(Core.POLICY_LABELS[Core.DEFAULT_POLICY])+'.')+'</p></div></details><div class="btnrow"><button class="btn" type="button" id="pol-save">Save changes</button><button class="btn ghost" type="button" data-set-cancel="1">Cancel</button></div></div></td></tr>':'')+
+     '<tr><td>Volume discount</td><td>'+esc(ruleText)+'</td><td><button class="btn ghost" type="button" data-set-edit="disc" aria-label="Edit the volume discount">Edit</button></td></tr>'+
+     (setEdit==='disc'?'<tr class="panelrow"><td colspan="3" class="cpanel"><div class="card form panel"><h3>Volume discount</h3><div class="field"><label for="d-on">Discount</label><select id="d-on"><option value="on"'+(f.on==='on'?' selected':'')+'>On</option><option value="off"'+(f.on==='off'?' selected':'')+'>Off</option></select></div>'+
       '<div class="field"><label for="d-pct">% off</label><input type="number" id="d-pct" min="1" max="50" inputmode="numeric" value="'+esc(f.percent)+'"'+fa('d-pct')+'>'+fm('d-pct')+'</div>'+
       '<div class="field"><label for="d-min">When an order has at least (items)</label><input type="number" id="d-min" min="2" max="99" inputmode="numeric" value="'+esc(f.minItems)+'"'+fa('d-min')+'>'+fm('d-min')+'</div>'+
       '<details class="card calm flat"><summary aria-expanded="false">What this setting does</summary><div class="secbody"><p>The discount is taken off at checkout when an order has enough items. '+(log.length?'Last changed by '+esc(log[0].by)+' on '+fmtStamp(log[0].at)+'.':'Not changed yet. The starting rule is '+Core.DEFAULT_DISCOUNT.percent+'% off '+Core.DEFAULT_DISCOUNT.minItems+' or more items.')+'</p></div></details>'+
@@ -1875,7 +1876,7 @@ function renderOffice(){
      '</tbody></table></div></div>';
   }
   if(officeTab==='checks'){
-    h+='<div class="sec"><h2>Data checks</h2>'+(probs.length?probs.map(function(p){return errAlert(p.message)}).join('')+'<p class="actions"><button class="btn" type="button" data-sub="o:menu">Go to Maintain menu</button> <button class="btn ghost" type="button" data-sub="o:dates">Go to Maintain pickup days</button></p>':okAlert('Every pickup date has a name, pickup times, a valid cut-off, and menu items with prices, stock and max per order.'))+'</div>';
+    h+='<div class="sec"><h2>Data checks</h2>'+(probs.length?probs.map(function(p){return errAlert(p.message)}).join('')+'<p class="actions"><button class="btn" type="button" data-sub="o:menu">Go to Maintain menu</button> <button class="btn ghost" type="button" data-sub="o:dates">Go to Maintain pickup days</button></p>':okAlert('Every pickup date has a name, pickup times, a valid cutoff, and menu items with prices, stock and max per order.'))+'</div>';
   }
   $('#office-body').innerHTML=h;fixWidths($('#office-body'));
 }
@@ -1944,7 +1945,7 @@ function renderTakings(rg,evs,ctl){
     h+='</div>';
   }
   var nsH='',nsO=rg.ok?store.orders.filter(function(o){return o.status==='no-show'&&evs.some(function(x){return x.id===o.eventId})}):[];
-  if(rg.ok)nsH='<div class="sec"><h2>Not collected orders</h2>'+(nsO.length?'<div class="ordlist">'+nsO.map(staffRow).join('')+'</div>':'<p>None.</p>')+'</div>';
+  if(rg.ok)nsH='<div class="sec"><h2>Not picked up orders</h2>'+(nsO.length?'<div class="ordlist">'+nsO.map(staffRow).join('')+'</div>':'<p>None.</p>')+'</div>';
   if(tid){
     var e=ev(tid),rec=store.getRecon(tid),st=takeState(tid),tn=takeNet(tid);
     h+='<div class="sec" id="rec"><h2>Reconcile '+fmtDay(e.pickup)+'</h2>';
@@ -2008,17 +2009,17 @@ function renderReports(){
   var none=rg.ok&&!evs.length?'<p>None.</p>':'';
   if(!rg.ok)none='<p>Choose a From date and a To date to see this report.</p>';
   if(reportTab==='sales'){
-    var dl=Object.keys(t.discountOrders).map(function(k){return 'owner\'s offer '+k+'% on '+t.discountOrders[k]+' order'+(t.discountOrders[k]===1?'':'s')}).join(', ');
-    h+='<div class="sec"><h2>Sales by item</h2>'+(none||(rep.rows.length?table([['Item'],['Ordered','c'],['To collect','c'],['Collected','c'],['Missed','c'],['Collected sales','r','l']],rep.rows.map(function(r){return '<tr><td>'+pcell(r.sku,r.name)+'</td><td class="c">'+r.ordered+'</td><td class="c">'+r.waiting+'</td><td class="c">'+r.collected+'</td><td class="c">'+r.uncollected+'</td><td class="r">'+Core.formatCents(r.salesCents)+'</td></tr>'}),true)+
-     table([['Measure'],['Amount','r']],[['Collected sales before discounts',t.grossCents],['Discounts',-t.discountCents],['Collected sales after discounts',t.netCents]].map(function(r){return '<tr><td>'+r[0]+'</td><td class="r">'+(r[1]<0?'−':'')+Core.formatCents(Math.abs(r[1]))+'</td></tr>'}),true,'plain')+'<p>Discounts: '+(dl||'none')+'.</p>':'<p>None.</p>'))+'</div>';
+    var dl=Object.keys(t.discountOrders).map(function(k){return 'volume discount '+k+'% on '+t.discountOrders[k]+' order'+(t.discountOrders[k]===1?'':'s')}).join(', ');
+    h+='<div class="sec"><h2>Sales by item</h2>'+(none||(rep.rows.length?table([['Item'],['Ordered','c','f'],['To pick up','c','f'],['Picked up','c','f'],['Not picked up','c','m'],['Picked-up sales','r','l']],rep.rows.map(function(r){return '<tr><td>'+pcell(r.sku,r.name)+'</td><td class="c">'+r.ordered+'</td><td class="c">'+r.waiting+'</td><td class="c">'+r.collected+'</td><td class="c">'+r.uncollected+'</td><td class="r">'+Core.formatCents(r.salesCents)+'</td></tr>'}),true)+
+     table([['Measure'],['Amount','r']],[['Picked-up sales before discounts',t.grossCents],['Discounts',-t.discountCents],['Picked-up sales after discounts',t.netCents]].map(function(r){return '<tr><td>'+r[0]+'</td><td class="r">'+(r[1]<0?'−':'')+Core.formatCents(Math.abs(r[1]))+'</td></tr>'}),true,'plain')+'<p>Discounts: '+(dl||'none')+'.</p>':'<p>None.</p>'))+'</div>';
   }
   if(reportTab==='best'){
     var b=Core.bestSellers(rep.rows);
-    h+='<div class="sec"><h2>Best sellers</h2>'+(none||(b.length?table([['Rank','c'],['Item'],['Collected','c'],['Collected sales','r','l']],b.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+pcell(r.sku,r.name)+'</td><td class="c">'+r.collected+'</td><td class="r">'+Core.formatCents(r.salesCents)+'</td></tr>'}),true):'<p>None.</p>'))+'</div>';
+    h+='<div class="sec"><h2>Best sellers</h2>'+(none||(b.length?table([['Rank','c'],['Item'],['Picked up','c','f'],['Picked-up sales','r','l']],b.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+pcell(r.sku,r.name)+'</td><td class="c">'+r.collected+'</td><td class="r">'+Core.formatCents(r.salesCents)+'</td></tr>'}),true):'<p>None.</p>'))+'</div>';
   }
   if(reportTab==='waste'){
     var w=rep.rows.filter(function(r){return r.uncollected>0});
-    h+='<div class="sec"><h2>Waste</h2>'+(none||(w.length?table([['Item'],['Missed','c'],['Waste value','r'],['Missed (% of ordered)','r']],w.map(function(r){return '<tr><td>'+pcell(r.sku,r.name)+'</td><td class="c">'+r.uncollected+'</td><td class="r">'+Core.formatCents(r.wasteCents)+'</td><td class="r">'+Core.ratePercent(r.uncollected,r.ordered)+'</td></tr>'}),true):'<p>None.</p>'))+'</div>';
+    h+='<div class="sec"><h2>Waste</h2>'+(none||(w.length?table([['Item'],['Not picked up','c','m'],['Waste value','r','m'],['Not picked up (% of ordered)','r','p']],w.map(function(r){return '<tr><td>'+pcell(r.sku,r.name)+'</td><td class="c">'+r.uncollected+'</td><td class="r">'+Core.formatCents(r.wasteCents)+'</td><td class="r">'+Core.ratePercent(r.uncollected,r.ordered)+'</td></tr>'}),true):'<p>None.</p>'))+'</div>';
   }
   $('#reports-body').innerHTML=h;fixWidths($('#reports-body'));
 }
@@ -2039,6 +2040,7 @@ document.addEventListener('click',function(e0){
   if(!t.dataset.inc&&!t.dataset.dec&&!t.dataset.bakeby)clearFail();
   if(t.dataset.go){if(t.dataset.tab)officeTab=t.dataset.tab;return go(t.dataset.go)}
   if(t.dataset.checkout)return finishCheckout(t.dataset.checkout);
+  if(t.dataset.rowopen){var rn=t.dataset.rowopen;ctrOpen[rn]=!ctrOpen[rn];render();var rb=document.querySelector('[data-rowopen="'+rn+'"]');if(rb)rb.focus();return}
   if(t.dataset.nameChange){readForm();nameEdit=true;render();var nf=$('#f-name');if(nf)nf.focus();return}
   if(t.dataset.signinCustomer)return signInCustomer();
   if(t.dataset.signin)return signInAs(t.dataset.signin);
@@ -2075,11 +2077,11 @@ document.addEventListener('click',function(e0){
   if(t.dataset.goto){var g=t.dataset.goto.split(':');officeTab=g[1];staffMsg='';return go(g[0])}
   if(t.id==='take-save'){if(!guard('reports'))return;return takeSave()}
   if(t.id==='pol-save'){if(!guard('office'))return;polForm=$('#pol').value;var rp=Core.runSync(Core.setPolicyGen(store,{policy:polForm,actor:session},{now:Date.now}),fakeLock);
-    if(rp.ok){polForm='';polMsg='';setEdit=null;toast('Setting saved: orders marked Not collected from now on are '+Core.POLICY_LABELS[rp.policy].toLowerCase()+'.');return renderOffice()}
+    if(rp.ok){polForm='';polMsg='';setEdit=null;toast('Setting saved: orders marked Not picked up from now on are '+Core.POLICY_LABELS[rp.policy].toLowerCase()+'.');return renderOffice()}
     if(rp.code==='NO_ACCESS')return go('noaccess');return fail('The setting is not saved yet. Please fix this:',[{id:'pol',message:rp.message}],renderOffice)}
   if(t.id==='disc-save'){if(!guard('office'))return;discForm={on:$('#d-on').value,percent:$('#d-pct').value,minItems:$('#d-min').value};
     var rs=Core.runSync(Core.setDiscountGen(store,{on:discForm.on==='on',percent:discForm.percent,minItems:discForm.minItems,actor:session},{now:Date.now}),fakeLock);
-    if(rs.ok){discForm=null;discMsg='';setEdit=null;toast('Owner\'s offer saved: new orders use '+(rs.rule.on?rs.rule.percent+'% off '+rs.rule.minItems+' or more items':'full price')+'.')}else if(rs.code==='NO_ACCESS')return go('noaccess');else{var DI={percent:'d-pct',minItems:'d-min'};return fail('The discount is not saved yet. Please fix these:',(rs.problems||[{message:rs.message}]).map(function(x){return {id:DI[x.field],message:x.message}}),renderOffice)}
+    if(rs.ok){discForm=null;discMsg='';setEdit=null;toast('Volume discount saved: new orders use '+(rs.rule.on?rs.rule.percent+'% off '+rs.rule.minItems+' or more items':'full price')+'.')}else if(rs.code==='NO_ACCESS')return go('noaccess');else{var DI={percent:'d-pct',minItems:'d-min'};return fail('The discount is not saved yet. Please fix these:',(rs.problems||[{message:rs.message}]).map(function(x){return {id:DI[x.field],message:x.message}}),renderOffice)}
     return renderOffice()}
   if(t.dataset.payask){var pa=t.dataset.payask.split(':');payAsk={action:pa[0],num:pa[1]};payNote='';return render()}
   if(t.dataset.payno){payAsk=null;return render()}

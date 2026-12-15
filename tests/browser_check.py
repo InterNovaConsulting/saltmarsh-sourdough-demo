@@ -43,6 +43,11 @@ SMALLTEXT = """() => { const bad = []; document.querySelectorAll('main *, header
 
 CORMFIG = """() => { const bad = []; document.querySelectorAll('main *, header *, footer *').forEach(e => { if (e.offsetParent === null) return; if ([...e.childNodes].some(n => n.nodeType === 3 && /\\d/.test(n.textContent)) && /Cormorant/.test(getComputedStyle(e).fontFamily.split(',')[0])) bad.push(e.tagName + ' ' + e.textContent.trim().slice(0, 24)); }); return bad.slice(0, 4); }"""
 
+async def NS(pg, name=None):
+    row = f'tr:has-text("{name}")' if name else 'tbody tr:has(.rowtoggle)'
+    tg = pg.locator(row + ' .rowtoggle').first
+    if (await tg.get_attribute('aria-expanded')) != 'true': await tg.click()
+    await pg.locator(row + ' + tr.panelrow [data-act=noshow]' if name else 'tr.panelrow [data-act=noshow]').first.click()
 async def run(p, w, h, mobile):
     b = await p.chromium.launch()
     ctx = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=mobile, has_touch=mobile)
@@ -183,10 +188,11 @@ async def run(p, w, h, mobile):
     await pg.check('[data-roles-email="priya.nair@example.com"][value=packing]'); await pg.click('[data-roles-save]')
     check('Priya Nair is now Packing and Counter' in await pg.inner_text('#users-body'), f'{label} users: a person can hold two roles')
     check(await pg.locator(f'[data-user-edit="{OWNER}"]').count() == 0, f'{label} users: the owner cannot edit their own row')
-    await pg.click('[data-remove="jonas.pell@example.com"]')
+    check(await pg.locator('[data-remove]').count() == 0, f'{label} users: no Remove button in the row')
+    await pg.click('[data-user-edit="jonas.pell@example.com"]'); await pg.click('[data-remove="jonas.pell@example.com"]')
     check('Remove Jonas Pell?' in await pg.inner_text('#users-body'), f'{label} users: remove asks first')
     await pg.click('[data-remove-no]'); check('Remove Jonas Pell?' not in await pg.inner_text('#users-body'), f'{label} users: keep access closes the question')
-    await pg.click('[data-remove="jonas.pell@example.com"]'); await pg.click('[data-remove-yes]')
+    await pg.click('[data-user-edit="jonas.pell@example.com"]') if not await pg.locator('[data-remove]').count() else None; await pg.click('[data-remove="jonas.pell@example.com"]'); await pg.click('[data-remove-yes]')
     check('Jonas Pell no longer has access' in await pg.inner_text('#users-body'), f'{label} users: removed')
     await pg.click('#whoami [data-go=signin]'); await pg.click('[data-signin="jonas.pell@example.com"]')
     check('access was removed' in await pg.inner_text('#signin-body'), f'{label} users: a removed person is locked out')
@@ -255,7 +261,7 @@ async def run(p, w, h, mobile):
     # customer sign-in with the demo code, My orders, pay now by card
     await pg.evaluate("document.querySelector('#demo-tools').open=true"); await pg.click('#reset'); await pg.wait_for_timeout(200); await pg.evaluate(PREP)
     check(re.match(r'Today is \w{3} \d{1,2} \w{3} \d{4}', await pg.evaluate("document.querySelector('#tools-today').textContent")) is not None and await pg.locator('.brandbtn').evaluate('e => e.tagName') == 'SPAN', f'{label} footer: Demo tools shows today in the standard format, site name is plain text')
-    check('Move past the order cut-off' in await pg.evaluate("document.querySelector('#demo-tools').textContent"), f'{label} demo tools: cut-off button is worded plainly')
+    check('Move past the order cutoff' in await pg.evaluate("document.querySelector('#demo-tools').textContent"), f'{label} demo tools: cutoff button is worded plainly')
     await pg.click('#whoami [data-go=signin]')
     si = await pg.inner_text('#signin-body')
     check('Customers' not in si and await pg.locator('#signin-body .rolebtn').count() == 6 and 'Demo sign-in, no password. Pick a role to see what that person can see and do. Real users sign in with their own account.' in si, f'{label} sign-in: six role buttons, one hint, no customer email block')
@@ -265,7 +271,7 @@ async def run(p, w, h, mobile):
     check('Signed in as Maple Ashby, Customer' in wt and 'Switch role' in wt and 'Sign out' not in wt and '@' not in wt, f'{label} customer: header shows the name and role, with Switch role')
     await pg.click('nav [data-go=orders]'); await pg.wait_for_timeout(100)
     mo = await pg.evaluate("document.querySelector('#orders-body').textContent")
-    check(all(x in mo for x in ['Paid', 'Being baked', 'Packed', 'Ready to collect', 'Collected']) and 'Ordered' not in mo.replace('Order SM', '') and 'to pay at pickup' not in mo and 'Pay at pickup' not in mo and 'Cancel my order' in mo, f'{label} My orders: progress runs Paid to Collected, nothing to pay at pickup {mo[:900]!r}')
+    check(all(x in mo for x in ['Paid', 'Being baked', 'Packed', 'Ready for pickup', 'Picked up']) and 'Ordered' not in mo.replace('Order SM', '') and 'to pay at pickup' not in mo and 'Pay at pickup' not in mo and 'Cancel my order' in mo, f'{label} My orders: progress runs Paid to Picked up, nothing to pay at pickup {mo[:900]!r}')
     await audit(['orders'])
     for h_ in ['kitchen', 'counter', 'office', 'reports', 'users', 'packing']:
         await pg.evaluate(f"location.hash = '#{h_}'"); await pg.wait_for_timeout(120)
@@ -273,7 +279,7 @@ async def run(p, w, h, mobile):
     await pg.click('#noaccess-body [data-go=start]')
     check(await pg.locator('#p-order').is_visible(), f'{label} customer: link goes back to New order')
     await pg.click('nav [data-go=order]')
-    check('Owner\'s offer: 5% off 6 or more items' in await pg.inner_text('#order-body') and 'Max 4 per order' in await pg.inner_text('#order-body'), f'{label} order: offer rule shown before anything is in the basket, Max per order')
+    check('Volume discount: 5% off 6 or more items' in await pg.inner_text('#order-body') and 'Max 4 per order' in await pg.inner_text('#order-body'), f'{label} order: offer rule shown before anything is in the basket, Max per order')
     check(await pg.inner_text('#f-email-t') == 'maple@example.com' and await pg.locator('#f-email').count() == 0 and await pg.locator('[data-name-change]').count() == 1 and await pg.inner_text('#f-name-t') == 'Maple Ashby', f'{label} order: signed in, name and account email shown as text, only the name has Change')
     ob0 = await pg.inner_text('#order-body')
     check('Pay at pickup' not in ob0 and 'pay at pickup' not in ob0 and await pg.locator('input[name=pay]').count() == 0 and 'Zelle' not in ob0, f'{label} order: no pay-at-pickup choice, card only')
@@ -327,7 +333,7 @@ async def run(p, w, h, mobile):
     ob = await pg.inner_text('#orders-body')
     check('Upcoming' in ob and 'Past' in ob and 'Upcoming orders' not in ob and 'Your orders (' not in ob and 'on the way' not in ob and 'Tap an order to see its details.' in ob and await pg.locator('#orders-body .needs').count() == 0, f'{label} My orders: two headed sections, no summary box, one plain hint')
     sm = await pg.inner_text('#orders-body details.ordrow >> nth=0 >> summary')
-    check('SM-' in sm and '$' in sm and any(x in sm for x in ['Paid', 'Being baked', 'Ready to collect']) and 'Dec' in sm, f'{label} My orders: a closed row shows number, pickup, total and one status ({sm!r})')
+    check('SM-' in sm and '$' in sm and any(x in sm for x in ['Paid', 'Being baked', 'Ready for pickup']) and 'Dec' in sm, f'{label} My orders: a closed row shows number, pickup, total and one status ({sm!r})')
     check(await pg.locator('#orders-body details.ordrow[open]').count() == 0, f'{label} My orders: every row starts collapsed')
     onum = await pg.locator('#orders-body details.ordrow:not([open]) >> nth=0').get_attribute('data-ord')
     other = pg.locator(f'#ord-{onum}')
@@ -418,32 +424,32 @@ async def run(p, w, h, mobile):
     await pg.click('[data-act=pack]'); check('2 of 2 orders packed.' in await pg.inner_text('#packing-body'), f'{label} packing: packed again')
     await nav('counter')
     ct = await pg.inner_text('#counter-body')
-    check(await pg.locator('[data-act=collect]').count() == 2 and await pg.locator('[data-act=noshow]').count() == 2 and ct.count('Paid online') == 2, f'{label} counter: each ready row shows Paid online, Mark collected and Not collected')
+    check(await pg.locator('[data-act=collect]').count() == 2 and await pg.locator('.rowtoggle').count() == 2 and ct.count('Paid online') == 2, f'{label} counter: each ready row shows Paid online, Mark picked up and Not picked up')
     check(await pg.locator('[data-method], [data-open]').count() == 0 and not any(x in ct for x in ['Take payment', 'Paid by cash', 'Zelle', 'Venmo', 'Due ($)', 'due at pickup', 'Cash']), f'{label} counter: no payment buttons, no Due column, no cash or Zelle or Venmo')
-    tabre = r'Collected \((\d)\)'
+    tabre = r'Picked up \((\d)\)'
     async def paid_count():
         await pg.click('[data-sub="c:paid"]'); await pg.wait_for_timeout(80)
         return await pg.locator('[data-act=undo]').count()
     await pg.locator('tr:has-text("Maple Ashby") [data-act=collect]').click(); await pg.wait_for_timeout(200)
-    check(await paid_count() == 1, f'{label} counter: Mark collected moves the order to Collected')
+    check(await paid_count() == 1, f'{label} counter: Mark picked up moves the order to Picked up')
     await pg.click('[data-sub="c:paid"]')
     pt = await pg.inner_text('#counter-body')
     check('Payment' in pt and 'Paid online' in pt and 'Paid by' not in pt, f'{label} counter: collected tab says Paid online')
     tabs = await pg.evaluate("[...document.querySelectorAll('.subnav button')].map(t => [t.innerText, t.getBoundingClientRect().height])")
-    check(all(h_ < 60 for _, h_ in tabs) and any(x[0] == 'Collected' for x in tabs), f'{label} counter: tab labels fit on one line ({[x[0] for x in tabs]})')
+    check(all(h_ < 60 for _, h_ in tabs) and any(x[0] == 'Picked up' for x in tabs), f'{label} counter: tab labels fit on one line ({[x[0] for x in tabs]})')
     await pg.click('[data-act=undo]'); await pg.wait_for_timeout(100)
     check(await paid_count() == 0, f'{label} counter: undo puts it back')
     # no-show follows the owner's setting: the default is credit
-    await pg.click('[data-sub="c:ready"]'); await pg.locator('tr:has-text("Maple Ashby") [data-act=noshow]').click(); await pg.wait_for_timeout(100)
-    check(await pg.locator('[data-act=noshow]').count() == 1, f'{label} counter: the not collected order left the ready list')
+    await pg.click('[data-sub="c:ready"]'); await NS(pg, 'Maple Ashby'); await pg.wait_for_timeout(100)
+    check(await pg.locator('.rowtoggle').count() == 1, f'{label} counter: the not picked up order left the ready list')
     await pg.click('[data-sub="c:missed"]')
     ms = await pg.inner_text('#counter-body')
-    check('Kept as credit' in ms and 'Keep as credit for the next order' not in ms and await pg.locator('[data-act=refund], [data-act=credit]').count() == 0 and await pg.locator('#counter-body [data-act=undo]').count() == 1, f'{label} counter: Not collected followed the setting (kept as credit), Undo offered, no refund button')
+    check('Store credit' in ms and 'Keep as credit for the next order' not in ms and await pg.locator('[data-act=refund], [data-act=credit]').count() == 0 and await pg.locator('#counter-body [data-act=undo]').count() == 1, f'{label} counter: Not picked up followed the setting (kept as credit), Undo offered, no refund button')
     await nav('reports')
     ec = pg.locator('#srow-SM-0007')
-    check(await ec.count() == 1 and await pg.locator('#reports-body .ordrow.staff').count() == 3 and 'Not collected orders' in await pg.inner_text('#reports-body'), f'{label} reports: Not collected orders lists the not collected orders (no past orders on Orders)')
+    check(await ec.count() == 1 and await pg.locator('#reports-body .ordrow.staff').count() == 3 and 'Not picked up orders' in await pg.inner_text('#reports-body'), f'{label} reports: Not picked up orders lists the not picked up orders (no past orders on Orders)')
     await ec.locator(':scope > summary').click(); await pg.wait_for_timeout(100)
-    check(await ec.locator('[data-payask^="refund"]').count() == 1 and await ec.locator('[data-reason-ask^="uncredit"]').count() == 1 and await pg.locator('[data-payask^="credit"]').count() == 0, f'{label} admin: Not collected order offers Change to refund and Undo credit')
+    check(await ec.locator('[data-payask^="refund"]').count() == 1 and await ec.locator('[data-reason-ask^="uncredit"]').count() == 1 and await pg.locator('[data-payask^="credit"]').count() == 0, f'{label} admin: Not picked up order offers Change to refund and Undo credit')
     rui = pg.locator('#reports-body details.ordrow.staff', has_text='Rui Santos')
     await rui.locator(':scope > summary').click(); await pg.wait_for_timeout(100)
     check('Refunded' in await rui.inner_text() and 'cannot be undone' in await rui.inner_text(), f'{label} admin: last week\'s automatic refund reads Refunded, cannot be undone')
@@ -460,8 +466,8 @@ async def run(p, w, h, mobile):
     check('Reason: Customer called to collect' in await pg.evaluate("document.querySelector('#office-body').textContent") and 'Credit undone by' in await pg.evaluate("document.querySelector('#office-body').textContent"), f'{label} admin: Undo credit puts the order back, and the History log keeps the reason')
     await nav('counter')
     await pg.click('[data-sub="c:ready"]')
-    check(await pg.locator('[data-act=noshow]').count() == 2, f'{label} counter: the order is back in Ready to collect')
-    await pg.locator('tr:has-text("Maple Ashby") [data-act=noshow]').click(); await pg.wait_for_timeout(100)
+    check(await pg.locator('.rowtoggle').count() == 2, f'{label} counter: the order is back in Ready for pickup')
+    await NS(pg, 'Maple Ashby'); await pg.wait_for_timeout(100)
     await nav('reports'); await ec.locator('[data-payask^="refund"]').click(); await pg.fill('#pay-note', 'Asked for a refund'); await pg.click('[data-payok]'); await pg.wait_for_timeout(100)
     if not await ec.evaluate('e => e.open'): await ec.locator(':scope > summary').click()
     check('Refunded' in await ec.inner_text() and 'Asked for a refund' in await ec.inner_text() and await ec.locator('[data-act=uncredit], [data-act=undo], [data-payask]').count() == 0, f'{label} admin: after a refund the order reads Refunded, with its note, and no undo')
@@ -471,7 +477,7 @@ async def run(p, w, h, mobile):
     # the setting itself
     await nav('admin'); await pg.click('[data-sub=\"o:settings\"]')
     st_ = await pg.inner_text('#office-body')
-    check('When an order is not collected' in st_ and 'Keep as credit for the next order' in st_ and "Owner's offer" in st_, f'{label} settings: one row per setting, each with Edit')
+    check('When an order is not picked up' in st_ and 'Keep as credit for the next order' in st_ and "Volume discount" in st_, f'{label} settings: one row per setting, each with Edit')
     await pg.click('[data-set-edit=pol]')
     check(await pg.locator('#pol').input_value() == 'credit' and 'Keep as credit for the next order' in await pg.locator('#pol').inner_text() and 'Refund' in await pg.locator('#pol').inner_text(), f'{label} settings: the no-show setting is there, default Keep as credit for the next order')
     await pg.select_option('#pol', 'refund'); await pg.click('#pol-save')
@@ -479,8 +485,8 @@ async def run(p, w, h, mobile):
     await pg.click('[data-set-edit=pol]'); st_ = await pg.evaluate("document.querySelector('#office-body').textContent"); await pg.click('[data-set-cancel]')
     check('Setting saved' in tt_ and 'refund' in tt_.lower() and 'Last changed by Maple Ashby' in st_, f'{label} settings: saving the no-show setting is confirmed and logged')
     await pg.evaluate("(()=>{const st=__demo.store(),L={waitLock(){},releaseLock(){}};const r=Core.runSync(Core.orderGen(st,{ref:'web-zz9-testref01',eventId:'E1',name:'Zed Test',email:'zed@example.com',slot:'11:00 am to 12:00 pm',notes:'',paymentRef:'demo-pay-zed',lines:[{sku:'COUNTRY',qty:1}]}),L);r.order.packedAt=new Date().toISOString();})()")
-    await nav('counter'); await pg.click('[data-sub="c:ready"]'); await pg.locator('tr:has-text("Zed Test") [data-act=noshow]').click(); await pg.wait_for_timeout(100); await pg.click('[data-sub="c:missed"]')
-    check(await pg.locator('#counter-body tr:has-text("Zed Test") .pill:has-text("Refunded")').count() == 1 and 'Refund' in await pg.inner_text('#counter-body'), f'{label} counter: with the setting on Refund, Not collected refunds automatically')
+    await nav('counter'); await pg.click('[data-sub="c:ready"]'); await NS(pg, 'Zed Test'); await pg.wait_for_timeout(100); await pg.click('[data-sub="c:missed"]')
+    check(await pg.locator('#counter-body tr:has-text("Zed Test") .pill:has-text("Refunded")').count() == 1 and 'Refund' in await pg.inner_text('#counter-body'), f'{label} counter: with the setting on Refund, Not picked up refunds automatically')
     await nav('admin'); await pg.click('[data-sub=\"o:settings\"]'); await pg.click('[data-set-edit=pol]'); await pg.select_option('#pol', 'credit'); await pg.click('#pol-save')
     await nav('counter'); await pg.click('[data-sub="c:ready"]'); await pg.locator('[data-act=collect]').first.click()
     await nav('reports')
@@ -507,7 +513,7 @@ async def run(p, w, h, mobile):
     import re as _re
     rs = await pg.inner_text('#reports-body')
     check(re.search(r'\$121\.05 net sales from Dec 1 to Dec 31, 2026: \$[\d.]+ gross sales minus \$[\d.]+ refunds, 7 paid orders\.', rs) is not None and 'Period' in rs and 'All pickup days in this period' in rs, f'{label} reports: period line names the dates ({rs[:120]!r})')
-    check('Missed' in rs and 'Not collected' not in rs.split('Sales by item')[1].split('Measure')[0] and "Discounts: owner's offer 5% on 1 order." in rs and ('−1.95' in rs or '−$1.95' in rs), f'{label} reports: Missed header, discount line, minus sign {rs[:1500]!r}')
+    check('Not picked up' in rs and 'Missed' not in rs.split('Sales by item')[1].split('Measure')[0] and "Discounts: volume discount 5% on 1 order." in rs and ('−1.95' in rs or '−$1.95' in rs), f'{label} reports: Missed header, discount line, minus sign {rs[:1500]!r}')
     await pg.click('[data-period=thisweek]')
     check(await pg.locator('#r-from').is_visible() and await pg.locator('#r-to').is_visible() and re.match(r'[A-Z][a-z]{2} \d{1,2}, \d{4}', await pg.input_value('#r-from')) is not None and await pg.locator('[data-period=custom]').count() == 0, f'{label} reports: From and To always visible, quick picks fill both')
     check('None.' in await pg.inner_text('#reports-body'), f'{label} reports: this week (Sun to Sat) holds no pickup day yet')
@@ -529,7 +535,7 @@ async def run(p, w, h, mobile):
     check('Country loaf' in await pg.inner_text('#reports-body'), f'{label} reports: best sellers')
     await pg.click('[data-sub="r:waste"]')
     wt_ = await pg.inner_text('#reports-body')
-    check('Seeded rye' in wt_ and 'Missed (% of ordered)' in wt_  and 'Share' not in wt_, f'{label} reports: waste lists the missed items')
+    check('Seeded rye' in wt_ and 'Not picked up (% of ordered)' in wt_  and 'Share' not in wt_, f'{label} reports: waste lists the missed items')
     # while orders are open, the reconcile block names the time and links to the pickup day
     await pg.click('[data-sub="r:recon"]'); await pg.click('[data-period=thismonth]'); await pg.locator('[data-takeday=E1]:visible').click()
     why = await pg.inner_text('#rec-why')
@@ -576,7 +582,7 @@ async def run(p, w, h, mobile):
     await pg.fill('#d-pct', '10'); await pg.fill('#d-min', '4'); await pg.click('#disc-save')
     dt = await pg.inner_text('#office-body'); tt_ = await pg.inner_text('#toast')
     await pg.click('[data-set-edit=disc]'); dl_ = await pg.evaluate("document.querySelector('#office-body').textContent"); await pg.click('[data-set-cancel]')
-    check("Owner's offer saved: new orders use 10% off 4 or more items." in tt_ and '10% off 4 or more items' in dt and 'Last changed by Maple Ashby' in dl_, f'{label} discounts: saved and logged')
+    check("Volume discount saved: new orders use 10% off 4 or more items." in tt_ and '10% off 4 or more items' in dt and 'Last changed by Maple Ashby' in dl_, f'{label} discounts: saved and logged')
     wd = await pg.evaluate("__demo.store().events.map(e => Core.weekdayMismatch(e)).filter(Boolean)")
     check(not wd, f'{label} seed: every pickup day name matches its weekday {wd}')
     await pg.click('[data-sub="o:checks"]')
@@ -593,7 +599,7 @@ async def run(p, w, h, mobile):
     mm = await pg.inner_text('#toast')
     check(re.search(r'Menu item saved: .+, max 3 per order', mm) is not None, f'{label} menu: the toast names the item and what changed ({mm!r})')
     mh = await pg.inner_text('#office-body')
-    check('Max per order' in mh and 'Still available' in mh and 'Limit' not in mh, f'{label} menu: Max per order and Still available headers')
+    check('Max per order' in mh and 'Available' in mh and 'Limit' not in mh, f'{label} menu: Max per order and Available headers')
     wk = await pg.evaluate("[...document.querySelectorAll('#office-body th')].filter(t=>t.scrollWidth>t.clientWidth+1||t.getBoundingClientRect().height>60).map(t=>t.textContent)")
     check(not wk or w < 760, f'{label} menu: headers stay on one line {wk}')
     await nav('admin'); await pg.click('[data-sub=\"o:menu\"]'); await pg.select_option('#o-date', 'E3')
@@ -606,7 +612,7 @@ async def run(p, w, h, mobile):
     check('now open for orders' in await pg.inner_text('#office-body'), f'{label} office: announce works once checks pass')
     await nav('office')
     oo = await pg.inner_text('#office-body')
-    check('Not packed' in oo and 'Ready to collect' in oo and 'Not collected' not in oo and 'Upcoming orders' in oo and 'Past' not in oo and 'earlier' not in oo and 'Not packed yet' not in oo and await pg.locator('#office-body details.ordrow.staff').count() >= 2, f'{label} staff orders: tiles, one Upcoming list, no Past, no Not collected {oo[:300]!r}')
+    check('Not packed' in oo and 'Ready for pickup' in oo and 'Not picked up' not in oo and 'Upcoming orders' in oo and 'Past' not in oo and 'earlier' not in oo and 'Not packed yet' not in oo and await pg.locator('#office-body details.ordrow.staff').count() >= 2, f'{label} staff orders: tiles, one Upcoming list, no Past, no Not picked up {oo[:300]!r}')
     check(await pg.locator('#ord-date').input_value() == 'all' and (await pg.locator('#ord-date option').first.inner_text()) == 'All upcoming', f'{label} staff orders: the picker starts on All upcoming')
     check(await pg.evaluate("document.querySelector('#ord-date').getBoundingClientRect().top < document.querySelector('.needs').getBoundingClientRect().top"), f'{label} staff orders: the picker sits above the summary')
     async def tiles_add_up(where):
@@ -615,7 +621,7 @@ async def run(p, w, h, mobile):
         return m_ is not None and sum(tn) == int(m_.group(1)), f'{where}: tiles {tn} add up to the summary {sm_[:60]!r}'
     ok_, msg_ = await tiles_add_up('Orders (all upcoming)'); check(ok_, f'{label} {msg_}')
     pills_ = await pg.evaluate("[...document.querySelectorAll('#office-body .ordrow .pill')].map(x => x.textContent.trim())")
-    check(all(x.endswith('Not packed') or x.endswith('Ready to collect') or x.endswith('Collected') for x in pills_), f'{label} staff orders: pill words match the tile words {pills_}')
+    check(all(x.endswith('Not packed') or x.endswith('Ready for pickup') or x.endswith('Picked up') for x in pills_), f'{label} staff orders: pill words match the tile words {pills_}')
     wid = await pg.evaluate("new Set([...document.querySelectorAll('#office-body .ordrow .pill')].map(x => Math.round(x.getBoundingClientRect().width))).size")
     check(wid <= 1, f'{label} staff orders: pills have one width')
     days_ = await pg.evaluate("[...document.querySelectorAll('#ord-date option')].map(o => o.textContent)")
@@ -639,10 +645,17 @@ async def run(p, w, h, mobile):
     check(all(re.match(r'^Not packed\s*\(\d+\)$', x) for x in npl), f'{label} counter: the collapsed section shows its count {npl}')
     tabs_ = await pg.evaluate("[...document.querySelectorAll('.subnav button, #nav button, .histlog > summary')].map(x => x.textContent.trim())")
     check(not any(re.search(r'\(\d+\)', x) for x in tabs_), f'{label} tabs and History log carry no count {tabs_}')
+    ROWS_JS = "[...document.querySelectorAll('tbody tr:not(.panelrow)')].filter(tr => tr.getClientRects().length && [...tr.querySelectorAll('button.btn')].filter(b => b.getClientRects().length).length > 1).map(tr => tr.textContent.trim().slice(0, 30))"
+    for v_, subs_ in [('counter', ['c:ready', 'c:paid', 'c:missed']), ('office', []), ('reports', ['r:recon', 'r:sales', 'r:best', 'r:waste']), ('admin', ['o:menu', 'o:dates', 'o:settings', 'o:checks']), ('users', [])]:
+        await nav(v_)
+        for sb_ in (subs_ or [None]):
+            if sb_: await pg.click(f'[data-sub="{sb_}"]')
+            bad_ = await pg.evaluate(ROWS_JS)
+            check(not bad_, f'{label} one action button per table row: {v_} {sb_ or ""} {bad_}')
     for v_, d_ in [('kitchen', 'k-date'), ('packing', 'p-date'), ('counter', 'c-date')]:
         await nav(v_); opts_ = await pg.evaluate(f"[...document.querySelectorAll('#{d_} option')].map(o => o.textContent)")
         check(len(opts_) >= 1 and not any('Dec 5' in x for x in opts_), f'{label} {v_}: no past pickup day in the picker {opts_}')
-    # hand-off: Kitchen bakes everything -> Packing sees Ready to pack -> Mark as packed -> Counter shows Ready to collect
+    # hand-off: Kitchen bakes everything -> Packing sees Ready to pack -> Mark as packed -> Counter shows Ready for pickup
     await pg.evaluate("document.querySelector('#demo-tools').open=true"); await pg.click('#reset'); await pg.wait_for_timeout(200); cur['who'] = None
     await nav('kitchen')
     kt0 = await pg.inner_text('.needs')
@@ -658,7 +671,7 @@ async def run(p, w, h, mobile):
     for _ in range(n_orders): await pg.locator('[data-act=pack]').first.click(); await pg.wait_for_timeout(60)
     check(f'{n_orders} of {n_orders} orders packed.' in await pg.inner_text('#packing-body'), f'{label} hand-off: Mark as packed works for every order')
     await nav('counter')
-    check(await pg.locator('#counter-body [data-act=collect]').count() == n_orders and 'ready to collect' in await pg.inner_text('.needs'), f'{label} hand-off: Counter shows the packed orders as Ready to collect')
+    check(await pg.locator('#counter-body [data-act=collect]').count() == n_orders and 'ready for pickup' in await pg.inner_text('.needs'), f'{label} hand-off: Counter shows the packed orders as Ready for pickup')
     # signed-in customer: every order belongs to the account, so My orders shows it
     await pg.evaluate("document.querySelector('#demo-tools').open=true"); await pg.click('#reset'); await pg.wait_for_timeout(200); cur['who'] = None
     await pg.evaluate("__demo.signInCustomer()"); await pg.wait_for_timeout(150); await pg.click('nav [data-go=order]')

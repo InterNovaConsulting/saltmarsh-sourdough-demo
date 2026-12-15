@@ -1,6 +1,6 @@
 /**
  * Saltmarsh Sourdough (invented demo bakery).
- * Core rules: money, stock, cut-off, validation, and the order handler.
+ * Core rules: money, stock, cutoff, validation, and the order handler.
  * Plain JavaScript with no Google calls, so the same file runs in Apps Script,
  * in the demo page and in the Node tests.
  */
@@ -32,7 +32,7 @@ var Core = (function () {
     return Math.floor((cents * pct + 50) / 100);
   }
 
-  /* ---------- stock and cut-off ---------- */
+  /* ---------- stock and cutoff ---------- */
   function stockLeft(stock, sold) { return Math.max(0, (stock | 0) - (sold | 0)); }
   function itemStatus(left) {
     if (left <= 0) return { key: 'soldout', label: 'Sold out' };
@@ -48,7 +48,7 @@ var Core = (function () {
     if (!event || String(event.status).toLowerCase() !== 'open') return false;
     var c = toMs(event.cutoff);
     if (isNaN(c)) return false;            // a bad date closes the event, never opens it
-    return nowMs < c;                       // at the exact cut-off it is closed
+    return nowMs < c;                       // at the exact cutoff it is closed
   }
 
   /* ---------- totals ---------- */
@@ -294,15 +294,15 @@ var Core = (function () {
       { key: 'paid', label: 'Paid', done: true },
       { key: 'baked', label: 'Being baked', done: col || !!o.packedAt || bakedGate(o, orders, menu) === '' },
       { key: 'packed', label: 'Packed', done: col || !!o.packedAt },
-      { key: 'ready', label: 'Ready to collect', done: col || !!o.packedAt },
-      { key: 'collected', label: 'Collected', done: col }
+      { key: 'ready', label: 'Ready for pickup', done: col || !!o.packedAt },
+      { key: 'collected', label: 'Picked up', done: col }
     ];
     var cur = -1; steps.forEach(function (x, i) { if (cur < 0 && !x.done) cur = i; });
     steps.forEach(function (x, i) { x.current = !gone && i === cur; });
     var k = payState(o), outcome = '';
-    if (o.status === 'no-show') outcome = k === 'credit' ? 'Kept as credit for your next order' : k === 'refunded' ? 'Refunded' : '';
+    if (o.status === 'no-show') outcome = k === 'credit' ? 'Store credit for your next order' : k === 'refunded' ? 'Refunded' : '';
     if (o.status === 'cancelled') outcome = 'Refunded';
-    return { steps: steps, ended: gone ? (o.status === 'cancelled' ? 'Cancelled' : 'Not collected') : '', outcome: outcome };
+    return { steps: steps, ended: gone ? (o.status === 'cancelled' ? 'Cancelled' : 'Not picked up') : '', outcome: outcome };
   }
   /** The next pickup day customers can still order for, else the next one coming, else the latest. */
   function nextOpenEvent(events, nowMs) {
@@ -447,7 +447,7 @@ var Core = (function () {
     }
     return { ok: false, message: 'That change is not known.' };
   }
-  /** Customer cancel from the private link: the token must match, and only before the cut-off. */
+  /** Customer cancel from the private link: the token must match, and only before the cutoff. */
   function customerCancelOk(order, token, event, nowMs) {
     if (!order || !token || order.token !== token) return { ok: false, message: NO_ACCESS };
     if (nowMs >= toMs(event.cutoff)) return { ok: false, message: 'Orders for this pickup day have closed. Please ask at the counter.' };
@@ -474,7 +474,7 @@ var Core = (function () {
     return ((+m[1]) % 12 + (/pm/i.test(m[3]) ? 12 : 0)) * 60 + (+m[2]);
   }
   /**
-   * Baked stock goes to orders in pickup-time order. Orders already packed or collected use their share first.
+   * Baked stock goes to orders in pickup-time order. Orders already packed or picked up use their share first.
    * An order whose items are all covered is ready to pack. An earlier order that is short keeps the stock it needs, so a later order cannot jump the queue.
    * Returns { orderNumber: '' } when ready, or a plain message when it still waits.
    */
@@ -529,14 +529,14 @@ var Core = (function () {
     var st = order.status;
     if (st === 'cancelled') return { ok: false, message: 'This order was cancelled. It cannot be changed.' };
     if (action === 'pack') {
-      if (st !== 'new') return { ok: false, message: 'Only an order still waiting to be collected can be packed.' };
+      if (st !== 'new') return { ok: false, message: 'Only an order still waiting for pickup can be packed.' };
       if (order.packedAt) return { ok: false, message: 'This order is already packed.' };
       if (opts.bakedGate) return { ok: false, message: opts.bakedGate };
       return { ok: true, fields: { packedAt: new Date(opts.now || Date.now()).toISOString() } };
     }
     if (action === 'unpack') {
-      if (st === 'collected') return { ok: false, message: 'This order was already collected, so it cannot be unpacked.' };
-      if (st !== 'new') return { ok: false, message: 'Only an order still waiting to be collected can be unpacked.' };
+      if (st === 'collected') return { ok: false, message: 'This order was already picked up, so it cannot be unpacked.' };
+      if (st !== 'new') return { ok: false, message: 'Only an order still waiting for pickup can be unpacked.' };
       if (!order.packedAt) return { ok: false, message: 'This order is not packed.' };
       return { ok: true, fields: { packedAt: '' } };
     }
@@ -545,20 +545,20 @@ var Core = (function () {
       return { ok: true, fields: { status: 'new', collectedAt: '', payment: basePayment(order), payNote: '' } };
     }
     if (action === 'collect') {
-      if (st === 'collected') return { ok: false, message: 'This order is already collected.' };
-      if (st === 'no-show') return { ok: false, message: 'This order is marked not collected. Press Undo first.' };
+      if (st === 'collected') return { ok: false, message: 'This order is already picked up.' };
+      if (st === 'no-show') return { ok: false, message: 'This order is marked not picked up. Press Undo first.' };
       if (st === 'new' && !order.packedAt) return { ok: false, message: 'This order is not packed yet. The kitchen marks it packed first.' };
       return { ok: true, fields: { status: 'collected', collectedAt: new Date(opts.now || Date.now()).toISOString() } };
     }
     if (action === 'noshow') {
-      if (st !== 'new') return { ok: false, message: 'Only an order still waiting to be collected can be marked not collected.' };
+      if (st !== 'new') return { ok: false, message: 'Only an order still waiting for pickup can be marked not picked up.' };
       // The owner's no-show setting decides. The customer already paid, so the money is kept as credit or refunded.
       if (opts.policy === 'refund') return { ok: true, fields: { status: 'no-show', collectedAt: '', payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: 'Automatic (no-show setting)', payNote: '' } };
       return { ok: true, fields: { status: 'no-show', collectedAt: '', payment: 'Card online (credit)', payNote: '' } };
     }
     if (action === 'undo') {
-      if (st === 'new') return { ok: false, message: 'This order is still waiting to be collected. There is nothing to undo.' };
-      if (payState(order) === 'refunded') return { ok: false, message: 'This payment was already refunded, so the order cannot go back to Ready to collect.' };
+      if (st === 'new') return { ok: false, message: 'This order is still waiting for pickup. There is nothing to undo.' };
+      if (payState(order) === 'refunded') return { ok: false, message: 'This payment was already refunded, so the order cannot go back to Ready for pickup.' };
       if (payState(order) === 'credit') return { ok: true, fields: { status: 'new', collectedAt: '', payment: basePayment(order), payNote: '' } };
       return { ok: true, fields: { status: 'new', collectedAt: '' } };
     }
@@ -568,7 +568,7 @@ var Core = (function () {
       return { ok: true, fields: { payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: opts.by || '', payNote: String(opts.note || '').trim().slice(0, 200) } };
     }
     if (action === 'cancel') {
-      if (st !== 'new') return { ok: false, message: 'Only an order still waiting to be collected can be cancelled. Press Undo first.' };
+      if (st !== 'new') return { ok: false, message: 'Only an order still waiting for pickup can be cancelled. Press Undo first.' };
       // The card part is refunded. Credit used on the order goes back on the customer's balance.
       if (order.paidCents > 0) return { ok: true, fields: { status: 'cancelled', payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: opts.by || 'Customer', collectedAt: '' } };
       return { ok: true, fields: { status: 'cancelled', collectedAt: '' } };
@@ -607,13 +607,13 @@ var Core = (function () {
     return { ok: true, rule: rule };
   }
 
-  /** Owner chooses what happens to a paid order that is not collected. Applies to new Not collected marks. Logged. */
+  /** Owner chooses what happens to a paid order that is not picked up. Applies to new Not picked up marks. Logged. */
   function* setPolicyGen(store, req, opts) {
     opts = opts || {};
     var nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
     var users = store.getUsers ? store.getUsers() : [], acc = checkAccess(users, req.actor, 'action:policy');
     if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
-    if (NOSHOW_POLICIES.indexOf(req.policy) < 0) return { ok: false, code: 'CHECK', message: 'Choose what happens to an order that is not collected.' };
+    if (NOSHOW_POLICIES.indexOf(req.policy) < 0) return { ok: false, code: 'CHECK', message: 'Choose what happens to an order that is not picked up.' };
     yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
     var who = findUser(users, req.actor);
     yield { op: 'write', what: 'saves the setting and the log line' };
@@ -663,7 +663,7 @@ var Core = (function () {
     if (String(ev.status).toLowerCase() === 'done' || store.getRecon(req.eventId)) return { ok: false, code: 'LOCKED', message: 'The payments for this day are already reconciled and locked.' };
     if (String(ev.status).toLowerCase() === 'draft' || isOpen(ev, nowMs)) return { ok: false, code: 'STATE', message: 'Close orders for ' + ev.name + ' before you reconcile its payments.' };
     var waiting = store.getOrders(req.eventId).filter(function (o) { return o.status === 'new'; }).length;
-    if (waiting) return { ok: false, code: 'STATE', message: '' + waiting + ' order' + (waiting === 1 ? ' is' : 's are') + ' still waiting to be collected. Mark each one at the Counter first.' };
+    if (waiting) return { ok: false, code: 'STATE', message: '' + waiting + ' order' + (waiting === 1 ? ' is' : 's are') + ' still waiting for pickup. Mark each one at the Counter first.' };
     var r = reconcile(takings(store.getOrders(req.eventId), req.eventId), req);
     if (!r.ok) return { ok: false, code: 'CHECK', message: r.problems[0], problems: r.problems, items: r.items };
     var who = findUser(users, req.actor);
@@ -721,7 +721,7 @@ var Core = (function () {
     if (String(event.status).toLowerCase() === 'draft') return 'This pickup date was never opened for orders.';
     if (isOpen(event, nowMs)) return 'Orders are still open for ' + event.name + '. Press Close now on the Pickup days tab first.';
     var w = daySummary(orders, menu, event.id).waiting, n = orders.filter(function (o) { return o.eventId === event.id && o.status === 'new'; }).length;
-    if (n > 0 || w > 0) return '' + n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting to be collected. Mark each one as collected or not collected at the Counter first.';
+    if (n > 0 || w > 0) return '' + n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting for pickup. Mark each one as picked up or not picked up at the Counter first.';
     if (!recon) return 'Reconcile the payments first. Open Reports, then Reconciliation.';
     return '';
   }
@@ -750,7 +750,7 @@ var Core = (function () {
     if (String(event.status).toLowerCase() === 'draft') return { text: 'This pickup day has not opened for orders yet.', link: 'dates' };
     if (isOpen(event, nowMs)) return { text: 'Orders close ' + cutText + '. You can reconcile after that.', link: 'dates' };
     var n = orders.filter(function (o) { return o.eventId === event.id && o.status === 'new'; }).length;
-    if (n) return { text: n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting to be collected. Mark each one at the Counter first.', link: 'orders' };
+    if (n) return { text: n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting for pickup. Mark each one at the Counter first.', link: 'orders' };
     return { text: '', link: '' };
   }
   function* closeDayGen(store, req, opts) {
@@ -847,8 +847,8 @@ var Core = (function () {
       if (!e.slots || !e.slots.length) bad('Add at least one pickup time to ' + nm + '.');
       else e.slots.forEach(function (s) { if (!(s.capacity >= 1)) bad('Set how many orders the ' + s.label + ' pickup time can take for ' + nm + '.'); });
       var cut = toMs(e.cutoff), pick = toMs(e.pickup != null ? e.pickup : e.pickupDate);
-      if (isNaN(cut)) bad('Set a valid order cut-off for ' + nm + '.');
-      else if (!isNaN(pick) && cut > pick) bad('The order cut-off for ' + nm + ' must be before the pickup date.');
+      if (isNaN(cut)) bad('Set a valid order cutoff for ' + nm + '.');
+      else if (!isNaN(pick) && cut > pick) bad('The order cutoff for ' + nm + ' must be before the pickup date.');
       var wd = weekdayMismatch(e);
       if (wd) bad(wd);
       if (!items.length) bad('Add at least one item to ' + nm + '.');
