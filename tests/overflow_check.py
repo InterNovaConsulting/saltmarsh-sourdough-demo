@@ -93,7 +93,7 @@ async def run():
             pg = await fresh('admin'); await pg.click('[data-sub="o:menu"]'); await pg.click('[data-menu-add]'); await pg.click('[data-menu-save=new]'); await chk(pg, 'menu, add panel with errors')
             pg = await fresh('admin'); await pg.click('[data-sub="o:settings"]'); await pg.click('[data-set-edit=pol]'); await chk(pg, 'settings, policy panel')
             pg = await fresh('admin'); await pg.click('[data-sub="o:settings"]'); await pg.click('[data-set-edit=disc]'); await pg.fill('#d-pct', '60'); await pg.click('#disc-save'); await chk(pg, 'discount error')
-            for per in ('thisweek', 'lastweek', 'thismonth', 'lastmonth'):
+            for per in ('thismonth', 'lastmonth', 'thisquarter', 'thisyear'):
                 pg = await fresh('reports'); await pg.click('[data-sub="r:sales"]'); await pg.click(f'[data-period={per}]'); await chk(pg, 'reports period ' + per)
             pg = await fresh('reports'); await pg.click('[data-sub="r:sales"]'); await pg.fill('#r-from', '12/10/2026'); await pg.press('#r-from', 'Tab'); await pg.wait_for_timeout(100); await pg.fill('#r-to', '12/01/2026'); await pg.press('#r-to', 'Tab'); await chk(pg, 'reports custom error')
             pg = await fresh('reports'); await chk(pg, 'takings open day')
@@ -123,10 +123,15 @@ async def run():
             pg = await fresh(); await pg.evaluate("location.hash='#office'"); await pg.wait_for_timeout(150); await chk(pg, 'no access screen')
             for who, tab in (('greta.lindqvist@example.com', 'Kitchen'), ('rafael.costa@example.com', 'Packing'), ('tariq.nolan@example.com', 'Counter')):
                 pg = await fresh(); await pg.evaluate(f"__demo.signIn('{who}')"); await chk(pg, tab + ' role')
-            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#pastdays summary'); await pg.click('[data-daysum=E0]'); await chk(pg, 'day summary')
-            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#pastdays summary'); await pg.click('[data-daysum=E0]'); await pg.click('[data-closeday=E0]'); await chk(pg, 'day summary, lock question')
-            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#pastdays summary'); await pg.click('[data-daysum=E0]'); await pg.click('[data-closeday=E0]'); await pg.click('[data-closeday-yes=E0]'); await chk(pg, 'day summary, locked')
-            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-closenow=E1]'); await pg.click('[data-daysum=E1]'); await chk(pg, 'day summary, orders waiting')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-day-add]'); await chk(pg, 'pickup days, add form')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-day-edit=E2]'); await chk(pg, 'pickup days, edit row')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-day-add]'); await pg.click('[data-day-save=new]'); await chk(pg, 'pickup days, add form with errors')
+            pg = await fresh('users'); await pg.click('[data-user-edit="rafael.costa@example.com"]'); await chk(pg, 'users, edit panel with name and email')
+            pg = await fresh('office'); await pg.click('[data-ordper="thisquarter"]'); await chk(pg, 'owner orders, this quarter')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#pastdays summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-daysum=E0]'); await chk(pg, 'day summary')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#pastdays summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-daysum=E0]'); await pg.click('[data-closeday=E0]'); await chk(pg, 'day summary, lock question')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#pastdays summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-daysum=E0]'); await pg.click('[data-closeday=E0]'); await pg.click('[data-closeday-yes=E0]'); await chk(pg, 'day summary, locked')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-day-edit=E1]'); await pg.click('[data-closenow=E1]'); await pg.click('[data-daysum=E1]'); await chk(pg, 'day summary, orders waiting')
             pg = await fresh('users'); await chk(pg, 'users and access')
             pg = await fresh('users'); await pg.click('[data-invite-open]'); await pg.click('#send-invite'); await chk(pg, 'users invite errors')
             pg = await fresh('order'); await pg.click('[data-inc=COUNTRY]'); await FILL(pg,'#f-name','Maya Torres'); await pg.click('#place'); await chk(pg, 'order partly filled, summary with links')
@@ -136,7 +141,7 @@ async def run():
             pg = await fresh('users'); await pg.click('[data-invite-open]'); await pg.fill('#u-name', 'Priya Nair'); await pg.click('#send-invite'); await chk(pg, 'users invite, one field missing')
             pg = await fresh('reports'); await DAY(pg); await pg.fill('#t-exp', ''); await DAY(pg); await pg.click('#take-save'); await chk(pg, 'takings reconcile errors, summary')
             pg = await fresh('kitchen'); await pg.click('[data-bakeby="BUN:-1"]'); await chk(pg, 'kitchen bake at 0 says why')
-            pg = await fresh(); await pg.click('#whoami [data-go=signin]'); await pg.click('[data-signin-customer]'); await chk(pg, 'customer signed in, New order')
+            pg = await fresh(); await pg.click('#whoami [data-go=signin]'); await pg.click('[data-signin-customer]'); await pg.fill('#cs-email','maple@example.com'); await pg.click('#cs-go'); await chk(pg, 'customer signed in, New order')
             pg = await fresh('users'); await pg.click('details:has-text("What each role") summary'); await chk(pg, 'users, role guide open')
             pg = await fresh('users'); await pg.click('[data-user-edit="dana.whitfield@example.com"]'); await chk(pg, 'users, edit roles panel')
             pg = await fresh('users'); await pg.click('[data-invite-open]'); await chk(pg, 'users, invite panel')
@@ -147,11 +152,11 @@ async def run():
             pg = await fresh('counter', True); await NS(pg); await pg.evaluate("__demo.signIn('olivia.brandt@example.com')"); await pg.click('nav [data-go=office]'); await OPEN(pg); await chk(pg, 'back office paid-online no-show, refund or credit'); pg = await fresh('counter', True); await NS(pg); await pg.evaluate("__demo.signIn('olivia.brandt@example.com')"); await pg.click('nav [data-go=office]'); await OPEN(pg); await chk(pg, 'back office kept as credit')
             pg = await fresh('counter', True); await NS(pg); await pg.evaluate("__demo.signIn('olivia.brandt@example.com')"); await pg.click('nav [data-go=office]'); await OPEN(pg); await pg.locator('[data-payask^="refund"]').last.click(); await pg.click('[data-payok]'); await pg.evaluate("__demo.signIn('tariq.nolan@example.com')"); await pg.click('nav [data-go=counter]'); await pg.click('[data-sub="c:missed"]'); await chk(pg, 'counter refunded row')
             pg = await fresh('reports'); await pg.click('[data-sub="r:recon"]'); await pg.locator('[data-takeday=E0]:visible').click(); await chk(pg, 'takings reconciled day')
-            for per in ('thisweek', 'lastweek', 'thismonth', 'lastmonth'):
+            for per in ('thismonth', 'lastmonth', 'thisquarter', 'thisyear'):
                 pg = await fresh('reports'); await pg.click('[data-period=' + per + ']'); await chk(pg, 'takings period ' + per)
             pg = await fresh('admin'); await pg.click('[data-sub="o:menu"]'); await chk(pg, 'menu names')
             async def cust(pg, email='maple@example.com'):
-                await pg.click('#whoami [data-go=signin]'); await pg.click('[data-signin-customer]'); await pg.wait_for_timeout(150)
+                await pg.click('#whoami [data-go=signin]'); await pg.click('[data-signin-customer]'); await pg.fill('#cs-email','maple@example.com'); await pg.click('#cs-go'); await pg.wait_for_timeout(150)
                 await pg.click('nav [data-go=orders]'); await pg.wait_for_timeout(100)
             pg = await fresh(); await cust(pg); await chk(pg, 'my orders')
             pg = await fresh(); await cust(pg); await pg.locator('#orders-body details.ordrow:not([open]) summary').first.click(); await chk(pg, 'my orders, second row open')

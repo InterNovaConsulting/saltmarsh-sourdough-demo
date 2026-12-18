@@ -361,7 +361,7 @@ var Core = (function () {
     customer: { sees: 'Order, and My orders after signing in with an email and a code', does: 'Places orders.' },
     kitchen: { sees: 'Kitchen', does: 'Bakes bread to meet order demand.' },
     packing: { sees: 'Packing', does: 'Packs the orders.' },
-    counter: { sees: 'Counter', does: 'Delivers orders to customers.' },
+    counter: { sees: 'Counter', does: 'Hands orders to customers.' },
     owner: { sees: 'Admin, Reports, Users and access', does: 'Manages the bakery, its reports and its users.' }
   };
   var NO_ACCESS = "You don't have access to this. Ask your admin.";
@@ -628,14 +628,15 @@ var Core = (function () {
    * cardCents = all card payments. refundCents = card payments refunded (cancelled or refunded no-shows). Credit used is not card money.
    */
   function takings(orders, eventId) {
-    var out = { orders: 0, paidOrders: 0, cardCents: 0, refundCents: 0, netCents: 0, creditUsedCents: 0 };
+    var out = { orders: 0, paidOrders: 0, cardCents: 0, discountCents: 0, grossCents: 0, refundCents: 0, netCents: 0, creditUsedCents: 0 };
     orders.forEach(function (o) {
       if (o.eventId !== eventId) return;
       var paid = o.paidCents || 0, back = o.status === 'cancelled' || payState(o) === 'refunded';
-      out.cardCents += paid; out.paidOrders++; if (back) out.refundCents += paid; else out.orders++;
+      out.cardCents += paid; out.discountCents += o.discountCents || 0; out.paidOrders++; if (back) out.refundCents += paid; else out.orders++;
       if (o.status !== 'cancelled') out.creditUsedCents += o.creditUsedCents || 0;
     });
-    out.netCents = out.cardCents - out.refundCents;
+    out.grossCents = out.cardCents + out.discountCents;   // before discounts
+    out.netCents = out.grossCents - out.discountCents - out.refundCents;
     return out;
   }
   /**
@@ -786,7 +787,7 @@ var Core = (function () {
         var r = rows[l.sku] || (rows[l.sku] = { sku: l.sku, name: name[l.sku] || l.sku, ordered: 0, collected: 0, uncollected: 0, waiting: 0, salesCents: 0, netSalesCents: 0, wasteCents: 0 });
         var p = price[o.eventId + '|' + l.sku] || 0;
         r.ordered += l.qty; t.ordered += l.qty;
-        if (kept && sub > 0) { var part = i === o.lines.length - 1 ? o.totalCents - given : Math.round(o.totalCents * p * l.qty / sub); given += part; r.netSalesCents += part; }
+        if (kept && sub > 0) { var part = i === o.lines.length - 1 ? (o.paidCents || 0) - given : Math.round((o.paidCents || 0) * p * l.qty / sub); given += part; r.netSalesCents += part; }
         if (o.status === 'collected') { r.collected += l.qty; r.salesCents += p * l.qty; t.collected += l.qty; gross += p * l.qty; }
         else if (o.status === 'no-show') { r.uncollected += l.qty; r.wasteCents += p * l.qty; t.uncollected += l.qty; t.wasteCents += p * l.qty; }
         else { r.waiting += l.qty; t.waiting += l.qty; }
@@ -817,7 +818,7 @@ var Core = (function () {
 
   /* ---------- report periods (US weeks start on Sunday) ---------- */
   function dayStart(ms) { var d = new Date(ms); d.setHours(0, 0, 0, 0); return d; }
-  /** kind: thisweek, lastweek, thismonth, lastmonth, custom. For custom pass from and to as yyyy-mm-dd. Returns { ok, from, to (ms, whole days), message }. */
+  /** kind: thisweek, lastweek, thismonth, lastmonth, thisquarter, thisyear, custom. For custom pass from and to as yyyy-mm-dd. Returns { ok, from, to (ms, whole days), message }. */
   function periodRange(kind, nowMs, fromStr, toStr) {
     var t = dayStart(nowMs), a, b;
     if (kind === 'thisweek' || kind === 'lastweek') {
@@ -826,6 +827,10 @@ var Core = (function () {
     } else if (kind === 'thismonth' || kind === 'lastmonth') {
       var off = kind === 'lastmonth' ? -1 : 0;
       a = new Date(t.getFullYear(), t.getMonth() + off, 1); b = new Date(t.getFullYear(), t.getMonth() + off + 1, 0);
+    } else if (kind === 'thisquarter') {
+      var q0 = Math.floor(t.getMonth() / 3) * 3; a = new Date(t.getFullYear(), q0, 1); b = new Date(t.getFullYear(), q0 + 3, 0);
+    } else if (kind === 'thisyear') {
+      a = new Date(t.getFullYear(), 0, 1); b = new Date(t.getFullYear(), 11, 31);
     } else {
       var re = /^(\d{4})-(\d{2})-(\d{2})$/, fa = re.exec(String(fromStr || '')), fb = re.exec(String(toStr || ''));
       if (!fa || !fb) return { ok: false, message: 'Choose both a From date and a To date.' };

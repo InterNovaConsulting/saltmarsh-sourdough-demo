@@ -75,7 +75,7 @@ input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true]{b
 .fe{color:var(--maroon);font-weight:600;font-size:var(--fs-hint);display:flex;gap:var(--s2)}.fe::before{content:"\26A0"}
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:var(--pad-card)}
 .card.needs{border-left:6px solid #31D6CF;border-radius:10px;display:flex;flex-direction:column;gap:var(--s2)}.needs .big,.needs p{font-size:var(--fs-body);line-height:var(--lh-body)}
-.card.attn{border:0;border-left:6px solid var(--gold);background:var(--gold20);color:var(--navy);display:flex;flex-direction:row;gap:var(--s4)}.card.attn p{color:rgba(0,0,0,.85)}.card.attn b,.card.attn .wl{color:var(--navy);font-weight:700}.card.attn .wl{margin:0}.card.attn .ic{color:var(--navy);font-weight:700}@media(min-width:641px){table.g td.cp{min-width:192px}}.pill.problem{background:rgba(155,35,53,.1);color:var(--maroon);border-color:var(--maroon)}.card.attn>div{display:flex;flex-direction:column;gap:var(--s3)}.card.attn .ic{font-size:var(--fs-h3)}
+.card.attn{border:0;border-left:6px solid var(--gold);background:var(--gold20);color:var(--navy);display:flex;flex-direction:row;gap:var(--s4)}.card.attn p{color:rgba(0,0,0,.85)}.card.attn b,.card.attn .wl{color:var(--navy);font-weight:700}.card.attn .wl{margin:0}.card.attn .ic{color:var(--navy);font-weight:700}@media(min-width:641px){table.g td.cp{min-width:192px}}table.g td .btnrow{margin-top:0}.sumlines{max-width:420px}.sumlines p{display:flex;justify-content:space-between;gap:var(--s4);margin:0;padding:8px 0;border-bottom:1px solid var(--a35)}.pill.problem{background:rgba(155,35,53,.1);color:var(--maroon);border-color:var(--maroon)}.card.attn>div{display:flex;flex-direction:column;gap:var(--s3)}.card.attn .ic{font-size:var(--fs-h3)}
 .cards{display:grid;gap:var(--gap-card)}.cards>.card{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s3)}.cards>.card .btn{margin-top:auto}
 .pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:var(--fs-small);border-radius:999px;height:28px;width:auto;padding:0 12px;border:1px solid;white-space:nowrap;flex:none}
 .pill.cmp,table.g .pill.cmp{width:auto;min-width:0;padding:0 10px}@media(min-width:760px){table.g td .imgbtns{flex-direction:column}}
@@ -174,7 +174,7 @@ footer{background:var(--navy);color:#fff;padding:var(--s6) 0 40px;font-size:var(
 @media(max-width:640px){nav{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1);margin-bottom:var(--s3)}nav button{min-height:44px;font-size:var(--fs-hint);padding:0 var(--s2);text-align:center;display:flex;align-items:center;justify-content:center;background:transparent}nav button[aria-current=page]{background:rgba(255,255,255,.1)}nav[data-n="1"],.subnav[data-n="1"]{grid-template-columns:1fr}nav[data-n="3"],.subnav[data-n="3"],nav[data-n="6"],.subnav[data-n="6"]{grid-template-columns:repeat(3,1fr)}.subnav[data-n="5"]{grid-template-columns:repeat(6,1fr)}.subnav[data-n="5"] button{grid-column:span 2}.navrow{display:block}.navrow nav{width:100%}.navrow .whoami{margin:var(--s2) 0 var(--s3);justify-content:flex-start}.subnav{display:grid;grid-template-columns:1fr 1fr}.subnav button{min-height:44px;font-size:var(--fs-hint)}.btnrow,.stack{flex-direction:column;align-items:stretch}.btnrow .btn,.stack .btn,.btn.wide{width:100%}}
 .ordlist{display:flex;flex-direction:column;gap:var(--s3)}details.card.ordrow{padding:0}.ordrow[data-hl]{border:2px solid var(--gold);background:var(--gold-tint,#FDF7EA)}.ordrow>summary::-webkit-details-marker{display:none}.ordrow[open]>summary{border-bottom:1px solid var(--line)}.ordrow>.secbody{padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}.btnrow .btn{width:auto}.btnrow{display:flex;flex-wrap:wrap;gap:16px;margin-top:24px}.ordrow,details.card.ordrow{border-radius:8px}.clearlink{color:var(--teal)!important;font-weight:600;text-decoration:underline}.histlog{border:0!important;background:none!important;box-shadow:none!important;padding:0!important}.histlog>summary{font-weight:600;min-height:48px;display:flex;align-items:center}#band .subnav{margin:0 0 var(--s5);padding:0}main.wrap:has(#band:not(:empty)){padding-top:0}.rolegrid{max-width:566px}
 .seg{display:flex;flex-wrap:wrap;gap:var(--s2)}.segb{font:inherit;font-weight:700;height:44px;padding:0 var(--s4);border-radius:6px;border:2px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.segb[aria-pressed=true]{background:var(--navy);color:#fff}@media(max-width:640px){.seg{display:grid;grid-template-columns:1fr 1fr}.segb{padding:0 var(--s2);font-size:var(--fs-hint)}}
-.addunder{margin-top:var(--s2)}details.histlog>summary{font-weight:600!important}.kpil{color:var(--navy)}@media(min-width:641px){table.g .btnrow.tight{flex-direction:row;flex-wrap:nowrap}}@media(max-width:640px){nav button,.subnav button{min-height:48px;white-space:nowrap}.subnav{padding:0 2px}.subnav button{font-size:var(--fs-small);padding:0 2px}.subnav[data-n="5"]{display:grid;grid-template-columns:repeat(6,1fr);gap:0}.subnav[data-n="5"] button{grid-column:span 2}.subnav[data-n="5"] button:nth-child(n+4){grid-column:span 3}.subnav button{white-space:normal;line-height:1.2}.subnav[data-n="3"]{display:grid;grid-template-columns:repeat(3,1fr);gap:0}table.g .btnrow.tight{flex-direction:row;flex-wrap:nowrap}table.g td.ca .btnrow.tight .btn{flex:1;width:auto}table.nobold td.cn{font-weight:400}}
+.addunder{margin-top:var(--s2)}details.histlog>summary{font-weight:600!important}.kpil{color:var(--navy)}@media(min-width:641px){table.g .btnrow.tight{flex-direction:row;flex-wrap:nowrap}}@media(max-width:640px){nav button,.subnav button{min-height:48px;white-space:nowrap}.subnav{padding:0 2px}.subnav button{font-size:var(--fs-small);padding:0 2px}.subnav[data-n="5"]{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:0}.subnav[data-n="5"] button{flex:0 0 auto;padding:0 14px;white-space:nowrap}.subnav button{line-height:1.2}.subnav[data-n="3"]{display:grid;grid-template-columns:repeat(3,1fr);gap:0}table.g .btnrow.tight{flex-direction:row;flex-wrap:nowrap}table.g td.ca .btnrow.tight .btn{flex:1;width:auto}table.nobold td.cn{font-weight:400}}
 table.nobold td:first-child,table.nobold td.cn{font-weight:400}.toolpanel p.hint{font-size:var(--fs-small)}
 .sec:empty,.sec:has(>#menu-err:empty:only-child){display:none}
 .sec:has(>.tiles){margin-top:calc(var(--s5) - var(--gap-section))}
@@ -240,7 +240,7 @@ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retur
 var DAY=86400000;
 var pastOpen=false,earlierOpen=false,imgMsg='',imgTarget=null;var staffEvent='E1',reportDay='all',period='thismonth',custFrom='',custTo='',takeIn={},discForm=null,discMsg='',npOpen=false,kitchenTab='production',counterTab='ready',officeTab='orders',reportTab='recon',staffMsg='';
 var polForm='',polMsg='',reopenReason='',reopenAsk=false,payAsk=null,payNote='',ferr={},sum=null,stepMsg={},store,basket,form,refs,view='order',pending=false,currentEvent='E1',ownerEvent='E1',ownerOpen={menu:true},ownerAll=false,fieldErrors={},summaryErrors=[],banner=null,confirmation=null,announce=null,subscribers;
-var custEmail='',custEmailIn='',custCodeIn='',custStage='email',custMsg='',custField='',checkoutReq=null,daySel='',confirmClose=false,session=null,blocked='',signMsg='',mineToken='',mineAsk=false,ordOpen=null,ordFocus='',ordAsk='',ordMsg=null,mineMsg='',confirmRemove='',inviteOpen=false,inviteForm={name:'',email:'',roles:['kitchen']},inviteMsg='';
+var dayEdit=null,dayDraft=null,dayErrs=[],userErr='',custSignin=false,custEmail='',custEmailIn='',custCodeIn='',custStage='email',custMsg='',custField='',checkoutReq=null,daySel='',confirmClose=false,session=null,blocked='',signMsg='',mineToken='',mineAsk=false,ordOpen=null,ordFocus='',ordAsk='',ordMsg=null,mineMsg='',confirmRemove='',inviteOpen=false,inviteForm={name:'',email:'',roles:['kitchen']},inviteMsg='';
 var fakeLock={waitLock:function(){},releaseLock:function(){}};
 /* ---------- dates ---------- */
 function fmtDay(ms){return new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(new Date(ms))}
@@ -259,14 +259,14 @@ function seed(){
   var events=[
    {id:'E0',name:'Saturday Loaf Day',pickup:p0.getTime(),cutoff:cut(p0),status:'closed',slots:[{label:'9:00 am to 10:00 am',capacity:6},{label:'10:00 am to 11:00 am',capacity:6},{label:'11:00 am to 12:00 pm',capacity:6}]},
    {id:'E1',name:'Saturday Loaf Day',pickup:p1.getTime(),cutoff:cut(p1),status:'open',slots:[{label:'9:00 am to 10:00 am',capacity:6},{label:'10:00 am to 11:00 am',capacity:6},{label:'11:00 am to 12:00 pm',capacity:6}]},
-   {id:'E2',name:'Midweek Festive Bake',pickup:p2.getTime(),cutoff:cut(p2),status:'open',slots:[{label:'4:00 pm to 5:00 pm',capacity:5},{label:'5:00 pm to 6:00 pm',capacity:5}]},
-   {id:'E3',name:'Winter Warmer Saturday',pickup:p3.getTime(),cutoff:cut(p3),status:'draft',slots:[{label:'10:00 am to 11:00 am',capacity:5},{label:'11:00 am to 12:00 pm',capacity:5}]}];
+   {id:'E2',name:'Midweek Bake',pickup:p2.getTime(),cutoff:cut(p2),status:'open',slots:[{label:'4:00 pm to 5:00 pm',capacity:5},{label:'5:00 pm to 6:00 pm',capacity:5}]},
+   {id:'E3',name:'Saturday Bake',pickup:p3.getTime(),cutoff:cut(p3),status:'draft',slots:[{label:'10:00 am to 11:00 am',capacity:5},{label:'11:00 am to 12:00 pm',capacity:5}]}];
   function m(e,sku,name,desc,price,stock,max){return {eventId:e,sku:sku,name:name,description:desc,priceCents:Core.toCents(price),stock:stock,maxPerOrder:max,active:true,baked:0}}
   var menu=[
    m('E0','COUNTRY','Country loaf','Classic tangy sourdough','6.50',12,4),m('E0','RYE','Seeded rye','Dark and nutty','7.25',8,3),m('E0','BUN','Honey rolls (box of 4)','Soft and lightly sweet','5.00',6,2),m('E0','FOCACCIA','Rosemary focaccia','Sea salt and olive oil','8.00',6,2),
    m('E1','COUNTRY','Country loaf','Classic tangy sourdough','6.50',12,4),m('E1','RYE','Seeded rye','Dark and nutty','7.25',8,3),
    m('E1','BUN','Honey rolls (box of 4)','Soft and lightly sweet','5.00',3,2),m('E1','FOCACCIA','Rosemary focaccia','Sea salt and olive oil','8.00',6,2),
-   m('E2','COUNTRY','Country loaf','Classic tangy sourdough','6.50',10,4),m('E2','STOLLEN','Fruit stollen','Spiced and buttery','12.50',5,2),
+   m('E2','COUNTRY','Country loaf','Classic tangy sourdough','6.50',10,4),m('E2','FRUITLOAF','Fruit loaf','Spiced and buttery','12.50',5,2),
    m('E2','RYE','Seeded rye','Dark and nutty','7.25',6,3),m('E2','BUN','Honey rolls (box of 4)','Soft and lightly sweet','5.00',8,3),
    m('E3','COUNTRY','Country loaf','Classic tangy sourdough','6.50',12,4),m('E3','FOCACCIA','Rosemary focaccia','Sea salt and olive oil','8.00',6,2)];
   var ago=function(h){return new Date(now.getTime()-h*3600000).toISOString()};
@@ -282,8 +282,8 @@ function seed(){
   });
   [['E1','Maple Ashby','maple@example.com','9:00 am to 10:00 am','No bag please',[['COUNTRY',2],['RYE',1]]],
    ['E1','Jonas Pell','jonas@example.com','10:00 am to 11:00 am','',[['COUNTRY',1],['BUN',1]]],
-   ['E2','Ines Marlow','ines@example.com','4:00 pm to 5:00 pm','Ring the bell',[['STOLLEN',1],['COUNTRY',1]]]].forEach(function(s,i){
-    var r=Core.runSync(Core.orderGen(store,{ref:'seed-ref-000'+i,eventId:s[0],name:s[1],email:s[2],slot:s[3],notes:s[4],paymentRef:'seed-pay-'+i,lines:s[5].map(function(l){return {sku:l[0],qty:l[1]}})}),fakeLock);
+   ['E2','Ines Marlow','ines@example.com','4:00 pm to 5:00 pm','Ring the bell',[['FRUITLOAF',1],['COUNTRY',1]]]].forEach(function(s,i){
+    var r=Core.runSync(Core.orderGen(store,{ref:'seed-ref-000'+i,eventId:s[0],name:s[1],email:s[2],slot:s[3],notes:s[4],paymentRef:'seed-pay-'+i,lines:s[5].map(function(l){return {sku:l[0],qty:l[1]}})},{now:function(){return Core.toMs(ev(s[0]).cutoff)-3600000}}),fakeLock);
     if(r.ok)r.order.createdAt=new Date(Date.now()-(3-i)*3600000*5).toISOString();
   });
   // kitchen progress: last week's day is fully baked. The coming days have nothing baked, packed or picked up yet.
@@ -291,12 +291,12 @@ function seed(){
   // last week's payments were counted and signed off by the owner
   (function(){var tk=Core.takings(store.orders,'E0');
     store.saveRecon('E0',{netCents:tk.netCents,expectedCents:tk.netCents,receivedCents:tk.netCents,diffCents:0,note:'',by:'Olivia Brandt',byEmail:'olivia.brandt@example.com',at:new Date(p0.getTime()+13*3600000).toISOString()})})();
-  var f0=ev('E0');var nx=Core.nextOpenEvent(store.events,Date.now())||f0,np=nx.pickup,pr=function(k){var r=Core.periodRange(k,Date.now());return np>=r.from&&np<=r.to};period=pr('thisweek')?'thisweek':pr('thismonth')?'thismonth':'lastmonth';reportDay='all';staffEvent=nx.id;ownerEvent=nx.id;
+  var f0=ev('E0');var nx=Core.nextOpenEvent(store.events,Date.now())||f0,np=nx.pickup,pr=function(k){var r=Core.periodRange(k,Date.now());return np>=r.from&&np<=r.to};period=pr('thismonth')?'thismonth':pr('thisquarter')?'thisquarter':pr('thisyear')?'thisyear':'lastmonth';reportDay='all';staffEvent=nx.id;ownerEvent=nx.id;
   subscribers=[{name:'Maple Ashby',email:'maple@example.com',yes:true},{name:'Jonas Pell',email:'jonas@example.com',yes:true},{name:'Ines Marlow',email:'ines@example.com',yes:false}];
 }
 function newRef(){return 'web-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
 function clearForm(email){form={name:'',email:email||'',slot:'',notes:''}}
-function resetState(){pastOpen=false;tpOpen=false;ctrOpen={};nameEdit=false;ordDay='all';custEmail='';custEmailIn='';custCodeIn='';custStage='email';custMsg='';custField='';checkoutReq=null;takeIn={};discForm=null;discMsg='';npOpen=false;counterTab='ready';reportTab='recon';custFrom='';custTo='';seed();daySel='';confirmClose=false;session=null;blocked='';signMsg='';mineToken='';mineAsk=false;mineMsg='';confirmRemove='';inviteOpen=false;inviteForm={name:'',email:'',roles:['kitchen']};inviteMsg='';basket={E1:{},E2:{},E3:{}};form={name:'',email:'',slot:'',notes:''};refs={E1:newRef(),E2:newRef(),E3:newRef()};fieldErrors={};summaryErrors=[];banner=null;confirmation=null;announce=null;pending=false}
+function resetState(){dayEdit=null;dayDraft=null;dayErrs=[];custSignin=false;pastOpen=false;tpOpen=false;ctrOpen={};nameEdit=false;ordPer='all';ordFrom='';ordTo='';custEmail='';custEmailIn='';custCodeIn='';custStage='email';custMsg='';custField='';checkoutReq=null;takeIn={};discForm=null;discMsg='';npOpen=false;counterTab='ready';reportTab='recon';custFrom='';custTo='';seed();daySel='';confirmClose=false;session=null;blocked='';signMsg='';mineToken='';mineAsk=false;mineMsg='';confirmRemove='';inviteOpen=false;inviteForm={name:'',email:'',roles:['kitchen']};inviteMsg='';basket={E1:{},E2:{},E3:{}};form={name:'',email:'',slot:'',notes:''};refs={E1:newRef(),E2:newRef(),E3:newRef()};fieldErrors={};summaryErrors=[];banner=null;confirmation=null;announce=null;pending=false}
 
 /* ---------- product images (photos arrive later; calm placeholder until then) ---------- */
 var IMG_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="#007B80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>';
@@ -369,7 +369,7 @@ function go(v){
   if(v==='home')v='order';
   if(v==='admin'){if(officeTab==='orders'||!ADMIN_TABS.some(function(a){return a[0]===officeTab}))officeTab='menu';v='office'}
   if(v==='order'&&view!=='order')confirmation=null;
-  if(v==='signin'){session=null;custEmail='';clearForm('');confirmation=null}
+  if(v==='signin'){custSignin=false;session=null;custEmail='';clearForm('');confirmation=null}
   var gated={home:'order',order:'order',kitchen:'kitchen',packing:'packing',counter:'counter',office:'office',reports:'reports',users:'users',admin:'users'}[v];
   if(gated&&!Core.canView(role(),gated)){blocked=v;v=(session||custEmail)?startView():'signin'}
   if(v==='orders'&&(!custEmail||session)){blocked='orders';v=session?startView():'order'}
@@ -396,10 +396,11 @@ function renderNoaccess(){
   $('#noaccess-body').innerHTML='<div class="sec"><div class="card needs" role="status"><p class="big">'+esc(Core.NO_ACCESS)+'</p></div></div><div class="sec"><button class="linkbtn dark" type="button" data-go="start">Back to '+label+'</button></div>';
 }
 var CUSTOMER_EMAIL='maple@example.com';
-var STAFF_PICKS=[['customer','Customer',CUSTOMER_EMAIL,'Places orders.'],['kitchen','Kitchen','greta.lindqvist@example.com','Bakes bread to meet order demand.'],['packing','Packing','rafael.costa@example.com','Packs the orders.'],['counter','Counter','tariq.nolan@example.com','Delivers orders to customers.'],['owner','Owner','olivia.brandt@example.com','Manages the bakery, its reports and its users.'],['both','Packing and Counter','dana.whitfield@example.com','Packs orders and delivers them.']];
+var STAFF_PICKS=[['customer','Customer',CUSTOMER_EMAIL,'Places orders.'],['kitchen','Kitchen','greta.lindqvist@example.com','Bakes bread to meet order demand.'],['packing','Packing','rafael.costa@example.com','Packs the orders.'],['counter','Counter','tariq.nolan@example.com','Hands orders to customers.'],['owner','Owner','olivia.brandt@example.com','Manages the bakery, its reports and its users.'],['both','Packing and Counter','dana.whitfield@example.com','Packs orders and hands them to customers.']];
 function custName(){var o=store.orders.filter(function(x){return String(x.email).toLowerCase()===String(custEmail).toLowerCase()})[0];return o?o.name:custEmail}
 function renderSignin(){
   var h='<div class="sec"><p>Demo sign-in. Real users sign in with their own account.</p></div>';
+  if(custSignin){h+=(signMsg?'<div class="sec">'+errAlert(signMsg)+'</div>':'')+'<div class="sec"><div class="card form"><div class="field"><label for="cs-email">Email</label><input type="text" inputmode="email" id="cs-email" autocomplete="off" value="'+esc(custEmailIn)+'"></div><div class="btnrow"><button class="btn" type="button" id="cs-go">Sign in</button><button class="btn ghost" type="button" id="cs-back">Back</button></div></div></div>';$('#signin-body').innerHTML=h;return}
   if(signMsg)h+='<div class="sec">'+errAlert(signMsg)+'</div>';
   h+='<div class="sec"><div class="rolegrid">'+STAFF_PICKS.map(function(x){
     return '<button class="rolebtn" type="button" '+(x[0]==='customer'?'data-signin-customer="1"':'data-signin="'+esc(x[2])+'"')+'><b>'+x[1]+'</b><span>'+esc(x[3])+'</span></button>'}).join('')+'</div></div>';
@@ -422,6 +423,7 @@ function stageWord(o){
   return started?['low','○ Being baked']:['available','✓ Paid'];
 }
 function canCancel(o){var e=ev(o.eventId);return o.status==='new'&&Date.now()<Core.toMs(e.cutoff)}
+function ownerMoneyBack(o){var parts=[];if(o.paidCents>0)parts.push(Core.formatCents(o.paidCents)+' refunded to the customer\'s card');if(o.creditUsedCents>0)parts.push(Core.formatCents(o.creditUsedCents)+' store credit returned to the customer');return parts.join(' and ')||'Nothing was charged'}
 function moneyBack(o){var parts=[];if(o.paidCents>0)parts.push(Core.formatCents(o.paidCents)+' goes back to your card');if(o.creditUsedCents>0)parts.push(Core.formatCents(o.creditUsedCents)+' credit goes back to your account');return parts.join(' and ')||'Nothing was charged'}
 /** One order as an expandable row. mode 'list' (My orders) or 'mine' (private link). */
 function orderRow(o,mode,isOpen){
@@ -432,7 +434,7 @@ function orderRow(o,mode,isOpen){
    '<p>Total <b>'+Core.formatCents(o.totalCents)+'</b>'+(o.creditUsedCents>0?(o.paidCents>0?', paid online: '+Core.formatCents(o.paidCents)+' by card and '+Core.formatCents(o.creditUsedCents)+' credit.':', paid with credit.'):', paid online by card.')+'</p>'+stepsHtml(o)+'<p>'+esc(statusPlain(o))+'</p>';
   if(o.status==='new'&&!canCancel(o))h+=errAlert('Orders for this pickup day are closed.');
   var ask=mine?'data-mine-ask="1"':'data-ord-ask="'+esc(o.orderNumber)+'"',yes=mine?'data-mine-yes="1"':'data-ord-yes="'+esc(o.orderNumber)+'"',no=mine?'data-mine-no="1"':'data-ord-no="1"';
-  if(askNow&&canCancel(o))h+='<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div><p class="wl">Check</p><p><b>Cancel order '+esc(o.orderNumber)+'?</b> '+esc(moneyBack(o))+'. Stock is returned.</p><div class="btnrow"><button class="btn" type="button" '+yes+'>Yes, cancel my order</button><button class="btn ghost" type="button" '+no+'>Keep my order</button></div></div></div>';
+  if(askNow&&canCancel(o))h+='<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div><p class="wl">Check: cancel order '+esc(o.orderNumber)+'?</p><p>'+esc(moneyBack(o))+'.</p><div class="btnrow"><button class="btn" type="button" '+yes+'>Yes, cancel my order</button><button class="btn ghost" type="button" '+no+'>Keep my order</button></div></div></div>';
   else{h+='<div class="btnrow"><button class="btn" type="button" data-go="order">Place new order</button>';if(canCancel(o))h+='<button class="btn ghost" type="button" '+ask+'>Cancel my order</button>';h+='</div>'}
   return h+'</div></details>';
 }
@@ -453,7 +455,7 @@ function cancelFromList(num){
 /* ---------- demo card checkout ---------- */
 function renderCheckout(){
   var q=checkoutReq,pre=q.pre,t=pre.totals,e=ev(q.id);
-  var h='<div class="sec"><div class="alert info"><span class="ic" aria-hidden="true">ℹ</span><div><p><b>Demo checkout:</b> in the real system this is the payment provider\'s secure page (for example Stripe or Square). No card details are entered here.</p></div></div></div>';
+  var h='<div class="sec"><div class="alert info"><span class="ic" aria-hidden="true">ℹ</span><div><p><b>Demo checkout.</b> No card details are entered.</p></div></div></div>';
   h+='<div class="sec"><h2>Your order</h2><div class="card lines"><p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, '+slotHtml(q.req.slot)+'</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+(t.savingCents>0?'<p>'+esc("Volume discount ("+t.discountPercent+'% off '+t.discountMinItems+' or more items)')+': <b class="nw">−'+Core.formatCents(t.savingCents)+'</b></p>':'')+
    '<p>Order total <b>'+Core.formatCents(t.totalCents)+'</b></p>'+(pre.creditCents>0?'<p>Credit from '+fmtMD(pre.creditFromMs)+': <b class="nw">−'+Core.formatCents(pre.creditCents)+'</b></p>':'')+'<p>Amount for your card <b>'+Core.formatCents(pre.cardCents)+'</b></p></div><div class="stack"><button class="btn" type="button" data-checkout="paid">Pay '+Core.formatCents(pre.cardCents)+'</button><button class="btn ghost" type="button" data-checkout="cancel">Cancel</button></div></div>';
   $('#checkout-body').innerHTML=h;
@@ -486,7 +488,7 @@ var userEdit='';
 function renderUsers(){
   var all=store.users,live=all.filter(function(u){return u.status!=='removed'}),nInv=all.filter(function(u){return u.status==='invited'}).length;
   var h=msgSec()+'<div class="sec">'+adminBand('users')+'</div>'+'<div class="sec"><details class="card calm flat"><summary aria-expanded="false">What each role can do</summary><div class="secbody"><div class="tw"><table class="g"><thead><tr><th data-w="m">Role</th><th data-w="w">Can see</th><th data-w="w">Can do</th></tr></thead><tbody>'+Core.ROLES.map(function(r){return '<tr><td>'+Core.ROLE_LABELS[r]+'</td><td>'+esc(Core.ROLE_INFO[r].sees)+'</td><td>'+esc(Core.ROLE_INFO[r].does)+'</td></tr>'}).join('')+'</tbody></table></div></div></details></div>'+needsBox('<b>'+live.length+' people have access.</b> '+(nInv?nInv+' invited.':'All have signed in.'),'','<div class="addrow addunder"><button class="btn" type="button" data-invite-open="1">Invite someone</button></div>');
-  if(confirmRemove){var u=Core.findUser(store.users,confirmRemove);h+='<div class="sec"><div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div><p class="wl">Check</p><p><b>Remove '+esc(u.name)+'?</b> They lose access straight away.</p><div class="btnrow"><button class="btn" type="button" data-remove-yes="'+esc(u.email)+'">Remove access</button><button class="btn ghost" type="button" data-remove-no="1">Keep access</button></div></div></div></div>'}
+  if(confirmRemove){var u=Core.findUser(store.users,confirmRemove);h+='<div class="sec"><div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div><p class="wl">Check: remove '+esc(u.name)+'?</p><div class="btnrow"><button class="btn" type="button" data-remove-yes="'+esc(u.email)+'">Remove access</button><button class="btn ghost" type="button" data-remove-no="1">Keep access</button></div></div></div></div>'}
   h+='<div class="sec">';
   if(inviteOpen)h+='<div class="card form panel" id="invite"><h3>Invite someone</h3>'+
     '<div class="field"><label for="u-name">Name</label><input type="text" id="u-name" value="'+esc(inviteForm.name)+'" autocomplete="off"'+fa('u-name')+'>'+fm('u-name')+'</div>'+
@@ -497,7 +499,7 @@ function renderUsers(){
     var self=String(u.email).toLowerCase()===String(session).toLowerCase(),gone=u.status==='removed';
     var act=gone?'':self?'<span class="hint">This is you</span>':'<div class="btnrow tight"><button class="btn ghost" type="button" data-user-edit="'+esc(u.email)+'" aria-label="Edit '+esc(u.name)+'">Edit</button></div>';
     var row='<tr><td>'+esc(u.name)+'</td><td>'+esc(u.email)+'</td><td>'+Core.roleText(Core.userRoles(u))+'</td><td>'+userPill(u)+'</td><td>'+lastSeen(u)+'</td><td>'+act+'</td></tr>';
-    if(userEdit===u.email&&!gone)row+='<tr class="panelrow"><td colspan="6" class="cpanel"><div class="card form panel"><h3>Edit access for '+esc(u.name)+'</h3><div class="field"><span class="lbl">Roles (tick one or more)</span>'+roleChecks(u)+'</div><div class="btnrow"><button class="btn" type="button" data-roles-save="'+esc(u.email)+'">Save changes</button><button class="btn ghost" type="button" data-user-cancel="1">Cancel</button><button class="btn ghost" type="button" data-remove="'+esc(u.email)+'" aria-label="Remove '+esc(u.name)+'">Remove access</button></div></div></td></tr>';
+    if(userEdit===u.email&&!gone)row+='<tr class="panelrow"><td colspan="6" class="cpanel"><div class="card form panel"><h3>Edit '+esc(u.name)+'</h3><div class="field"><label for="ue-name">Name</label><input type="text" id="ue-name" value="'+esc(u.name)+'" autocomplete="off"></div><div class="field"><label for="ue-email">Email</label><input type="text" id="ue-email" inputmode="email" value="'+esc(u.email)+'" autocomplete="off"></div><div class="field"><span class="lbl">Roles (tick one or more)</span>'+roleChecks(u)+'</div>'+(userErr?'<div id="ue-err">'+errAlert(userErr)+'</div>':'')+'<div class="btnrow"><button class="btn" type="button" data-roles-save="'+esc(u.email)+'">Save changes</button><button class="btn ghost" type="button" data-user-cancel="1">Cancel</button><button class="btn ghost" type="button" data-remove="'+esc(u.email)+'" aria-label="Remove '+esc(u.name)+'">Remove access</button></div></div></td></tr>';
     return row}).join('')+'</tbody></table></div></div>';
   $('#users-body').innerHTML=h;fixWidths($('#users-body'));
 }
@@ -524,6 +526,7 @@ function renderOrder(){
   if(closed)msg+='<div class="alert err" role="alert"><span class="ic" aria-hidden="true">⚠</span><div><p>Ordering for '+esc(e.name)+' has closed.</p><p>Choose another pickup date.</p></div></div>';
   if(confirmation&&confirmation.eventId===e.id)msg+=confirmHtml();
   $('#hero-art').innerHTML=heroArt();
+  if(!store.events.some(isOpenNow)&&!confirmation){$('#hero-art').innerHTML=heroArt();$('#hero-sec').style.display='';$('#h-home').classList.remove('sr');$('#order-body').innerHTML='<div class="sec"><p>No pickup dates available.</p></div>';return}
   var cfm=!!(confirmation&&confirmation.eventId===e.id);$('#hero-sec').style.display=cfm?'none':'';$('#h-home').classList.toggle('sr',cfm);
   var h='';
   if(msg)h+='<div class="sec" id="s-msg">'+msg+'</div>';
@@ -532,12 +535,12 @@ function renderOrder(){
   if(custEmail){form.email=custEmail;if(!form.name){var cn=custName();form.name=cn===custEmail?'':cn}}
   h+='<div class="sec"><h2>Your details</h2><div class="card form"><p class="hint">All fields are needed unless marked optional.</p>'+(closed?'<p class="hint"></p>':'')+
    (custEmail&&!nameEdit&&form.name?'<div class="field"><span class="lbl">Your name</span><p class="static"><b id="f-name-t">'+esc(form.name)+'</b> <button class="linkbtn" type="button" data-name-change="1"'+dis+'>Change</button></p></div>':'<div class="field"><label for="f-name">Your name</label><input type="text" id="f-name" autocomplete="name" value="'+esc(form.name)+'"'+(fieldErrors.name?' class="bad" aria-invalid="true" aria-describedby="e-name"':'')+dis+'>'+fe('name')+'</div>')+
-   (custEmail?'<div class="field"><span class="lbl">Your email</span><p class="static" id="f-email-t">'+esc(custEmail)+'</p><span class="hint">Account email.</span></div>':'<div class="field"><label for="f-email">Your email</label><input type="email" id="f-email" autocomplete="email" inputmode="email" value="'+esc(form.email)+'"'+(fieldErrors.email?' class="bad" aria-invalid="true" aria-describedby="e-email"':'')+dis+'>'+fe('email')+'</div>')+'</div></div>';
+   (custEmail?'<div class="field"><span class="lbl">Your email</span><p class="static" id="f-email-t">'+esc(custEmail)+'</p></div>':'<div class="field"><label for="f-email">Your email</label><input type="email" id="f-email" autocomplete="email" inputmode="email" value="'+esc(form.email)+'"'+(fieldErrors.email?' class="bad" aria-invalid="true" aria-describedby="e-email"':'')+dis+'>'+fe('email')+'</div>')+'</div></div>';
   h+='<div class="sec"><h2>Pickup</h2><div class="card place">'+dateChoice()+'<h3 id="slot-l" class="slot-h">Choose your pickup time</h3><div class="field" role="radiogroup" aria-labelledby="slot-l"><div class="slots">';
   var firstSlot=true;e.slots.forEach(function(s){var n=counts[s.label]||0,full=s.capacity&&n>=s.capacity,left=s.capacity-n,note=full?'✕ Full':(left<=2?'⚠ '+left+' space'+(left===1?'':'s')+' left':'');
     var sid=!full&&!closed&&firstSlot?' id="f-slot"':'';if(sid)firstSlot=false;h+='<label class="slot'+(full?' full':'')+'"><input type="radio"'+sid+' name="slot" value="'+esc(s.label)+'"'+(form.slot===s.label?' checked':'')+(full||closed?' disabled':'')+'><span>'+esc(s.label)+(note?' · '+note:'')+'</span></label>'});
   h+='</div>'+fe('slot')+'</div></div></div>';
-  h+='<div class="sec"><h2>Your order</h2><div class="card place"><h3 id="menu-h" tabindex="-1">Menu for '+fmtShort(e.pickup)+'</h3>'+(store.getDiscountRule().on?'<div class="offer" role="note"><b>'+esc(offerText(store.getDiscountRule()))+'.</b> It is taken off at checkout.</div>':'');
+  h+='<div class="sec"><h2>Your order</h2><div class="card place"><h3 id="menu-h" tabindex="-1">Menu for '+fmtShort(e.pickup)+'</h3>'+(store.getDiscountRule().on?'<div class="offer" role="note"><b>'+esc(offerText(store.getDiscountRule()))+'.</b></div>':'');
   menu.forEach(function(m){
     var left=Core.stockLeft(m.stock,sold[m.sku]||0),s=Core.itemStatus(left),q=basket[e.id][m.sku]||0,mx=Math.min(m.maxPerOrder,left);
     h+='<div class="field item '+s.key+'" data-sku="'+m.sku+'">'+art(m.sku)+'<div><h3>'+esc(m.name)+'</h3><p class="desc">'+esc(m.description)+'</p>'+
@@ -546,7 +549,7 @@ function renderOrder(){
      (stepMsg[m.sku]?'<span class="fe" role="status">'+esc(stepMsg[m.sku])+'</span>':left===0?'':'<span class="hint">Max '+m.maxPerOrder+' per order</span>')+'</div></div></div>'});
   h+='</div></div>';
   h+='<div class="sec"><h2>Notes</h2><div class="card form"><div class="field"><label for="f-notes">Notes (optional)</label><textarea id="f-notes" maxlength="400"'+dis+'>'+esc(form.notes)+'</textarea>'+fe('notes')+'</div></div></div>';
-  h+='<div class="sec basket"><h2>Your basket</h2>'+basketInner(e,menu)+'<div><button class="btn wide" id="place"'+(pending?' aria-busy="true"':'')+'>'+(pending?'<span class="spin" aria-hidden="true"></span>Saving your order...':payInfo(e,menu).card>0?'Place order and pay by card':'Place order')+'</button>'+(closed?'<p class="hint">Ordering has closed for this pickup day. Choose another pickup date above.</p>':'<p class="hint">Pay by card when you order.</p>')+'</div></div>';
+  h+='<div class="sec basket"><h2>Your basket</h2>'+basketInner(e,menu)+'<div><button class="btn wide" id="place"'+(pending?' aria-busy="true"':'')+'>'+(pending?'<span class="spin" aria-hidden="true"></span>Saving your order...':payInfo(e,menu).card>0?'Place order and pay by card':'Place order')+'</button>'+(closed?'<p class="hint">Ordering has closed for this pickup day. Choose another pickup date above.</p>':'')+'</div></div>';
   $('#order-body').innerHTML=h;
 }
 /** Credit the signed-in customer can spend, only when the email on the form is their own. */
@@ -571,8 +574,8 @@ function confirmHtml(){
    '<p>Order number</p><div class="onum">'+esc(o.orderNumber)+'</div>'+
    '<p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, <b>'+esc(o.slot)+'</b>.</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+
    (o.discountCents>0?'<p>'+esc(discLine(o))+': <b class="nw">−'+Core.formatCents(o.discountCents)+'</b></p>':'')+
-   '<p>Total <b>'+Core.formatCents(o.totalCents)+'</b>. <span class="pill wide available">✓ Paid</span>'+(o.creditUsedCents>0?' '+(o.paidCents>0?Core.formatCents(o.paidCents)+' by card and '+Core.formatCents(o.creditUsedCents)+' credit.':'Paid with your credit.'):' By card.')+'</p><p>Paid in full.</p>'+
-   '<p>Your private link lets you view or cancel this order. Save it.</p><div class="btnrow"><button class="btn" type="button" data-another="1">Place new order</button><button class="btn ghost" type="button" data-vieworders="'+esc(o.token)+'" data-num="'+esc(o.orderNumber)+'">View my orders</button></div></div>';
+   '<p>Total <b>'+Core.formatCents(o.totalCents)+'</b>. <span class="pill wide available">✓ '+(o.creditUsedCents>0?'Paid':'Paid by card')+'</span>'+(o.creditUsedCents>0?' '+(o.paidCents>0?Core.formatCents(o.paidCents)+' by card and '+Core.formatCents(o.creditUsedCents)+' store credit.':'Paid with store credit.'):'')+'</p>'+
+   '<div class="btnrow"><button class="btn" type="button" data-another="1">Place new order</button><button class="btn ghost" type="button" data-vieworders="'+esc(o.token)+'" data-num="'+esc(o.orderNumber)+'">'+(custEmail?'View my orders':'View or cancel this order')+'</button></div></div>';
 }
 
 /* ---------- placing orders ---------- */
@@ -668,7 +671,7 @@ function trick(kind){
 }
 
 /* ---------- roles: kitchen, counter, admin, reports ---------- */
-var WCLASS={k1:120,k2:112,k3:96,k4:152,k5:192,k6:96,d2:152,ro:208,dd:216,bb:96,v3:224,k2:128,i2:120,x:200,v2:192,m2:120,t2:144,s2:184,e:120,f:112,j:232,o:112,r2:144,u:200,y:208,g:232,h:168,v:232,z:144,n:80,m:128,l:176,p:208,t:168,q:72,w:264,k:88,s:64,a:64,i:176};
+var WCLASS={z0:112,z1:104,z2:100,z3:148,z4:88,k1:120,k2:112,k3:96,k4:152,k5:192,k6:96,d2:152,ro:208,dd:216,bb:96,v3:224,k2:128,i2:120,x:200,v2:192,m2:120,t2:144,s2:184,e:120,f:112,j:232,o:112,r2:144,u:200,y:208,g:232,h:168,v:232,z:144,n:80,m:128,l:176,p:208,t:168,q:72,w:264,k:88,s:64,a:64,i:176};
 var HCLS={'Sales':'m','Card taken':'z','Refunds':'z','Net':'f','Waste value':'m','Amount':'m','Price':'n','Discount':'m','Total':'k','Actions':'m','Roles':'ro','Last active':'z','SKU':'n','Name':'e','Product':'w','Image':'m','Change':'m','Item':'l','Price ($)':'k','Max per order':'m','Available':'m','Not picked up':'n','Baked':'u','Orders':'n','Stock':'k','Sold':'s','Left':'q','Availability':'p','Active':'a','Order number':'m','Event':'n','Created':'m','Discount ($)':'m','Not picked up (% of ordered)':'l','Total':'k','Pickup time':'t2','Items':'j','Total ($)':'n','Status':'s2','Action':'m','Ref':'m','Email':'l','Notes':'l','Payment':'m','Pickup':'m','Order cutoff':'l','Quantity':'n','Ordered':'n','Picked up':'n','Not picked up':'n','To pick up':'n','Sales ($)':'m','Rank':'n','Waste value ($)':'m','Measure':'l','Amount ($)':'m','Outcome':'m'};
 function nOrders(id){return Core.ordersFor(store.orders,id).filter(function(o){return o.status!=='cancelled'}).length}
 function needsBox(big,decide,extra){return '<div class="sec"><div class="card needs" role="status"><p class="big">'+big+'</p>'+(decide&&!/^Use this/.test(decide)?'<p class="decide">'+decide+'</p>':'')+'</div>'+(extra||'')+'</div>'}
@@ -728,7 +731,7 @@ function fixWidths(root){
     t.querySelectorAll('tbody tr').forEach(function(tr){[].forEach.call(tr.children,function(td,i){td.setAttribute('data-label',heads[i]||'');var hd=heads[i]||'';td.classList.remove('cn','cp','cf','ca','cw');td.classList.add(/^Actions?$/.test(hd)?'ca':/^(Status|Availability|Outcome|Payment)$/.test(hd)?'cp':i===0?'cn':'cf');if(td.classList.contains('cf')&&(td.querySelector('br,ul,ol,div,p')||td.textContent.trim().length>40))td.classList.add('cw')})})});
 }
 
-function bakeCell(r){return '<span class="bakestep"><button class="btn ghost" type="button" data-bakeby="'+esc(r.sku)+':-1" aria-label="One fewer '+esc(r.name)+' baked"'+'>−</button><input type="number" min="0" max="'+r.qty+'" class="num" id="b-'+esc(r.sku)+'"'+fa('b-'+r.sku)+' data-bake="'+esc(r.sku)+'" value="'+r.baked+'" aria-label="'+esc(r.name)+' baked, out of '+r.qty+'"><button class="btn ghost" type="button" data-bakeby="'+esc(r.sku)+':1" aria-label="One more '+esc(r.name)+' baked"'+'>+</button>'+fm('b-'+r.sku)+'</span>'}
+function bakeCell(r){return '<span class="bakestep"><button class="btn ghost" type="button" data-bakeby="'+esc(r.sku)+':-1" aria-label="One fewer '+esc(r.name)+' baked"'+'>−</button><input type="number" min="0" max="'+r.qty+'" class="num" id="b-'+esc(r.sku)+'"'+fa('b-'+r.sku)+' data-bake="'+esc(r.sku)+'" value="'+r.baked+'" aria-label="'+esc(r.name)+' baked, out of '+r.qty+'"><button class="btn ghost" type="button" data-bakeby="'+esc(r.sku)+':1" aria-label="One more '+esc(r.name)+' baked"'+(r.baked>=r.qty?' disabled':'')+'>+</button>'+fm('b-'+r.sku)+'</span>'}
 function bakePill(r){var k={notstarted:['closed','○ Not started'],inprogress:['low','○ In progress ('+r.baked+' of '+r.qty+')'],baked:['available','✓ Baked']}[r.status];return '<span class="pill wide '+k[0]+'">'+k[1]+'</span>'}
 function bakeSet(sku,n){
   var r=Core.runSync(Core.bakeGen(store,{eventId:staffEvent,sku:sku,baked:n,actor:session}),fakeLock);
@@ -748,9 +751,9 @@ function renderPacking(){
   var e=ev(staffEvent),open=isOpenNow(e),pk=Core.packingList(store.orders,store.menu,e),lock=e.status==='done';
   var packed=pk.filter(function(r){return store.getOrder(r.orderNumber).packedAt}).length,n=pk.length;
   var h=msgSec()+'<div class="sec">'+dateField('p-date',staffEvent,false,false,days)+'</div>'+needsBox('<b>'+packed+' of '+n+' order'+(n===1?'':'s')+' packed.</b> '+(n-packed)+' to go.');
-  h+='<div class="sec"><h2>Packing list by pickup time</h2>'+(pk.length?table([['Order','','m'],['Pickup time','','t2'],['Name','','e'],['Items','','v2'],['Notes','','bb'],['Status','','s2'],['Action','','f']],pk.map(function(r){var o=store.getOrder(r.orderNumber),gate=o.packedAt?'':Core.bakedGate(o,store.orders,store.menu),st=statusText(o);
+  h+='<div class="sec"><h2>Packing list by pickup time</h2>'+(pk.length?table([['Name','','e'],['Order','','m'],['Pickup time','','t2'],['Items','','v2'],['Notes','','bb'],['Status','','s2'],['Action','','f']],pk.map(function(r){var o=store.getOrder(r.orderNumber),gate=o.packedAt?'':Core.bakedGate(o,store.orders,store.menu),st=statusText(o);
     var act=lock?'':o.packedAt?(o.status==='new'?'<button class="btn ghost" type="button" data-act="unpack" data-num="'+esc(o.orderNumber)+'">Undo packed</button>':''):gate?'':'<button class="btn" type="button" data-act="pack" data-num="'+esc(o.orderNumber)+'">Mark as packed</button>';
-    return '<tr><td>'+esc(r.orderNumber)+'</td><td>'+slotHtml(r.slot)+'</td><td>'+esc(r.name)+'</td><td><span class="cv">'+r.items.map(function(i){return esc(i.qty+' × ')+nb(i.name)}).join('<br>')+'</span></td><td>'+esc(r.notes)+'</td><td>'+st+'</td><td>'+act+'</td></tr>'}),true):'<p>None.</p>')+'</div>';
+    return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.orderNumber)+'</td><td>'+slotHtml(r.slot)+'</td><td><span class="cv">'+r.items.map(function(i){return esc(i.qty+' × ')+nb(i.name)}).join('<br>')+'</span></td><td>'+esc(r.notes)+'</td><td>'+st+'</td><td>'+act+'</td></tr>'}),true):'<p>None.</p>')+'</div>';
   $('#packing-body').innerHTML=h;fixWidths($('#packing-body'));
 }
 
@@ -769,16 +772,16 @@ function renderCounter(){
   list=list.slice().sort(ord);
   var items=function(o){return o.notes?'<div class="stk">'+itemsHtml(o)+'<span class="sub">Notes: '+esc(o.notes)+'</span></div>':itemsHtml(o)};
   var heads,row,noact='<span class="hint">On pickup day</span>';
-  if(counterTab==='paid'){heads=[['Order','','m'],['Name'],['Items'],['Picked up'],['Action']];
-    row=function(o){return '<td>'+esc(o.orderNumber)+'</td><td>'+esc(o.name)+'</td><td>'+items(o)+'</td><td>'+fmtTime(Date.parse(o.collectedAt))+'</td><td>'+(locked?'':'<button class="btn ghost" data-act="undo" data-num="'+o.orderNumber+'">Undo</button>')+'</td>'}}
-  else if(counterTab==='missed'){heads=[['Order','','m'],['Pickup time'],['Name'],['Items'],['Outcome'],['Action']];
-    row=function(o){var ps=Core.payState(o);return '<td>'+esc(o.orderNumber)+'</td><td>'+slotHtml(o.slot)+'</td><td>'+esc(o.name)+'</td><td>'+itemsHtml(o)+'</td><td>'+(ps==='refunded'?'Refunded':ps==='credit'?'Store credit':'')+'</td><td>'+(ps==='refunded'?'<span class="sub">Refunded'+(o.refundedAt?' on '+fmtMDY(Date.parse(o.refundedAt)):'')+'</span>':locked?'':'<button class="btn ghost" data-act="undo" data-num="'+o.orderNumber+'">Undo</button>')+'</td>'}}
-  else{heads=[['Order','','m'],['Pickup time'],['Name'],['Items'],['Action','','x']];
-    row=function(o){var op=!!ctrOpen[o.orderNumber]&&arrived;return '<td>'+esc(o.orderNumber)+'</td><td>'+slotHtml(o.slot)+'</td><td>'+(locked||!arrived?esc(o.name):'<button class="rowtoggle" type="button" data-rowopen="'+esc(o.orderNumber)+'" aria-expanded="'+op+'" aria-label="'+(op?'Hide':'Show')+' more actions for '+esc(o.name)+'">'+esc(o.name)+'</button>')+'</td><td>'+items(o)+'</td><td>'+(locked?'':arrived?'<button class="btn" data-act="collect" data-num="'+o.orderNumber+'">Mark picked up</button>':noact)+'</td>'+(op&&!locked?'</tr><tr class="panelrow"><td colspan="5" class="cpanel"><div class="card form panel"><div class="btnrow"><button class="btn ghost" data-act="noshow" data-num="'+o.orderNumber+'">Not picked up</button></div></div></td>':'')}}
+  if(counterTab==='paid'){heads=[['Name'],['Order','','m'],['Items'],['Picked up'],['Action']];
+    row=function(o){return '<td>'+esc(o.name)+'</td><td>'+esc(o.orderNumber)+'</td><td>'+items(o)+'</td><td>'+fmtTime(Date.parse(o.collectedAt))+'</td><td>'+(locked?'':'<button class="btn ghost" data-act="undo" data-num="'+o.orderNumber+'">Undo</button>')+'</td>'}}
+  else if(counterTab==='missed'){heads=[['Name'],['Order','','m'],['Pickup time'],['Items'],['Outcome'],['Action']];
+    row=function(o){var ps=Core.payState(o);return '<td>'+esc(o.name)+'</td><td>'+esc(o.orderNumber)+'</td><td>'+slotHtml(o.slot)+'</td><td>'+itemsHtml(o)+'</td><td>'+(ps==='refunded'?'Refunded':ps==='credit'?'Store credit':'')+'</td><td>'+(ps==='refunded'?'<span class="sub">Refunded'+(o.refundedAt?' on '+fmtMDY(Date.parse(o.refundedAt)):'')+'</span>':locked?'':'<button class="btn ghost" data-act="undo" data-num="'+o.orderNumber+'">Undo</button>')+'</td>'}}
+  else{heads=[['Name'],['Order','','m'],['Pickup time'],['Items'],['Action','','x']];
+    row=function(o){var op=!!ctrOpen[o.orderNumber]&&arrived;return '<td>'+(locked||!arrived?esc(o.name):'<button class="rowtoggle" type="button" data-rowopen="'+esc(o.orderNumber)+'" aria-expanded="'+op+'" aria-label="'+(op?'Hide':'Show')+' more actions for '+esc(o.name)+'">'+esc(o.name)+'</button>')+'</td><td>'+esc(o.orderNumber)+'</td><td>'+slotHtml(o.slot)+'</td><td>'+items(o)+'</td><td>'+(locked?'':arrived?'<button class="btn" data-act="collect" data-num="'+o.orderNumber+'">Mark picked up</button>':noact)+'</td>'+(op&&!locked?'</tr><tr class="panelrow"><td colspan="5" class="cpanel"><div class="card form panel"><div class="btnrow"><button class="btn ghost" data-act="noshow" data-num="'+o.orderNumber+'">Not picked up</button></div></div></td>':'')}}
   h+='<div class="sec"><h2>'+ttl+'</h2>'+(list.length?table(heads,list.map(function(o){return '<tr>'+row(o)+'</tr>'}),true):'<p>None.</p>')+'</div>';
   if(counterTab==='ready'){
     [['waiting','Waiting for baking',wait,'npOpen'],['topack','Ready to pack',topack,'tpOpen']].forEach(function(x){if(!x[2].length)return;var op=x[0]==='waiting'?npOpen:tpOpen;
-      h+='<div class="sec"><details class="card calm flat" id="'+x[0]+'"'+(op?' open':'')+'><summary aria-expanded="'+op+'">'+x[1]+'<span class="cnt">('+x[2].length+')</span></summary><div class="secbody">'+table([['Order','','m'],['Pickup time'],['Name'],['Items'],['Status']],x[2].slice().sort(ord).map(function(o){return '<tr><td>'+esc(o.orderNumber)+'</td><td>'+slotHtml(o.slot)+'</td><td>'+esc(o.name)+'</td><td>'+itemsHtml(o)+'</td><td>'+statusText(o)+'</td></tr>'}),true)+'</div></details></div>'});
+      h+='<div class="sec"><details class="card calm flat" id="'+x[0]+'"'+(op?' open':'')+'><summary aria-expanded="'+op+'">'+x[1]+'<span class="cnt">('+x[2].length+')</span></summary><div class="secbody">'+table([['Name'],['Order','','m'],['Pickup time'],['Items'],['Status']],x[2].slice().sort(ord).map(function(o){return '<tr><td>'+esc(o.name)+'</td><td>'+esc(o.orderNumber)+'</td><td>'+slotHtml(o.slot)+'</td><td>'+itemsHtml(o)+'</td><td>'+statusText(o)+'</td></tr>'}),true)+'</div></details></div>'});
   }
   $('#counter-body').innerHTML=h;fixWidths($('#counter-body'));
 }
@@ -788,7 +791,7 @@ function noshowCard(o,inner){
     h=inner?'<div class="stk">'+(o.payNote?'<p>Reason: '+esc(o.payNote)+'</p>':''):'<div class="card lines"><p><b>'+esc(o.name)+'</b>, '+amt+'. Pickup '+fmtDay(e.pickup)+'. <span class="pill closed">'+(k==='refunded'?'✕ Refunded':'○ Store credit')+'</span></p>'+(o.payNote?'<p>Note: '+esc(o.payNote)+'</p>':'');
   if(k==='refunded')return h+'<p>Refunded'+(o.refundedAt?' on '+fmtMDY(Date.parse(o.refundedAt)):'')+(o.refundedBy?' by '+esc(o.refundedBy):'')+'. A refund cannot be undone.</p></div>';
   if(lk)return h+'<p>Day closed. This order cannot change.</p></div>';
-  if(ask)return h+'<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div class="stk"><p class="wl">Check</p><p><b>Change to a refund of '+amt+' to '+esc(o.name)+'?</b> The money leaves the net sales. A refund cannot be undone.</p><div class="field"><label for="pay-note">Note (optional)</label><input type="text" id="pay-note" maxlength="200" value="'+esc(payNote)+'" autocomplete="off"></div><div class="stack"><button class="btn" type="button" data-payok="1">Yes, refund</button><button class="btn ghost" type="button" data-payno="1">Go back</button></div></div></div></div>';
+  if(ask)return h+'<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div class="stk"><p class="wl">Check: change to a refund of '+amt+' for '+esc(o.name)+'?</p><p>The money leaves the net sales. A refund cannot be undone.</p><div class="field"><label for="pay-note">Note (optional)</label><input type="text" id="pay-note" maxlength="200" value="'+esc(payNote)+'" autocomplete="off"></div><div class="stack"><button class="btn" type="button" data-payok="1">Yes, refund</button><button class="btn ghost" type="button" data-payno="1">Go back</button></div></div></div></div>';
   return h+'<div class="stack">'+(rec?'':'<button class="btn" type="button" data-payask="refund:'+esc(o.orderNumber)+'">Change to refund</button>')+'<button class="btn ghost" type="button" data-reason-ask="uncredit:'+esc(o.orderNumber)+'">Undo credit</button></div>'+(rec?'<p class="hint">Day reconciled. Reopen it in Reports to change this to a refund.</p>':'')+'</div>';
 }
 function doAction(num,action,method,note){
@@ -802,11 +805,11 @@ function doAction(num,action,method,note){
 function kpi(n,l){return '<div class="card kpi"><span class="kpin">'+n+'</span><span class="kpil">'+l+'</span></div>'}
 function daySummaryHtml(x){
   var done=x.status==='done',sm=done&&x.summary?x.summary:Core.daySummary(store.orders,store.menu,x.id);
-  var h='<div class="sec"><h2>Day summary: '+esc(x.name)+'</h2><div class="kpis">'+kpi(sm.sold,'Items sold')+kpi(sm.collected,'Items picked up')+kpi(sm.notCollected,'Items not picked up')+kpi(Core.formatCents(sm.wasteCents),'Waste ($)')+kpi(Core.formatCents(sm.netSalesCents),'Net sales ($)')+'</div>';
+  var h='<div class="sec"><h2>Day summary: '+esc(x.name)+'</h2><div class="sumlines">'+[['Items sold',sm.sold],['Picked up',sm.collected],['Not picked up',sm.notCollected],['Waste at menu price',Core.formatCents(sm.wasteCents)],['Net sales',Core.formatCents(sm.netSalesCents)]].map(function(r){return '<p><span>'+r[0]+'</span><b>'+r[1]+'</b></p>'}).join('')+'</div>';
   h+='';
   if(done)h+=okAlert('<b>This day is closed and locked.</b> Closed on '+fmtDay(Date.parse(x.closedAt))+'. The numbers and orders can no longer change.');
-  else if(confirmClose)h+='<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div><p class="wl">Check</p><p><b>Lock '+esc(x.name)+'?</b> Numbers are saved. Orders cannot change.</p><div class="stack"><button class="btn" type="button" data-closeday-yes="'+x.id+'">Lock the day</button><button class="btn ghost" type="button" data-closeday-no="1">Keep open</button></div></div></div>';
-  else{if(sm.waiting)h+='<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div><p class="wl">Check</p><p><b>'+sm.waiting+' item'+(sm.waiting===1?'':'s')+' still waiting for pickup.</b> The Counter marks each order before the day closes. '+(ownerCan()?'<button class="linkbtn" type="button" data-goto="office:orders:'+x.id+'">Open in Orders</button>':'The owner can change this.')+'</p></div></div>';
+  else if(confirmClose)h+='<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div><p class="wl">Check: close '+fmtMD(x.pickup)+'?</p><div class="stack"><button class="btn" type="button" data-closeday-yes="'+x.id+'">Close day</button><button class="btn ghost" type="button" data-closeday-no="1">Keep open</button></div></div></div>';
+  else{if(sm.waiting)h+='<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div><p class="wl">Check: '+sm.waiting+' item'+(sm.waiting===1?'':'s')+' still waiting for pickup.</p><p>The Counter marks each order before the day closes. '+(ownerCan()?'<button class="linkbtn" type="button" data-goto="office:orders:'+x.id+'">Open in Orders</button>':'The owner can change this.')+'</p></div></div>';
     var why=Core.closeDayCheck(x,store.orders.filter(function(o){return o.eventId===x.id}),store.getMenu(x.id),Date.now(),store.getRecon(x.id));
     h+='<div class="stk"><button class="btn" type="button" data-closeday="'+x.id+'">Close day</button>'+(why&&!sm.waiting?'<p class="hint" id="close-why">Not ready yet: '+esc(why.replace(/^/,''))+'</p>':'')+'</div>'}
   return h+'<div><button class="btn ghost" type="button" data-daysum-close="1">Hide summary</button></div></div>';
@@ -820,7 +823,7 @@ function closeTheDay(id){
   renderOffice();
 }
 function setupProblems(){return Core.checkSetup(store.events,store.menu)}
-var tpOpen=false,ctrOpen={},nameEdit=false,ordDay='all',ordFilter='',ordOpenS={},reasonAsk=null,histLog={};
+var tpOpen=false,ctrOpen={},nameEdit=false,ordPer='all',ordFrom='',ordTo='',ordErr='',ordFilter='',ordOpenS={},reasonAsk=null,histLog={};
 function histItems(o){var out=[{at:Date.parse(o.createdAt),text:'Placed and paid by '+o.name+'.'}];
   if(o.packedAt)out.push({at:Date.parse(o.packedAt),text:'Marked packed.'});
   if(o.collectedAt&&o.status==='collected')out.push({at:Date.parse(o.collectedAt),text:'Marked picked up.'});
@@ -833,8 +836,8 @@ function staffPanel(o){
   h+='<p class="hint">'+num+' · '+esc(o.email)+' · '+esc(e.name)+', pickup '+fmtDay(e.pickup)+', '+slotHtml(o.slot)+' · '+esc(o.payment)+'</p>';
   h+='<p>'+itemsHtml(o)+'</p>'+(o.discountCents>0?'<p>'+esc(discLine(o))+': <b class="nw">−'+Core.formatCents(o.discountCents)+'</b></p>':'')+(o.notes?'<p>Notes: '+esc(o.notes)+'</p>':'')+'<p>Total <b>'+Core.formatCents(o.totalCents)+'</b></p>'+stepsHtml(o);
   if(reasonAsk&&reasonAsk.num===o.orderNumber){
-    var lab={cancel:'Cancel this order',uncredit:'Undo this credit'}[reasonAsk.action];
-    h+='<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div class="reasonbox"><p class="wl">Check</p><p><b>'+lab+'?</b> '+(reasonAsk.action==='cancel'?esc(moneyBack(o))+'. Stock is returned.':'The order returns to Ready for pickup.')+'</p><div class="field"><label for="ord-reason">Reason</label><input type="text" id="ord-reason" maxlength="200" autocomplete="off"'+fa('ord-reason')+'>'+fm('ord-reason')+'<span class="hint">Logged in History.</span></div><div class="btnrow"><button class="btn" type="button" data-reason-yes="1">'+lab+'</button><button class="btn ghost" type="button" data-reason-no="1">Go back</button></div></div></div>';
+    var lab={cancel:'Cancel order',uncredit:'Undo credit'}[reasonAsk.action];
+    h+='<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div class="reasonbox"><p class="wl">Check: '+lab.toLowerCase()+(reasonAsk.action==='cancel'?' ':' for ')+esc(num)+'?</p><p>'+(reasonAsk.action==='cancel'?esc(ownerMoneyBack(o))+'.':'The order returns to Ready for pickup.')+'</p><div class="field"><label for="ord-reason">Reason</label><input type="text" id="ord-reason" maxlength="200" autocomplete="off"'+fa('ord-reason')+'>'+fm('ord-reason')+'</div><div class="btnrow"><button class="btn" type="button" data-reason-yes="1">'+lab+'</button><button class="btn ghost" type="button" data-reason-no="1">Go back</button></div></div></div>';
   }else if(o.status==='new')h+='<div class="btnrow"><button class="btn ghost" type="button" data-reason-ask="cancel:'+num+'">Cancel order</button></div>';
   else if(Core.orderStage(o)==='noshow')h+=noshowCard(o,true);
   var hi=histItems(o);
@@ -843,13 +846,48 @@ function staffPanel(o){
 }
 function staffRow(o){
   var isOpen=!!ordOpenS[o.orderNumber];
-  return '<details class="card ordrow staff" id="srow-'+esc(o.orderNumber)+'" data-sord="'+esc(o.orderNumber)+'"'+(isOpen?' open':'')+'><summary aria-expanded="'+isOpen+'"><span class="ot2">'+esc(o.name)+'</span><span class="od2">'+esc(o.orderNumber)+' · '+o.lines.map(function(l){var m=store.menu.filter(function(x){return x.eventId===o.eventId&&x.sku===l.sku})[0];return l.qty+' × '+(m?m.name:l.sku)}).join(', ')+' · '+Core.formatCents(o.totalCents)+'</span><span class="op">'+statusText(o)+'</span></summary><div class="secbody">'+staffPanel(o)+'</div></details>';
+  return '<details class="card ordrow staff" id="srow-'+esc(o.orderNumber)+'" data-sord="'+esc(o.orderNumber)+'"'+(isOpen?' open':'')+'><summary aria-expanded="'+isOpen+'"><span class="ot2">'+esc(o.name)+'</span><span class="od2">'+esc(o.orderNumber)+' · '+fmtMD(ev(o.eventId).pickup)+', '+esc(o.slot)+' · '+o.lines.map(function(l){var m=store.menu.filter(function(x){return x.eventId===o.eventId&&x.sku===l.sku})[0];return l.qty+' × '+(m?m.name:l.sku)}).join(', ')+' · '+Core.formatCents(o.totalCents)+'</span><span class="op">'+statusText(o)+'</span></summary><div class="secbody">'+staffPanel(o)+'</div></details>';
 }
 var setEdit=null,menuEdit=null,menuAdd=false,menuDraft=null;
+function pad2(n){return (n<10?'0':'')+n}
+function toYMD(ms){var d=new Date(ms);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+function toLocalDT(ms){var d=new Date(ms);return toYMD(ms)+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes())}
+function dayForm(x){
+  var d=dayDraft&&dayDraft.id===(x?x.id:'new')?dayDraft:null,v=function(k,def){return d?d[k]:def};
+  var st=x?evState(x):'draft',slots=x?x.slots.map(function(q){return q.label+': '+q.capacity}).join('\n'):'9:00 am to 10:00 am: 6\n10:00 am to 11:00 am: 6';
+  var done=x&&x.status==='done';
+  var err=dayErrs.length?'<div class="alert err" role="alert" id="day-err"><span class="ic" aria-hidden="true">⚠</span><div><p>'+checkLead(dayErrs.length)+'</p><ul>'+dayErrs.map(function(m){return '<li>'+esc(m)+'</li>'}).join('')+'</ul></div></div>':'';
+  return '<div class="card form panel" id="dd-panel"><h3>'+(x?'Edit '+esc(x.name):'Add pickup day')+'</h3>'+err+
+   '<div class="field"><label for="dd-name">Name</label><input type="text" id="dd-name" value="'+esc(v('name',x?x.name:''))+'" autocomplete="off"></div>'+
+   '<div class="field"><label for="dd-pickup">Pickup date</label><input type="date" id="dd-pickup" value="'+esc(v('pickup',x?toYMD(x.pickup):''))+'"></div>'+
+   '<div class="field"><label for="dd-cutoff">Order cutoff</label><input type="datetime-local" id="dd-cutoff" value="'+esc(v('cutoff',x?toLocalDT(Core.toMs(x.cutoff)):''))+'"></div>'+
+   '<div class="field"><label for="dd-slots">Pickup times (one per line, time and orders)</label><textarea id="dd-slots" rows="3">'+esc(v('slots',slots))+'</textarea></div>'+
+   '<div class="btnrow">'+(done?'':'<button class="btn" type="button" data-day-save="'+(x?x.id:'new')+'">'+(x?'Save changes':'Add pickup day')+'</button>')+
+   (x&&x.status==='draft'?'<button class="btn ghost" type="button" data-announce="'+x.id+'">Publish</button>':'')+
+   (x&&x.status!=='draft'&&st==='open'?'<button class="btn ghost" type="button" data-closenow="'+x.id+'">Close orders</button>':'')+
+   (x&&x.status!=='draft'?'<button class="btn ghost" type="button" data-daysum="'+x.id+'">Day summary</button>':'')+
+   '<button class="btn ghost" type="button" data-day-cancel="1">Cancel</button></div></div>';
+}
+function daySave(which){
+  var d={id:which,name:$('#dd-name').value,pickup:$('#dd-pickup').value,cutoff:$('#dd-cutoff').value,slots:$('#dd-slots').value},errs=[];
+  var pk=d.pickup?new Date(d.pickup+'T00:00:00').getTime():NaN,ct=d.cutoff?new Date(d.cutoff).getTime():NaN,slots=[];
+  if(!d.name.trim())errs.push('Enter a name for the pickup day.');
+  if(isNaN(pk))errs.push('Enter the pickup date.');
+  if(isNaN(ct))errs.push('Enter the order cutoff date and time.');
+  else if(!isNaN(pk)&&ct>=pk)errs.push('The order cutoff must be before the pickup date.');
+  d.slots.split('\n').forEach(function(l){l=l.trim();if(!l)return;var m=l.match(/^(.+):\s*(\d+)$/);if(!m||Number(m[2])<1)errs.push('Write each pickup time like 9:00 am to 10:00 am: 6.');else slots.push({label:m[1].trim(),capacity:Number(m[2])})});
+  if(!slots.length&&!errs.some(function(e){return /pickup time like/.test(e)}))errs.push('Add at least one pickup time, like 9:00 am to 10:00 am: 6.');
+  if(errs.length){dayDraft=d;dayErrs=errs;return renderOffice()}
+  var x;
+  if(which==='new'){var n=store.events.reduce(function(a,e){var k=+String(e.id).replace(/\D/g,'');return k>a?k:a},0)+1;x={id:'E'+n,name:d.name.trim(),pickup:pk,cutoff:new Date(ct).toISOString(),status:'draft',slots:slots};store.events.push(x);store.events.sort(function(a,b){return a.pickup-b.pickup})}
+  else{x=ev(which);x.name=d.name.trim();x.pickup=pk;x.cutoff=new Date(ct).toISOString();x.slots=slots}
+  dayEdit=null;dayDraft=null;dayErrs=[];toast('Pickup day saved: '+x.name+', '+fmtMD(x.pickup)+'.');renderOffice();
+}
 function menuForm(m,ix){
   var d=menuDraft&&menuDraft.ix===ix?menuDraft:null,v=function(k,def){return d?d[k]:def},pre=m?'me':'ma',has=m?userImgs[m.sku]!=='':false;
   var f='<div class="card form panel" id="'+pre+'-panel"><h3>'+(m?'Edit '+esc(m.name):'Add a menu item')+'</h3>'+
    '<div class="field"><label for="'+pre+'-name">Name</label><input type="text" id="'+pre+'-name" value="'+esc(v('name',m?m.name:''))+'"'+fa(pre+'-name')+'>'+fm(pre+'-name')+'</div>'+
+   '<div class="field"><label for="'+pre+'-desc">Description</label><input type="text" id="'+pre+'-desc" maxlength="80" value="'+esc(v('desc',m?m.description||'':''))+'"></div>'+
    '<div class="field"><label for="'+pre+'-price">Price</label><input type="text" inputmode="decimal" id="'+pre+'-price" value="'+esc(v('price',m?(m.priceCents/100).toFixed(2):''))+'"'+fa(pre+'-price')+'><span class="hint">For example 6.50</span>'+fm(pre+'-price')+'</div>'+
    '<div class="field"><label for="'+pre+'-stock">Stock</label><input type="text" inputmode="numeric" id="'+pre+'-stock" value="'+esc(v('stock',m?String(m.stock):''))+'"'+fa(pre+'-stock')+'>'+fm(pre+'-stock')+'</div>'+
    '<div class="field"><label for="'+pre+'-max">Max per order</label><input type="text" inputmode="numeric" id="'+pre+'-max" value="'+esc(v('max',m?String(m.maxPerOrder):''))+'"'+fa(pre+'-max')+'>'+fm(pre+'-max')+'</div>'+
@@ -857,7 +895,7 @@ function menuForm(m,ix){
    '<div class="btnrow"><button class="btn" type="button" data-menu-save="'+(m?ix:'new')+'">'+(m?'Save changes':'Add item')+'</button><button class="btn ghost" type="button" data-menu-cancel="1">Cancel</button></div></div>';
   return f;
 }
-function menuRead(pre){return {name:$('#'+pre+'-name').value,price:$('#'+pre+'-price').value,stock:$('#'+pre+'-stock').value,max:$('#'+pre+'-max').value,active:pre==='me'?$('#me-active').checked:true}}
+function menuRead(pre){return {name:$('#'+pre+'-name').value,desc:$('#'+pre+'-desc').value,price:$('#'+pre+'-price').value,stock:$('#'+pre+'-stock').value,max:$('#'+pre+'-max').value,active:pre==='me'?$('#me-active').checked:true}}
 function menuSave(which){
   var pre=which==='new'?'ma':'me',d=menuRead(pre),errs=[],ix=which==='new'?null:+which;d.ix=ix;
   if(!d.name.trim())errs.push({id:pre+'-name',message:'Enter a name for the item.'});
@@ -869,22 +907,36 @@ function menuSave(which){
   var e=ev(staffEvent);if(e&&e.status==='done'){staffMsg=errAlert('This pickup day is closed and locked. The menu can no longer change.');menuEdit=null;menuAdd=false;return renderOffice()}
   var m,msg;
   if(which==='new'){var base=d.name.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10)||'ITEM',sku=base,k=2;while(store.menu.some(function(q){return q.eventId===staffEvent&&q.sku===sku}))sku=base+(k++);
-    m={eventId:staffEvent,sku:sku,name:d.name.trim(),description:'',priceCents:c,stock:n,maxPerOrder:x,active:true,baked:0};store.menu.push(m);basket[staffEvent]=basket[staffEvent]||{};msg='Menu item added: '+m.name+', '+Core.formatCents(c)+', stock '+n+'.';menuAdd=false}
-  else{m=store.menu[ix];m.name=d.name.trim();m.priceCents=c;m.stock=n;m.maxPerOrder=x;m.active=d.active;msg='Menu item saved: '+m.name+', '+Core.formatCents(c)+', stock '+n+', max '+x+' per order.';menuEdit=null}
-  var soldN=soldFor(staffEvent)[m.sku]||0,keep=n<soldN?' Stock is below what is already sold ('+soldN+'), so new orders for this item are refused. Existing orders stay.':'';
+    m={eventId:staffEvent,sku:sku,name:d.name.trim(),description:d.desc.trim(),priceCents:c,stock:n,maxPerOrder:x,active:true,baked:0};store.menu.push(m);basket[staffEvent]=basket[staffEvent]||{};msg='Menu item added: '+m.name+', '+Core.formatCents(c)+', stock '+n+'.';menuAdd=false}
+  else{m=store.menu[ix];m.name=d.name.trim();m.description=d.desc.trim();m.priceCents=c;m.stock=n;m.maxPerOrder=x;m.active=d.active;msg='Menu item saved: '+m.name+', '+Core.formatCents(c)+', stock '+n+', max '+x+' per order.';menuEdit=null}
+  var soldN=soldFor(staffEvent)[m.sku]||0,keep=n<soldN?' Stock is below the quantity sold ('+soldN+').':'';
   toast(msg+keep);render();
 }
+function ordCtl(){
+  var pre=[['all','All upcoming'],['thismonth','This month'],['lastmonth','Last month'],['thisquarter','This quarter'],['thisyear','This year']];
+  var h='<div class="sec"><div class="field"><span class="lbl" id="ordper-l">Period</span><div class="seg periods" role="group" aria-labelledby="ordper-l">'+pre.map(function(x){return '<button type="button" class="segb" data-ordper="'+x[0]+'" aria-pressed="'+(x[0]===ordPer)+'">'+x[1]+'</button>'}).join('')+'</div></div>';
+  h+='<div class="pair"><div class="field"><label for="o-from">From</label><input type="text" inputmode="numeric" placeholder="Dec 31, 2026" autocomplete="off" id="o-from" value="'+esc(ordPer==='all'?'':ordFrom)+'"></div><div class="field"><label for="o-to">To</label><input type="text" inputmode="numeric" placeholder="Dec 31, 2026" autocomplete="off" id="o-to" value="'+esc(ordPer==='all'?'':ordTo)+'"></div></div>';
+  if(ordErr)h+=errAlert(ordErr);
+  return h+'</div>';
+}
 function ordersData(){
-  var dl=staffDays();if(ordDay!=='all'&&!dl.some(function(e){return e.id===ordDay}))ordDay='all';
-  var ids=ordDay==='all'?dl.map(function(e){return e.id}):[ordDay];
+  var dl=staffDays(),ids,rgO={ok:true};ordErr='';
+  if(ordPer==='all'){ids=dl.map(function(e){return e.id})}
+  else{
+    if(ordPer!=='custom'){var rs1=rangeStrs(ordPer);ordFrom=rs1[0];ordTo=rs1[1]}
+    var f1=usToIso(ordFrom),t1=usToIso(ordTo);
+    if((ordFrom&&!f1)||(ordTo&&!t1))rgO={ok:false,message:(ordFrom&&!f1)?'Type the From date like Dec 13, 2026.':'Type the To date like Dec 13, 2026.'};
+    else rgO=Core.periodRange(ordPer==='custom'?'custom':ordPer,Date.now(),f1,t1);
+    if(!rgO.ok)ordErr=rgO.message;
+    ids=rgO.ok?dl.filter(function(e){return e.pickup>=rgO.from&&e.pickup<=rgO.to}).map(function(e){return e.id}):[];
+  }
   var bucket=function(o){return o.status==='new'?(o.packedAt?'ready':Core.bakedGate(o,store.orders,store.menu)?'waiting':'topack'):o.status==='collected'?'done':o.status==='no-show'?'missed':''};
   var list=store.orders.filter(function(o){return ids.indexOf(o.eventId)>=0&&bucket(o)}).sort(function(a,b){var ea=ev(a.eventId).pickup,eb=ev(b.eventId).pickup;return ea-eb||(Core.slotMinutes(a.slot)-Core.slotMinutes(b.slot))||(a.orderNumber<b.orderNumber?-1:1)});
   var cnt={waiting:0,topack:0,ready:0,done:0,missed:0};list.forEach(function(o){cnt[bucket(o)]++});
   var names={waiting:'Waiting for baking',topack:'Ready to pack',ready:'Ready for pickup',done:'Picked up',missed:'Not picked up'};
   var tl=['waiting','topack','ready','done','missed'].filter(function(k){return k==='waiting'||k==='topack'||k==='ready'||cnt[k]}).map(function(k){return [k,names[k]]});
   var parts=tl.filter(function(t){return cnt[t[0]]}).map(function(t){return cnt[t[0]]+' '+t[1].toLowerCase()});
-  var what=ordDay==='all'?'upcoming order':'order';
-  var big='<b>'+list.length+' '+what+(list.length===1?'':'s')+(ordDay==='all'?'':' for '+esc(ev(ordDay).name)+', '+fmtDay(ev(ordDay).pickup))+(list.length?':</b> '+parts.join(', ')+'.':'.</b>');
+  var big='<b>'+list.length+' order'+(list.length===1?'':'s')+(list.length?':</b> '+parts.join(', ')+'.':'.</b>');
   return {days:dl,list:list,cnt:cnt,tl:tl,bucket:bucket,big:big};
 }
 function renderOffice(){
@@ -893,7 +945,7 @@ function renderOffice(){
   var box={menu:[fixTxt,'Use this to set prices, stock and Max per order for each pickup day.'],dates:['<b>'+nOpen+' pickup date'+(nOpen===1?' is':'s are')+' open</b> for orders.','Use this to open or close a pickup date.'],orders:[officeTab==='orders'?ordersData().big:'',''],settings:['<b>Not picked up orders: '+policyNow()+'.</b> Volume discount is '+(store.getDiscountRule().on?'on':'off')+'.</b> '+(store.getDiscountRule().on?store.getDiscountRule().percent+'% off '+store.getDiscountRule().minItems+' or more items.':'Orders pay full price.'),'Use this to choose what happens to paid orders that are not picked up, and to change the discount.'],checks:[fixTxt,'Use this to fix setup mistakes before you open orders.']}[officeTab];
   var isAdmin=officeTab!=='orders';setTitle(isAdmin?{menu:'Maintain menu',dates:'Maintain pickup days',settings:'Maintain settings',checks:'Maintain checks'}[officeTab]:'Orders');
   var od=officeTab==='orders'?ordersData():null;
-  var h=msgSec()+(isAdmin?'<div class="sec">'+adminBand(officeTab)+'</div>':'')+(od?'<div class="sec">'+dateField('ord-date',ordDay,true,false,od.days,'All upcoming')+'</div>':'')+(officeTab==='menu'?'<div class="sec">'+dateField('o-date',staffEvent,false,true)+'</div>':'')+needsBox(box[0],box[1]);
+  var h=msgSec()+(isAdmin?'<div class="sec">'+adminBand(officeTab)+'</div>':'')+(od?ordCtl():'')+(officeTab==='menu'?'<div class="sec">'+dateField('o-date',staffEvent,false,true)+'</div>':'')+needsBox(box[0],box[1]);
   if(officeTab==='menu'){
     var menu=store.menu.filter(function(m){return m.eventId===staffEvent}),sold=soldFor(staffEvent);
     h+='<div class="sec"><div id="menu-err" aria-live="polite">'+(imgMsg?(/^Image (added|removed)/.test(imgMsg)?okAlert(esc(imgMsg)):errAlert(imgMsg)):'')+'</div></div>';
@@ -905,11 +957,10 @@ function renderOffice(){
   }
   if(officeTab==='dates'){
     var rowD=function(x){var st=evState(x);
-      return '<tr><td>'+esc(x.name)+'</td><td>'+fmtDay(x.pickup)+'</td><td>'+fmtDay(Core.toMs(x.cutoff))+', '+fmtTime(Core.toMs(x.cutoff))+'</td><td><span class="pill '+st+'">'+stateIcon(st)+stateWord(st)+'</span></td><td>'+
-       (x.status==='draft'?'<button class="btn" data-announce="'+x.id+'">Publish</button>':(st==='open'?'<button class="btn ghost" data-closenow="'+x.id+'">Close orders</button>':'<button class="btn ghost" data-daysum="'+x.id+'">Day summary</button>'))+'</td></tr>'};
+      return '<tr><td>'+esc(x.name)+'</td><td>'+fmtDay(x.pickup)+'</td><td>'+fmtDay(Core.toMs(x.cutoff))+', '+fmtTime(Core.toMs(x.cutoff))+'</td><td><span class="pill '+st+'">'+stateIcon(st)+stateWord(st)+'</span></td><td><button class="btn ghost" type="button" data-day-edit="'+x.id+'" aria-label="Edit '+esc(x.name)+' '+fmtMD(x.pickup)+'">Edit</button></td></tr>'+(dayEdit===x.id?'<tr class="panelrow"><td colspan="5" class="cpanel">'+dayForm(x)+'</td></tr>':'')};
     var dHead='<div class="tw"><table class="g"><thead><tr><th>Name</th><th>Pickup</th><th>Order cutoff</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
     var pastE=store.events.filter(isPastEv),curE=store.events.filter(function(x){return !isPastEv(x)});
-    h+='<div class="sec"><h2>Pickup dates</h2>'+dHead+curE.map(rowD).join('')+'</tbody></table></div></div>';
+    h+='<div class="sec"><div class="addrow"><button class="btn" type="button" data-day-add="1">Add pickup day</button></div>'+(dayEdit==='new'?dayForm(null):'')+'<h2>Pickup days</h2>'+dHead+curE.map(rowD).join('')+'</tbody></table></div></div>';
     if(pastE.length)h+='<div class="sec"><details class="card calm flat" id="pastdays"'+(pastOpen?' open':'')+'><summary aria-expanded="'+pastOpen+'">Past<span class="cnt">('+pastE.length+')</span></summary><div class="secbody">'+dHead+pastE.map(rowD).join('')+'</tbody></table></div></div></details></div>';
     if(daySel&&ev(daySel))h+=daySummaryHtml(ev(daySel));
   }
@@ -917,9 +968,12 @@ function renderOffice(){
     var allO=od.list;
     h+='<div class="sec"><div class="tiles">'+od.tl.map(function(t){return '<button type="button" class="tile" data-tile="'+t[0]+'" aria-pressed="'+(ordFilter===t[0])+'"><span class="tn">'+od.cnt[t[0]]+'</span><span class="tl">'+t[1]+'</span></button>'}).join('')+'</div></div>';
     var shown=ordFilter?allO.filter(function(o){return od.bucket(o)===ordFilter}):allO;
-    var upc=shown.filter(function(o){return od.bucket(o)!=='missed'}),mis=shown.filter(function(o){return od.bucket(o)==='missed'});
-    h+='<div class="sec">'+(ordFilter?'<p>Showing '+shown.length+' of '+allO.length+' orders · <button class="linkbtn dark clearlink" type="button" data-tile="clear">Clear</button></p>':'')+(ordFilter==='missed'?'':'<h2>Upcoming</h2>'+(upc.length?'<div class="ordlist">'+upc.map(staffRow).join('')+'</div>':'<p>None.</p>'))+'</div>';
-    if(mis.length||!ordFilter)h+='<div class="sec"><h2>Not picked up</h2>'+(mis.length?'<div class="ordlist">'+mis.map(staffRow).join('')+'</div>':'<p>None.</p>')+'</div>';
+    var upc=shown.filter(function(o){return ['waiting','topack','ready'].indexOf(od.bucket(o))>=0}),pku=shown.filter(function(o){return od.bucket(o)==='done'}),mis=shown.filter(function(o){return od.bucket(o)==='missed'});
+    var secO=function(title,arr){return '<div class="sec"><h2>'+title+'</h2>'+(arr.length?'<div class="ordlist">'+arr.map(staffRow).join('')+'</div>':'<p>None.</p>')+'</div>'};
+    if(ordFilter)h+='<div class="sec"><p>Showing '+shown.length+' of '+allO.length+' orders · <button class="linkbtn dark clearlink" type="button" data-tile="clear">Clear</button></p></div>';
+    if(!ordFilter||['waiting','topack','ready'].indexOf(ordFilter)>=0)h+=secO('Upcoming',upc);
+    if(!ordFilter||ordFilter==='done')h+=secO('Picked up',pku);
+    if(!ordFilter||ordFilter==='missed')h+=secO('Not picked up',mis);
   }
   if(officeTab==='settings'){
     var pol=store.getNoshowPolicy(),plog=store.getPolicyLog(),rule=store.getDiscountRule(),log=store.getDiscountLog(),f=discForm||{on:rule.on?'on':'off',percent:String(rule.percent),minItems:String(rule.minItems)};
@@ -964,7 +1018,7 @@ function announceEvent(id){
   staffMsg=okAlert('<b>'+esc(e.name)+'</b> is now open for orders. Email sent to '+n+' subscribers.');renderOffice();
 }
 
-function fmtSigned(c){return (c>0?'+':c<0?'−':'')+(Math.abs(c)/100).toFixed(2)}
+function fmtSigned(c){return (c>0?'+':c<0?'−':'')+'$'+(Math.abs(c)/100).toFixed(2)}
 var MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 function usToIso(t){var q=/^\s*([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})\s*$/.exec(t||'');if(q){var mi=MON.indexOf(q[1].toLowerCase());if(mi<0)return '';var d0=new Date(+q[3],mi,+q[2]);if(d0.getFullYear()!==+q[3]||d0.getMonth()!==mi||d0.getDate()!==+q[2])return '';return q[3]+'-'+String(mi+1).padStart(2,'0')+'-'+String(+q[2]).padStart(2,'0')}
   return usToIso2(t)}
@@ -980,14 +1034,14 @@ function difWords(r){return r.diffCents===null?'':r.diffCents===0?'Matches':'Dif
 function takeWarn(id,r){if(r.diffCents===null||r.diffCents===0)return '';
   return '<div class="alert err" role="alert"><span class="ic" aria-hidden="true">⚠</span><div class="stk"><p><b>The amounts do not match.</b> Write a short note before you mark the day reconciled.</p><div class="field"><label for="tn-note">Why is the payout '+Core.formatCents(Math.abs(r.diffCents))+(r.diffCents<0?' short':' over')+'?</label><input type="text" id="tn-note" data-take="note" value="'+esc(takeState(id).note||'')+'" autocomplete="off"'+fa('tn-note')+'>'+fm('tn-note')+'</div></div></div>'}
 function updateTake(){var id=reportDay,r=takeCalc(id),d=$('#t-diff');if(d)d.textContent=difWords(r);
-  var bd=$('#bar-diff');if(bd)bd.textContent=r.diffCents===null?'Difference: -':'Difference: '+(r.diffCents===0?'none':fmtSigned(r.diffCents));
+  var bd=$('#bar-diff');if(bd)bd.textContent=r.diffCents===null?'Difference: –':'Difference: '+(r.diffCents===0?'$0.00':fmtSigned(r.diffCents));
   var w=$('#take-warn'),sig=String(r.diffCents);if(w&&w.dataset.sig!==sig){w.dataset.sig=sig;w.innerHTML=takeWarn(id,r)}}
-function periodWord(){return {thisweek:' this week',lastweek:' last week',thismonth:' this month',lastmonth:' last month'}[period]||''}
+function periodWord(){return {thismonth:' this month',lastmonth:' last month',thisquarter:' this quarter',thisyear:' this year'}[period]||''}
 var REPTABS=[['recon','Reconciliation'],['sales','Sales'],['best','Best sellers'],['waste','Waste']];
 function renderTakings(rg,evs,ctl){
   var tid=rg.ok&&reportDay!=='all'?reportDay:'';
   var days=evs.slice().sort(function(a,b){return a.pickup-b.pickup}).map(function(x){var tk=Core.takings(store.orders,x.id),rec=store.getRecon(x.id);return {e:x,tk:tk,rec:rec,state:rec?(rec.diffCents===0?'ok':'diff'):'not'}});
-  var tot={orders:0,paid:0,card:0,ref:0,net:0,rcv:0,dif:0,done:0,bad:0};days.forEach(function(d){tot.orders+=d.tk.orders;tot.paid+=d.tk.paidOrders;tot.card+=d.tk.cardCents;tot.ref+=d.tk.refundCents;tot.net+=d.tk.netCents;if(d.rec){tot.done++;tot.rcv+=d.rec.receivedCents||0;tot.dif+=d.rec.diffCents||0;if(d.rec.diffCents!==0)tot.bad++}});
+  var tot={orders:0,paid:0,gross:0,disc:0,ref:0,net:0,rcv:0,dif:0,done:0,bad:0};days.forEach(function(d){tot.orders+=d.tk.orders;tot.paid+=d.tk.paidOrders;tot.gross+=d.tk.grossCents;tot.disc+=d.tk.discountCents;tot.ref+=d.tk.refundCents;tot.net+=d.tk.netCents;if(d.rec){tot.done++;tot.rcv+=d.rec.receivedCents||0;tot.dif+=d.rec.diffCents||0;if(d.rec.diffCents!==0)tot.bad++}});
   var big,decide='';
   if(!rg.ok)big='<b>Choose a period.</b>';
   else big='<b>'+esc(periodLabel(rg))+':</b> '+Core.formatCents(tot.net)+' net sales; '+tot.done+' of '+days.length+' pickup day'+(days.length===1?'':'s')+' reconciled, '+(tot.bad?ownerOnly('<button class="linkbtn dark" type="button" data-takeday="'+days.filter(function(d){return d.state==='diff'})[0].e.id+'">'+tot.bad+' difference'+(tot.bad===1?'':'s')+' to check</button>',tot.bad+' difference'+(tot.bad===1?'':'s')+' to check.')+'.':'no differences.');
@@ -999,7 +1053,7 @@ function renderTakings(rg,evs,ctl){
     var sg=function(c){return c===0?'$0.00':(c<0?'−':'+')+'$'+(Math.abs(c)/100).toFixed(2)};
     h+='<div class="sec"><h2>Payment reconciliation</h2><h3>By pickup day</h3>';
     if(days.length){
-      h+='<div class="dtab">'+table([['Pickup day','','k1'],['Paid orders','c','k2'],['Gross sales','r','k2'],['Refunds','r','k3'],['Net sales','r','k3'],['Payout received','r','k4'],['Difference','r','k2'],['Status','','k5'],['Action','','k6']],days.map(function(d){return '<tr'+(d.e.id===tid?' class="sel"':'')+'><td>'+fmtMDY(d.e.pickup)+'</td><td class="c">'+d.tk.paidOrders+'</td><td class="r">'+m2(d.tk.cardCents)+'</td><td class="r">'+(d.tk.refundCents?'−':'')+m2(d.tk.refundCents)+'</td><td class="r"><b>'+m2(d.tk.netCents)+'</b></td><td class="r">'+(d.rec?m2(d.rec.receivedCents):'–')+'</td><td class="r">'+(d.rec?sg(d.rec.diffCents):'–')+'</td><td>'+chip(d)+'</td><td><button class="btn ghost" type="button" data-takeday="'+d.e.id+'" aria-pressed="'+(d.e.id===tid)+'" aria-label="View '+fmtDay(d.e.pickup)+'">View</button></td></tr>'}).concat(['<tr class="tot"><td>Total</td><td class="c">'+tot.paid+'</td><td class="r">'+m2(tot.card)+'</td><td class="r">'+(tot.ref?'−':'')+m2(tot.ref)+'</td><td class="r"><b>'+m2(tot.net)+'</b></td><td class="r">'+(tot.done?m2(tot.rcv):'–')+'</td><td class="r">'+(tot.done?sg(tot.dif):'–')+'</td><td></td><td></td></tr>']),true)+'</div>';
+      h+='<div class="dtab">'+table([['Pickup day','','z0'],['Paid orders','c','z1'],['Gross sales','r','z2'],['Discounts','r','z2'],['Refunds','r','z2'],['Net sales','r','z2'],['Payout received','r','z3'],['Difference','r','z2'],['Status','','k5'],['Action','','z4']],days.map(function(d){return '<tr'+(d.e.id===tid?' class="sel"':'')+'><td>'+fmtMDY(d.e.pickup)+'</td><td class="c">'+d.tk.paidOrders+'</td><td class="r">'+m2(d.tk.grossCents)+'</td><td class="r">'+(d.tk.discountCents?'−':'')+m2(d.tk.discountCents)+'</td><td class="r">'+(d.tk.refundCents?'−':'')+m2(d.tk.refundCents)+'</td><td class="r"><b>'+m2(d.tk.netCents)+'</b></td><td class="r">'+(d.rec?m2(d.rec.receivedCents):'–')+'</td><td class="r">'+(d.rec?sg(d.rec.diffCents):'–')+'</td><td>'+chip(d)+'</td><td><button class="btn ghost" type="button" data-takeday="'+d.e.id+'" aria-pressed="'+(d.e.id===tid)+'" aria-label="View '+fmtDay(d.e.pickup)+'">View</button></td></tr>'}).concat(['<tr class="tot"><td>Total</td><td class="c">'+tot.paid+'</td><td class="r">'+m2(tot.gross)+'</td><td class="r">'+(tot.disc?'−':'')+m2(tot.disc)+'</td><td class="r">'+(tot.ref?'−':'')+m2(tot.ref)+'</td><td class="r"><b>'+m2(tot.net)+'</b></td><td class="r">'+(tot.done?m2(tot.rcv):'–')+'</td><td class="r">'+(tot.done?sg(tot.dif):'–')+'</td><td></td><td></td></tr>']),true)+'</div>';
       h+='<div class="dlist" role="group" aria-label="Pickup days">'+days.map(function(d){return '<div class="drow'+(d.e.id===tid?' sel':'')+'"><span class="d1"><b>'+fmtDay(d.e.pickup)+'</b><b class="amt">'+Core.formatCents(d.tk.netCents)+'</b></span><span class="d2">'+chip(d)+'<span>'+d.tk.paidOrders+' paid order'+(d.tk.paidOrders===1?'':'s')+'</span></span><button class="btn ghost" type="button" data-takeday="'+d.e.id+'" aria-pressed="'+(d.e.id===tid)+'" aria-label="View '+fmtDay(d.e.pickup)+'">View</button></div>'}).join('')+'</div>';
     }else h+='<p>None.</p>';
     h+='</div>';
@@ -1014,23 +1068,23 @@ function renderTakings(rg,evs,ctl){
     if(rl.length)h+='<div class="stk"><p><b>Reopened before</b></p>'+rl.map(function(x){return '<p>'+esc(x.by)+' reopened this on '+fmtStamp(x.at)+'. Reason: '+esc(x.reason)+'</p>'}).join('')+'</div>';
     if(rec){
       h+=okAlert('<b>Reconciled</b> by '+esc(rec.by)+' on '+fmtStamp(rec.at)+'. The payments for this day are locked.');
-      h+=table([['Measure','','w'],['Amount','r','m']],[['Net sales',rec.netCents],['Expected payout',rec.expectedCents],['Amount received',rec.receivedCents]].map(function(r){return '<tr><td>'+r[0]+'</td><td class="r">'+m2(r[1])+'</td></tr>'}).concat(['<tr class="tot"><td>Difference</td><td class="r">'+(rec.diffCents===0?'0.00':fmtSigned(rec.diffCents))+'</td></tr>']),true,'plain');
+      h+=table([['Measure','','w'],['Amount','r','m']],[['Net sales',rec.netCents],['Expected payout',rec.expectedCents],['Amount received',rec.receivedCents]].map(function(r){return '<tr><td>'+r[0]+'</td><td class="r">'+m2(r[1])+'</td></tr>'}).concat(['<tr class="tot"><td>Difference</td><td class="r">'+(rec.diffCents===0?'$0.00':fmtSigned(rec.diffCents))+'</td></tr>']),true,'plain');
       if(rec.note)h+='<p>Reason for difference: '+esc(rec.note)+'</p>';
       if(e.status==='done')h+=okAlert('<b>This day is closed and locked.</b>');
       else{
-        h+='<div class="stack"><button class="btn" type="button" data-goto="office:dates">Go to Pickup days to close the day</button>'+(Core.canDo(role(),'reopen')&&!reopenAsk?'<button class="btn ghost" type="button" data-reopen="ask">Reopen reconciliation</button>':'')+'</div>';
-        if(reopenAsk)h+='<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div class="stk"><p class="wl">Check</p><p><b>Reopen this reconciliation?</b> The amounts are cleared. Your name, the time and the reason are logged. Allowed until the day is closed.</p><div class="field"><label for="reopen-reason">Reason (required)</label><input type="text" id="reopen-reason" maxlength="300" value="'+esc(reopenReason)+'" autocomplete="off"'+fa('reopen-reason')+'>'+fm('reopen-reason')+'</div><div class="stack"><button class="btn" type="button" id="reopen-yes">Reopen reconciliation</button><button class="btn ghost" type="button" data-reopen="no">Keep it reconciled</button></div></div></div>';
+        h+='<div class="stack"><button class="btn" type="button" data-goto="office:dates">Go to Maintain pickup days to close the day</button>'+(Core.canDo(role(),'reopen')&&!reopenAsk?'<button class="btn ghost" type="button" data-reopen="ask">Reopen reconciliation</button>':'')+'</div>';
+        if(reopenAsk)h+='<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div class="stk"><p class="wl">Check: reopen the reconciliation for '+fmtMD(ev(tid).pickup)+'?</p><p>The amounts are cleared. Your name, the time and the reason are logged. Allowed until the day is closed.</p><div class="field"><label for="reopen-reason">Reason (required)</label><input type="text" id="reopen-reason" maxlength="300" value="'+esc(reopenReason)+'" autocomplete="off"'+fa('reopen-reason')+'>'+fm('reopen-reason')+'</div><div class="stack"><button class="btn" type="button" id="reopen-yes">Reopen reconciliation</button><button class="btn ghost" type="button" data-reopen="no">Keep it reconciled</button></div></div></div>';
       }
     }else{
       var r=takeCalc(tid);
-      h+='<p>Net sales for this day: <b>'+Core.formatCents(tn.netCents)+'</b> ('+Core.formatCents(tn.cardCents)+' gross sales minus refunds '+Core.formatCents(tn.refundCents)+').</p>';
+      h+='<p>Net sales for this day: <b>'+Core.formatCents(tn.netCents)+'</b> ('+Core.formatCents(tn.grossCents)+' gross sales minus discounts '+Core.formatCents(tn.discountCents)+' minus refunds '+Core.formatCents(tn.refundCents)+').</p>';
       h+='<div class="field half"><label for="t-exp">Expected payout ($)</label><input type="text" inputmode="decimal" id="t-exp" data-take="expected" class="num" value="'+esc(takeExp(tid))+'" autocomplete="off"'+fa('t-exp')+'>'+fm('t-exp')+'</div>';
       h+='<div class="field half"><label for="t-rec">Amount received ($)</label><input type="text" inputmode="decimal" id="t-rec" data-take="received" class="num" placeholder="0.00" value="'+esc(st.received)+'" autocomplete="off"'+fa('t-rec')+'>'+fm('t-rec')+'<span class="dif" id="t-diff" aria-live="polite"></span></div>';
       h+='<div id="take-warn" data-sig="">'+takeWarn(tid,r)+'</div>';
-      if(nsN&&!isPastEv(e))h+='<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div><p class="wl">Check</p><p>'+ownerOnly('<button class="linkbtn" type="button" data-goto="office:orders:'+e.id+'"><b>'+nsN+' order'+(nsN===1?'':'s')+' not picked up.</b> Open in Orders</button>','<b>'+nsN+' order'+(nsN===1?'':'s')+' not picked up.</b>')+'</p></div></div>';
+      if(nsN&&!isPastEv(e))h+='<div class="card attn warn"><span class="ic" aria-hidden="true">!</span><div><p class="wl">Check: '+nsN+' order'+(nsN===1?'':'s')+' not picked up.</p><p>'+ownerOnly('<button class="linkbtn" type="button" data-goto="office:orders:'+e.id+'">Open in Orders</button>','')+'</p></div></div>';
       var blk=Core.reconcileBlock(e,store.orders,Date.now(),cutText(e));
       if(blk.text&&blk.link!=='orders')h+='<div class="alert info" id="rec-why" role="status"><span class="ic" aria-hidden="true">ℹ</span><div><p>'+esc(blk.text)+' <button class="linkbtn dark" type="button" data-goto="office:'+blk.link+'">See the pickup day</button></p></div></div>';
-    if(blk.text&&blk.link==='orders')h+='<div class="card attn warn" id="rec-why" role="status"><span class="ic" aria-hidden="true">!</span><div><p class="wl">Check</p><p>'+ownerOnly('<button class="linkbtn" type="button" data-goto="office:'+blk.link+'"><b>'+esc(blk.text)+'</b></button>','<b>'+esc(blk.text)+'</b>')+'</p></div></div>';
+    if(blk.text&&blk.link==='orders')h+='<div class="card attn warn" id="rec-why" role="status"><span class="ic" aria-hidden="true">!</span><div><p class="wl">Check: '+esc(blk.text)+'</p><p>'+ownerOnly('<button class="linkbtn" type="button" data-goto="office:'+blk.link+'">Open in Orders</button>','')+'</p></div></div>';
       h+='<div class="stickybar"><span id="bar-diff" aria-live="polite">Difference: -</span><button class="btn" type="button" id="take-save">Mark reconciled</button></div>';
     }
     h+='</div>';
@@ -1045,7 +1099,7 @@ function takeSave(){
 }
 function periodCtl(rg,badFmt,fi,ti,evs,withDay){
   var h='';
-  var pre=[['thisweek','This week'],['lastweek','Last week'],['thismonth','This month'],['lastmonth','Last month']];
+  var pre=[['thismonth','This month'],['lastmonth','Last month'],['thisquarter','This quarter'],['thisyear','This year']];
   h+='<div class="sec"><div class="field"><span class="lbl" id="per-l">Period</span><div class="seg periods" role="group" aria-labelledby="per-l">'+pre.map(function(x){return '<button type="button" class="segb" data-period="'+x[0]+'" aria-pressed="'+(x[0]===period)+'">'+x[1]+'</button>'}).join('')+'</div></div>';
   h+='<div class="pair"><div class="field"><label for="r-from">From</label><input type="text" inputmode="numeric" placeholder="Dec 31, 2026" autocomplete="off" id="r-from" value="'+esc(custFrom)+'"'+(badFmt&&custFrom&&!fi?' class="bad" aria-invalid="true"':'')+'></div><div class="field"><label for="r-to">To</label><input type="text" inputmode="numeric" placeholder="Dec 31, 2026" autocomplete="off" id="r-to" value="'+esc(custTo)+'"'+(rg.ok?'':' class="bad" aria-invalid="true"')+'></div></div>';
   if(!rg.ok&&(badFmt||(custFrom&&custTo)))h+=errAlert(rg.message);
@@ -1061,10 +1115,10 @@ function renderReports(){
   if(reportDay!=='all'&&!evs.some(function(x){return x.id===reportDay}))reportDay='all';
   var ids=reportDay==='all'?evs.map(function(x){return x.id}):[reportDay],rep=Core.salesReport(store.orders,store.menu,ids),t=rep.totals;
   if(reportTab==='recon')return renderTakings(rg,evs,periodCtl(rg,badFmt,fi,ti,evs,false));
-  var tk={card:0,ref:0,net:0,orders:0,paidOrders:0};ids.forEach(function(i){var k=Core.takings(store.orders,i);tk.card+=k.cardCents;tk.ref+=k.refundCents;tk.net+=k.netCents;tk.orders+=k.orders;tk.paidOrders+=k.paidOrders});
+  var tk={gross:0,disc:0,ref:0,net:0,orders:0,paidOrders:0};ids.forEach(function(i){var k=Core.takings(store.orders,i);tk.gross+=k.grossCents;tk.disc+=k.discountCents;tk.ref+=k.refundCents;tk.net+=k.netCents;tk.orders+=k.orders;tk.paidOrders+=k.paidOrders});
   var ctl=periodCtl(rg,badFmt,fi,ti,evs,true);
   var span=!rg.ok?'':reportDay==='all'?'from '+esc(periodLabel(rg).replace(/ to /,' to ')):'for '+esc(ev(reportDay).name)+', '+fmtDay(ev(reportDay).pickup);
-  var h=msgSec()+ctl+needsBox(rg.ok?'<b>'+Core.formatCents(tk.net)+' net sales '+span+':</b> '+Core.formatCents(tk.card)+' gross sales minus '+Core.formatCents(tk.ref)+' refunds, '+tk.paidOrders+' paid order'+(tk.paidOrders===1?'':'s')+'.':'<b>Choose a period.</b>','');
+  var h=msgSec()+ctl+needsBox(rg.ok?'<b>'+Core.formatCents(tk.net)+' net sales '+span+':</b> '+Core.formatCents(tk.gross)+' gross sales minus '+Core.formatCents(tk.disc)+' discounts minus '+Core.formatCents(tk.ref)+' refunds, '+tk.paidOrders+' paid order'+(tk.paidOrders===1?'':'s')+'.':'<b>Choose a period.</b>','');
   h+='<div class="sec">'+subtabs('r',REPTABS,reportTab)+'</div>';
   var none=rg.ok&&!evs.length?'<p>None.</p>':'';
   if(!rg.ok)none='<p>Choose a From date and a To date.</p>';
@@ -1077,7 +1131,7 @@ function renderReports(){
   }
   if(reportTab==='waste'){
     var w=rep.rows.filter(function(r){return r.uncollected>0});
-    h+='<div class="sec"><h2>Waste</h2>'+(none||(w.length?table([['Item'],['Not picked up','c','m'],['Waste at menu price','r','p'],['Not picked up (% of ordered)','r','p']],w.map(function(r){return '<tr><td>'+pcell(r.sku,r.name)+'</td><td class="c">'+r.uncollected+'</td><td class="r">'+Core.formatCents(r.wasteCents)+'</td><td class="r">'+Core.ratePercent(r.uncollected,r.ordered)+'</td></tr>'}),true):'<p>None.</p>'))+'</div>';
+    h+='<div class="sec"><h2>Waste</h2>'+(none||(w.length?table([['Item'],['Not picked up','c','m'],['Waste','r','p'],['Not picked up (% of ordered)','r','p']],w.map(function(r){return '<tr><td>'+pcell(r.sku,r.name)+'</td><td class="c">'+r.uncollected+'</td><td class="r">'+Core.formatCents(r.wasteCents)+'</td><td class="r">'+Core.ratePercent(r.uncollected,r.ordered)+'%</td></tr>'}),true):'<p>None.</p>'))+'</div>';
   }
   $('#reports-body').innerHTML=h;fixWidths($('#reports-body'));
 }
@@ -1100,7 +1154,9 @@ document.addEventListener('click',function(e0){
   if(t.dataset.checkout)return finishCheckout(t.dataset.checkout);
   if(t.dataset.rowopen){var rn=t.dataset.rowopen;ctrOpen[rn]=!ctrOpen[rn];render();var rb=document.querySelector('[data-rowopen="'+rn+'"]');if(rb)rb.focus();return}
   if(t.dataset.nameChange){readForm();nameEdit=true;render();var nf=$('#f-name');if(nf)nf.focus();return}
-  if(t.dataset.signinCustomer)return signInCustomer();
+  if(t.dataset.signinCustomer){custSignin=true;signMsg='';return render()}
+  if(t.id==='cs-back'){custSignin=false;signMsg='';return render()}
+  if(t.id==='cs-go'){var ce=($('#cs-email').value||'').trim();custEmailIn=ce;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ce)){signMsg='Enter a valid email, like name@example.com.';return render()}custSignin=false;custEmailIn='';return signInCustomer(ce.toLowerCase())}
   if(t.dataset.signin)return signInAs(t.dataset.signin);
   if(t.dataset.mine){mineToken=t.dataset.mine;mineAsk=false;mineMsg='';return go('mine')}
   if(t.dataset.vieworders){if(custEmail){var n=t.dataset.num;go('orders');ordOpen={};ordFocus=n;render();var rw=document.getElementById('ord-'+n);if(rw){rw.scrollIntoView({block:'center'});rw.querySelector('summary').focus({preventScroll:true})}return}mineToken=t.dataset.vieworders;mineAsk=false;mineMsg='';return go('mine')}
@@ -1131,8 +1187,9 @@ document.addEventListener('click',function(e0){
   if(t.dataset.imgRemove){userImgs[t.dataset.imgRemove]='';saveImgs();imgMsg='Image removed for '+t.dataset.imgRemove+'.';return render()}
   if(t.dataset.bakeby){var q=t.dataset.bakeby.split(':'),row=Core.productionProgress(store.orders,store.menu,staffEvent).rows.filter(function(x){return x.sku===q[0]})[0];clearFail();if(Number(q[1])<0&&row.baked<=0)fail('Not saved:',[{id:'b-'+q[0],message:'Baked is already 0 for '+row.name+'.'}]);else if(Number(q[1])>0&&row.baked>=row.qty)fail('Not saved:',[{id:'b-'+q[0],message:'All '+row.qty+' '+row.name+' are already marked baked.'}]);else bakeSet(q[0],row.baked+Number(q[1]));var ag=document.querySelector('[data-bakeby="'+q[0]+':'+q[1]+'"]');if(ag)ag.focus();return}
   if(t.dataset.takeday){reportDay=reportDay===t.dataset.takeday&&t.classList.contains('drow')?'all':t.dataset.takeday;staffMsg='';render();var rc=$('#rec');if(rc)rc.scrollIntoView({block:'start'});return}
+  if(t.dataset.ordper){ordPer=t.dataset.ordper;ordFilter='';return render()}
   if(t.dataset.period){period=t.dataset.period;reportDay='all';return render()}
-  if(t.dataset.goto){var g=t.dataset.goto.split(':');officeTab=g[1];if(g[2]){if(g[1]==='orders')ordDay=g[2];else staffEvent=g[2]}staffMsg='';return go(g[0])}
+  if(t.dataset.goto){var g=t.dataset.goto.split(':');officeTab=g[1];if(g[2]){if(g[1]==='orders'){ordPer='custom';ordFrom=ordTo=fmtMDY(ev(g[2]).pickup)}else staffEvent=g[2]}staffMsg='';return go(g[0])}
   if(t.id==='take-save'){if(!guard('reports'))return;return takeSave()}
   if(t.id==='pol-save'){if(!guard('office'))return;polForm=$('#pol').value;var rp=Core.runSync(Core.setPolicyGen(store,{policy:polForm,actor:session},{now:Date.now}),fakeLock);
     if(rp.ok){polForm='';polMsg='';setEdit=null;toast('Setting saved: orders marked Not picked up from now on are '+Core.POLICY_LABELS[rp.policy].toLowerCase()+'.');return renderOffice()}
@@ -1157,9 +1214,9 @@ document.addEventListener('click',function(e0){
   if(t.dataset.setCancel){setEdit=null;polForm='';discForm=null;clearFail();return render()}
   if(t.dataset.inviteOpen){inviteOpen=true;userEdit='';clearFail();return render()}
   if(t.dataset.inviteCancel){inviteOpen=false;clearFail();return render()}
-  if(t.dataset.userEdit){userEdit=t.dataset.userEdit;inviteOpen=false;clearFail();return render()}
+  if(t.dataset.userEdit){userErr='';userEdit=t.dataset.userEdit;inviteOpen=false;clearFail();return render()}
   if(t.dataset.userCancel){userEdit='';return render()}
-  if(t.dataset.rolesSave){var em=t.dataset.rolesSave,rs1=[].map.call(document.querySelectorAll('input[data-roles-email]:checked'),function(x){return x.dataset.rolesEmail===em?x.value:null}).filter(Boolean);userEdit='';return usersOp('setRoles',{email:em,roles:rs1})}
+  if(t.dataset.rolesSave){var em=t.dataset.rolesSave,nm1=($('#ue-name')||{value:''}).value.trim(),em1=($('#ue-email')||{value:em}).value.trim().toLowerCase();var u1=Core.findUser(store.users,em);userErr='';if(!nm1)userErr='Enter a name.';else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em1))userErr='Enter a valid email, like name@example.com.';else if(em1!==String(em).toLowerCase()&&store.users.some(function(x){return String(x.email).toLowerCase()===em1}))userErr='That email already has access.';if(userErr)return render();if(u1){u1.name=nm1;if(em1!==String(em).toLowerCase()){u1.email=em1;t.dataset.rolesSave=em1;em=em1;var _c=document.querySelectorAll('input[data-roles-email]');[].forEach.call(_c,function(c){c.dataset.rolesEmail=em1})}}var rs1=[].map.call(document.querySelectorAll('input[data-roles-email]:checked'),function(x){return x.dataset.rolesEmail===em?x.value:null}).filter(Boolean);userEdit='';return usersOp('setRoles',{email:em,roles:rs1})}
   if(t.dataset.tile){ordFilter=t.dataset.tile==='clear'||ordFilter===t.dataset.tile?'':t.dataset.tile;return render()}
   if(t.dataset.reasonAsk){var ra=t.dataset.reasonAsk.split(':');reasonAsk={action:ra[0],num:ra[1]};ordOpenS[ra[1]]=true;payAsk=null;return render()}
   if(t.dataset.reasonNo){reasonAsk=null;ferr={};sum=null;return render()}
@@ -1169,6 +1226,10 @@ document.addEventListener('click',function(e0){
   if(t.id==='place')return submit();
   if(t.dataset.trick)return trick(t.dataset.trick);
   if(t.id==='reset'){userImgs={};try{localStorage.removeItem('ss-images')}catch(x){}imgMsg='';resetState();setTrace('');$('#demo-tools').open=false;toast('Demo data reset.');return render()}
+  if(t.dataset.dayAdd){dayEdit='new';dayDraft=null;dayErrs=[];return renderOffice()}
+  if(t.dataset.dayEdit){dayEdit=dayEdit===t.dataset.dayEdit?null:t.dataset.dayEdit;dayDraft=null;dayErrs=[];return renderOffice()}
+  if(t.dataset.dayCancel){dayEdit=null;dayDraft=null;dayErrs=[];return renderOffice()}
+  if(t.dataset.daySave)return daySave(t.dataset.daySave);
   if(t.dataset.announce){if(!guard('office'))return;return announceEvent(t.dataset.announce)}
   if(t.dataset.daysum){if(!guard('office'))return;daySel=t.dataset.daysum;confirmClose=false;staffMsg='';return renderOffice()}
   if(t.dataset.daysumClose){daySel='';confirmClose=false;return renderOffice()}
@@ -1179,7 +1240,8 @@ document.addEventListener('click',function(e0){
 });
 document.addEventListener('change',function(e){
   var t=e.target;
-  if(t.id==='ord-date'){ordDay=t.value;ordFilter='';return render()}
+  if(t.id==='o-from'){ordPer='custom';ordFrom=t.value;ordFilter='';return render()}
+  if(t.id==='o-to'){ordPer='custom';ordTo=t.value;ordFilter='';return render()}
   if(t.id==='k-date'||t.id==='p-date'||t.id==='c-date'||t.id==='o-date'){staffEvent=t.value;staffMsg='';return render()}
   if(t.id==='r-day'){reportDay=t.value;return render()}
   if(t.id==='r-from'){period='custom';custFrom=t.value;reportDay='all';return render()}
@@ -1197,7 +1259,7 @@ function parseHash(){var h=(location.hash||'').replace('#','');if(h.indexOf('my/
 window.addEventListener('hashchange',function(){var v=parseHash();if(v!==view)go(v)});
 function tidy(){var b=document.getElementById('band'),sn=document.querySelector('#main .page .subnav');if(sn){b.innerHTML='';b.appendChild(sn)}
   [].forEach.call(document.querySelectorAll('nav'),function(n){n.setAttribute('data-n',n.querySelectorAll(':scope > button').length)});
-  var d=new __RD(),el=document.getElementById('tools-today');var tt='Today is '+new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric'}).format(d)+'.';if(el&&el.textContent!==tt)el.textContent=tt;
+  var d=new __RD(),el=document.getElementById('tools-today');var tt='Today is '+new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(d)+'.';if(el&&el.textContent!==tt)el.textContent=tt;
   var ot=document.getElementById('order-tricks');if(ot)ot.style.display=view==='order'?'':'none';
   var pi=document.getElementById('pretend'),pr=document.getElementById('pretend-reset');if(pr)pr.style.display=window.__isPretend()?'':'none';if(pi&&document.activeElement!==pi&&!window.__isPretend()&&pi.value)pi.value=''}
 new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true});

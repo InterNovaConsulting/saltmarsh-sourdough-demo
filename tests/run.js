@@ -612,7 +612,7 @@ test('reconciled: owner only, records who and when, and the day\'s payments are 
 });
 console.log('Pickup day names and report periods');
 test('every pickup day name matches the weekday of its date', () => {
-  const ok = [{ id: 'A', name: 'Saturday Loaf Day', pickup: new Date(2026, 11, 5).getTime() }, { id: 'B', name: 'Midweek Festive Bake', pickup: new Date(2026, 11, 23).getTime() }];
+  const ok = [{ id: 'A', name: 'Saturday Loaf Day', pickup: new Date(2026, 11, 5).getTime() }, { id: 'B', name: 'Midweek Bake', pickup: new Date(2026, 11, 23).getTime() }];
   ok.forEach(e => assert.strictEqual(Core.weekdayMismatch(e), ''));
   const bad = Core.weekdayMismatch({ id: 'C', name: 'Saturday Loaf Day', pickup: new Date(2026, 11, 10).getTime() });
   assert.ok(/says Saturday but the pickup date is a Thursday/.test(bad) && !/Fix:|Problem:/.test(bad));
