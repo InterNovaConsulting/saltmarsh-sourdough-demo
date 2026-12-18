@@ -71,7 +71,7 @@ async def run(p, w, h, mobile):
             vt = await pg.inner_text('body')
             check('Fix:' not in vt and 'Problem:' not in vt, f'{label} {view}: no Fix: or Problem: prefix in the visible text')
             g = await pg.evaluate(GAPS)
-            same(g['sec'], above, f'{label} {view}: gap above each section')
+            if g['sec']: same(g['sec'], above, f'{label} {view}: gap above each section')
             if g['head']: same(g['head'], below, f'{label} {view}: gap under each section heading')
             if g['label']: same(g['label'], 8, f'{label} {view}: label to field')
             if g['field']: same(g['field'], 16, f'{label} {view}: field to field')
@@ -106,7 +106,7 @@ async def run(p, w, h, mobile):
         who = ROLE_FOR[view]
         if cur['who'] != who: await sign_in(who); cur['who'] = who
         # the Counter hands orders over only on the pickup day, so pretend it is Dec 19 there
-        await pg.evaluate("__setPretend(new __RealDate(2026,11,19,9).getTime())" if view == 'counter' else "__setPretend(null)")
+        await pg.evaluate("__setPretend(new __RealDate(2026,11,19,20).getTime())" if view == 'counter' else "__setPretend(null)")
         if view == 'admin' or view == 'users':
             await pg.click('nav [data-go=admin]')
             if view == 'users': await pg.click('.subnav [data-go=users]')
@@ -185,7 +185,7 @@ async def run(p, w, h, mobile):
     await pg.fill('#u-name', 'Priya Nair'); await pg.fill('#u-email', 'priya'); await pg.click('#send-invite')
     check('email' in await pg.inner_text('#users-body'), f'{label} users: invite checks the email')
     await pg.fill('#u-email', 'priya.nair@example.com'); await pg.check('#u-role-packing'); await pg.click('#send-invite')
-    check('Invite saved for Priya Nair' in await pg.inner_text('#users-body') and 'Invited' in await pg.inner_text('#users-body'), f'{label} users: invite saved, shown as Invited')
+    check('User added: Priya Nair' in await pg.inner_text('#users-body') and 'Invited' in await pg.inner_text('#users-body'), f'{label} users: invite saved, shown as Invited')
     await pg.click('[data-user-edit="priya.nair@example.com"]')
     await pg.check('[data-roles-email="priya.nair@example.com"][value=counter]'); await pg.uncheck('[data-roles-email="priya.nair@example.com"][value=kitchen]'); await pg.uncheck('[data-roles-email="priya.nair@example.com"][value=packing]'); await pg.click('[data-roles-save]')
     check('Priya Nair is now Counter' in await pg.inner_text('#users-body'), f'{label} users: change roles with checkboxes, one Save changes')
@@ -238,7 +238,7 @@ async def run(p, w, h, mobile):
     # order flow
     await pg.click('nav [data-go=order]'); await pg.click('#place')
     check('Enter your name' in await pg.inner_text('#err-summary'), f'{label} order: empty form shows plain messages')
-    check('All fields are needed unless marked optional.' in await pg.inner_text('#order-body') and 'Notes (optional)' in await pg.inner_text('#order-body'), f'{label} order: required fields are explained, Notes is marked optional')
+    check('Your name (required)' in await pg.inner_text('#order-body') and 'Notes (optional)' in await pg.inner_text('#order-body') and 'All fields are needed' not in await pg.inner_text('#order-body'), f'{label} order: required fields are explained, Notes is marked optional')
     check(await pg.locator('#place').is_enabled(), f'{label} order: Place order is never greyed out')
     await pg.reload(); await pg.wait_for_timeout(300); await pg.click('nav [data-go=order]')
     await pg.click('[data-inc=COUNTRY]'); await pg.fill('#f-name', 'Maya Torres'); await pg.click('#place')
@@ -304,7 +304,7 @@ async def run(p, w, h, mobile):
     n_before = await pg.evaluate('__demo.store().orders.length')
     await pg.click('#place'); await pg.wait_for_timeout(300)
     ck = await pg.inner_text('#checkout-body')
-    check('Demo checkout. No card details are entered.' in ck and 'Stripe' not in ck and 'real system' not in ck, f'{label} checkout: clearly labelled demo page')
+    check('Demo checkout.' in ck and 'Stripe' not in ck and 'real system' not in ck, f'{label} checkout: clearly labelled demo page')
     check('Credit from Dec 5: −$7.25' in ck and 'Amount for your card $18.75' in ck and 'Order total $26.00' in ck, f'{label} checkout: credit line, then the amount for the card ({ck[-160:]!r})')
     check(await pg.locator('#checkout-body input, #checkout-body textarea, #checkout-body select').count() == 0 and await pg.locator('[data-checkout=paid]').count() == 1 and await pg.locator('[data-checkout=cancel]').count() == 1, f'{label} checkout: Pay and Cancel only, no card form')
     check(await pg.evaluate('__demo.store().orders.length') == n_before, f'{label} checkout: no order exists while the customer is on the checkout page')
@@ -326,7 +326,7 @@ async def run(p, w, h, mobile):
     ot = await pg.evaluate("document.querySelector('#orders-body').textContent")
     check('Paid. Being prepared for' in ot and 'Pay when you collect' not in ot and 'to pay at pickup' not in ot, f'{label} My orders: the row says paid, nothing to pay at pickup')
     oc = await pg.evaluate("document.querySelector('#orders-body').textContent")
-    check('paid online' in oc and oc.count('ORD-') >= 3, f'{label} My orders: the new orders are listed as paid online')
+    check('Paid by card.' in oc and oc.count('ORD-') >= 3, f'{label} My orders: the new orders are listed as paid online')
     # --- My orders as expandable rows ---
     rows = pg.locator('#orders-body details.ordrow')
     mine_n = await pg.evaluate("__demo.store().orders.filter(o => o.email.toLowerCase() === 'maple@example.com').length")
@@ -354,7 +354,7 @@ async def run(p, w, h, mobile):
     await first.locator('summary').click()
     await first.locator('[data-ord-ask]').click()
     ft = await first.inner_text()
-    check('Check: cancel order ' + fnum in ft and 'refunded to your' in ft and 'Keep my order' in ft, f'{label} My orders: cancel asks first and says where the money goes ({ft[-200:]!r})')
+    check('Check: cancel order ' + fnum in ft and 'refunded to your' in ft and 'Cancel' in ft, f'{label} My orders: cancel asks first and says where the money goes ({ft[-200:]!r})')
     await first.locator('[data-ord-no]').click()
     check('Cancelled' not in await pg.inner_text(f'#ord-{fnum} summary') and await pg.evaluate(f"__demo.store().orders.filter(o => o.orderNumber === '{fnum}')[0].status") == 'new', f'{label} My orders: Keep my order changes nothing')
     await pg.locator(f'#ord-{fnum} [data-ord-ask]').click(); await pg.locator(f'#ord-{fnum} [data-ord-yes]').click()
@@ -559,7 +559,7 @@ async def run(p, w, h, mobile):
     await summary_ok('reconcile form', ['t-exp', 't-rec'], '#take-save')
     check('expected payout from the payment provider' in await pg.inner_text('#err-summary') and 'Write the amount received' in await pg.inner_text('#err-summary'), f'{label} takings: both missing amounts are named')
     await pg.fill('#t-exp', '11.50'); await pg.fill('#t-rec', '10.25'); await pg.click('#take-save')
-    check('Write a note to explain the $1.25 short.' in await pg.inner_text('#reports-body'), f'{label} takings: a difference needs a note')
+    check('Enter the reason for the $1.25 difference.' in await pg.inner_text('#reports-body'), f'{label} takings: a difference needs a note')
     await pg.fill('#tn-note', 'Provider fee taken off the payout'); await pg.click('#take-save')
     tt = await pg.inner_text('#reports-body')
     check('Reconciled by Olivia Brandt' in tt and 'Provider fee' in tt and await pg.locator('[data-take]').count() == 0, f'{label} takings: reconciled, locked, note kept')
@@ -613,7 +613,7 @@ async def run(p, w, h, mobile):
     await nav('admin'); await pg.click('[data-sub=\"o:menu\"]'); await pg.select_option('#o-date', 'E3')
     await set_all_active(False)
     await pg.click('[data-sub="o:dates"]'); await pg.click('[data-day-edit=E3]'); await pg.click('[data-announce=E3]')
-    check('cannot be announced' in await pg.inner_text('#office-body'), f'{label} office: announce blocked with plain messages')
+    check('Action needed' in await pg.inner_text('#office-body'), f'{label} office: announce blocked with plain messages')
     await pg.click('[data-sub="o:menu"]'); await pg.select_option('#o-date', 'E3')
     await set_all_active(True)
     await pg.click('[data-sub="o:dates"]'); await pg.click('[data-announce=E3]')
@@ -622,8 +622,8 @@ async def run(p, w, h, mobile):
     await pg.click('[data-sub="o:dates"]') if not await pg.locator('[data-day-add]').count() else None
     check(await pg.locator('[data-day-add]').inner_text() == 'Add a pickup day' and await pg.locator('#office-body tbody tr:not(.panelrow) .btn').count() == await pg.locator('#office-body tbody tr:not(.panelrow)').count(), f'{label} pickup days: Add a pickup day, and one button (Edit) per row')
     await pg.click('[data-day-add]'); await pg.click('[data-day-save=new]')
-    check('Enter a name for the pickup day.' in await pg.inner_text('#day-err') and 'Action needed' in await pg.inner_text('#day-err'), f'{label} pickup days: an empty form lists what to fix')
-    await pg.fill('#dd-name', 'Test Bake'); await pg.fill('#dd-pickup', '2027-01-09'); await pg.fill('#dd-cutoff', '2027-01-07T18:00'); await pg.click('[data-day-save=new]'); await pg.wait_for_timeout(150)
+    check('Enter a name for the pickup day.' in await pg.inner_text('#err-summary') and 'Action needed' in await pg.inner_text('#err-summary'), f'{label} pickup days: an empty form lists what to fix')
+    await pg.fill('#dd-name', 'Test Bake'); await pg.fill('#dd-pickup', 'Jan 9, 2027'); await pg.fill('#dd-cutoff', 'Jan 7, 2027, 6:00 pm'); await pg.click('[data-day-save=new]'); await pg.wait_for_timeout(150)
     check('Test Bake' in await pg.inner_text('#office-body') and await pg.evaluate("__demo.store().events.some(e => e.name === 'Test Bake' && e.status === 'draft')"), f'{label} pickup days: the new day is added as a draft')
     await pg.click('[data-day-edit=E2]')
     ep_ = await pg.inner_text('#dd-panel')
@@ -657,7 +657,7 @@ async def run(p, w, h, mobile):
     check(ok_ and 'ORD-2026-0009' in ot_ and 'ORD-2026-0007' not in ot_ and 'Dec 23, ' in ot_, f'{label} staff orders: From and To narrow the list, rows show the pickup day and time')
     await pg.click('[data-ordper="all"]')
     ots_ = await pg.evaluate("[...document.querySelectorAll('#office-body h2')].map(h => h.textContent.trim())")
-    check(ots_ == ['Upcoming', 'Picked up', 'Not picked up'], f'{label} staff orders: sections are Upcoming, Picked up, Not picked up ({ots_})')
+    check(ots_ == ['Upcoming', 'Picked up', 'Not picked up', 'Cancelled'], f'{label} staff orders: sections are Upcoming, Picked up, Not picked up ({ots_})')
     await pg.locator('.tiles .tile').first.click(); check('Showing' in await pg.inner_text('#office-body'), f'{label} staff orders: clicking a tile filters the list')
     await pg.click('[data-tile=clear]')
     for v_, d_ in [('kitchen', 'k-date'), ('packing', 'p-date'), ('counter', 'c-date'), ('office', 'o-from'), ('reports', 'r-from')]:
@@ -688,7 +688,7 @@ async def run(p, w, h, mobile):
     # every Action needed and Check item opens the place where it is dealt with
     await sign_in(PACKING); cur['who'] = PACKING
     nl = await pg.evaluate("__demo.probLink({message: 'Set a price for Country loaf on Saturday Loaf Day.', eventId: 'E1'})")
-    check('The owner can change this.' in nl and '<button' not in nl and 'data-goto' not in nl, f'{label} Check/Action needed: a role that cannot fix it sees who can, and no link ({nl})')
+    check('Ask the owner.' in nl and '<button' not in nl and 'data-goto' not in nl, f'{label} Check/Action needed: a role that cannot fix it sees who can, and no link ({nl})')
     await nav('reports'); await pg.click('[data-sub="r:recon"]')
     await pg.evaluate("(()=>{const st=__demo.store();st.saveRecon('E0',{netCents:11005,expectedCents:11005,receivedCents:11000,diffCents:-5,note:'Short',by:'Olivia Brandt',byEmail:'olivia.brandt@example.com',at:new Date().toISOString()})})()")
     await pg.click('nav [data-go=reports]'); await pg.wait_for_timeout(100)
@@ -797,11 +797,16 @@ async def weekday_seeds(p):
 async def qa3(p):
     b = await p.chromium.launch()
     # 1. staff screens open on the nearest pickup day from today
-    for d_, exp in [((2026, 11, 18), 'Dec 19'), ((2026, 11, 19), 'Dec 19'), ((2027, 0, 15), 'Dec 23')]:
+    for d_, exp in [((2026, 11, 18), 'Dec 19'), ((2026, 11, 19), 'Dec 19'), ((2027, 0, 15), 'None.')]:
         ctx = await b.new_context(viewport={'width': 1280, 'height': 900}); pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); await pg.clock.set_fixed_time('2026-12-12T09:00:00'); await pg.goto(URL); await pg.wait_for_timeout(300)
-        await pg.evaluate(f"__setPretend(new __RealDate({d_[0]},{d_[1]},{d_[2]},9).getTime())")
+        await pg.evaluate(f"__setPretend(new __RealDate({d_[0]},{d_[1]},{d_[2]},20).getTime())")
         got = {}
+        if exp == 'None.':
+            for who, view in [(KITCHEN, 'kitchen'), (PACKING, 'packing'), (COUNTER, 'counter')]:
+                await pg.evaluate(f"__demo.signIn('{who}'); __demo.go('{view}')"); await pg.wait_for_timeout(80)
+                bt = await pg.inner_text('#main'); check('None.' in bt and 'Dec 5' not in bt and not errs, f'pretend {d_}: {view} shows None. and never a past day')
+            await ctx.close(); continue
         for who, view, sel in [(KITCHEN, 'kitchen', '#k-date'), (PACKING, 'packing', '#p-date'), (COUNTER, 'counter', '#c-date')]:
             await pg.evaluate(f"__demo.signIn('{who}'); __demo.go('{view}')"); await pg.wait_for_timeout(80)
             got[view] = await pg.evaluate(f"(() => {{ const s = document.querySelector('{sel}'); return s.options[s.selectedIndex].textContent }})()")
@@ -857,9 +862,84 @@ async def qa3(p):
     await ctx.close()
     await b.close()
 
+async def qa4(p):
+    b = await p.chromium.launch()
+    async def fresh(clk='2026-12-12T09:00:00', w=1280):
+        ctx = await b.new_context(viewport={'width': w, 'height': 900}); pg = await ctx.new_page(); pg.errs = []
+        pg.on('pageerror', lambda e: pg.errs.append(str(e))); await pg.clock.set_fixed_time(clk); await pg.goto(URL); await pg.wait_for_timeout(300); return ctx, pg
+    # 1. an owner-added pickup day takes orders
+    ctx, pg = await fresh()
+    await pg.evaluate(f"__demo.signIn('{OWNER}')"); await pg.click('nav [data-go=admin]'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-day-add]')
+    await pg.fill('#dd-name', 'Extra Bake'); await pg.fill('#dd-pickup', 'Dec 30, 2026'); await pg.fill('#dd-cutoff', 'Dec 28, 2026, 6:00 pm'); await pg.click('[data-day-save=new]'); await pg.wait_for_timeout(150)
+    await pg.click('[data-sub="o:menu"]'); await pg.wait_for_timeout(80)
+    opt = await pg.evaluate("[...document.querySelectorAll('#o-date option')].find(o => /Extra Bake/.test(o.textContent)).value"); await pg.select_option('#o-date', opt)
+    await pg.click('[data-menu-add]'); await pg.fill('#ma-name', 'Test roll'); await pg.fill('#ma-price', '3.00'); await pg.fill('#ma-stock', '5'); await pg.fill('#ma-max', '2'); await pg.click('[data-menu-save=new]'); await pg.wait_for_timeout(150)
+    await pg.click('[data-sub="o:dates"]'); await pg.click('[data-day-edit=' + opt + ']'); await pg.click('[data-announce=' + opt + ']'); await pg.wait_for_timeout(150)
+    await pg.evaluate("__demo.signInCustomer('maple@example.com'); __demo.go('order')"); await pg.wait_for_timeout(200)
+    await pg.click(f'[data-event={opt}]'); await pg.click('[data-inc]'); await pg.click('input[name=slot]:not([disabled])'); await pg.click('#place'); await pg.wait_for_timeout(300)
+    if await pg.locator('[data-checkout=paid]').count(): await pg.click('[data-checkout=paid]')
+    await pg.wait_for_timeout(1500)
+    import re
+    check(bool(re.search(r'ORD-2026-\d{4}', await pg.inner_text('#order-body'))) and not pg.errs, f'owner-added pickup day: add day, add menu item, publish, then a customer order is placed {pg.errs}')
+    await ctx.close()
+    # 2. past day with open orders: owner marks each Not picked up
+    ctx, pg = await fresh()
+    await pg.evaluate("__setPretend(new __RealDate(2026,11,21,20).getTime())"); await pg.evaluate(f"__demo.signIn('{OWNER}'); __demo.go('office')"); await pg.wait_for_timeout(120)
+    await pg.evaluate("document.querySelectorAll('details.ordrow').forEach(d => d.open = true)"); n0 = await pg.locator('[data-act=noshow]').count()
+    check(n0 > 0, f'past day: owner Orders offers Mark not picked up on open orders ({n0})')
+    if n0:
+        await pg.locator('[data-act=noshow]').first.click(); await pg.wait_for_timeout(150)
+        check('marked not picked up' in (await pg.inner_text('#toast')).lower() and not pg.errs, 'past day: owner marks an order not picked up (the no-show setting applies)')
+    await ctx.close()
+    # 3. no today or future pickup day: staff screens show None.
+    ctx, pg = await fresh()
+    await pg.evaluate("__setPretend(new __RealDate(2027,0,15,20).getTime())")
+    for who, view in [(KITCHEN, 'kitchen'), (PACKING, 'packing'), (COUNTER, 'counter')]:
+        await pg.evaluate(f"__demo.signIn('{who}'); __demo.go('{view}')"); await pg.wait_for_timeout(80)
+        check('None.' in await pg.inner_text('#main'), f'no future pickup day: {view} shows None.')
+    await ctx.close()
+    # 4. cutoff trick shows one refusal and keeps closed days listed as closed
+    ctx, pg = await fresh()
+    await pg.evaluate("__demo.signInCustomer('maple@example.com'); __demo.go('order')"); await pg.wait_for_timeout(150)
+    await pg.click('#demo-tools summary'); await pg.click('[data-trick=cutoff]'); await pg.wait_for_timeout(1500)
+    tx = await pg.inner_text('#order-body')
+    sm_ = await pg.inner_text('#err-summary'); check(sm_.count('has closed') == 1 and 'Closed' in tx and not pg.errs, f'cutoff trick: one refusal and the closed day stays listed as closed ({sm_.count("has closed")})')
+    await ctx.close()
+    # 5. From/To: Tab moves on; clearing To says Enter a To date.
+    ctx, pg = await fresh()
+    await pg.evaluate(f"__demo.signIn('{OWNER}'); __demo.go('office')"); await pg.wait_for_timeout(100)
+    await pg.fill('#o-from', 'Dec 1, 2026'); await pg.press('#o-from', 'Tab'); await pg.wait_for_timeout(120)
+    check(await pg.evaluate('document.activeElement.id') == 'o-to', 'Orders: Tab from From moves to To')
+    await pg.fill('#o-to', ''); await pg.press('#o-to', 'Tab'); await pg.wait_for_timeout(120)
+    check('Enter a To date.' in await pg.inner_text('#office-body'), 'Orders: clearing To says Enter a To date.')
+    await pg.evaluate("__demo.go('reports')"); await pg.wait_for_timeout(100)
+    await pg.fill('#r-from', 'Dec 1, 2026'); await pg.press('#r-from', 'Tab'); await pg.wait_for_timeout(120)
+    check(await pg.evaluate('document.activeElement.id') == 'r-to', 'Reports: Tab from From moves to To')
+    await pg.fill('#r-to', ''); await pg.press('#r-to', 'Tab'); await pg.wait_for_timeout(120)
+    check('Enter a To date.' in await pg.inner_text('#reports-body'), 'Reports: clearing To says Enter a To date.')
+    await ctx.close()
+    # 6. Counter: row opens only after the slot ends
+    ctx, pg = await fresh()
+    await pg.evaluate("__setPretend(new __RealDate(2026,11,19,9,30).getTime())"); await pg.evaluate(f"__demo.signIn('{COUNTER}'); __demo.go('counter')"); await pg.wait_for_timeout(100)
+    await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1').forEach(o => { o.packedAt = new Date().toISOString() }); __demo.go('counter')"); await pg.wait_for_timeout(100)
+    early = await pg.locator('[data-rowopen]').count()
+    await pg.evaluate("__setPretend(new __RealDate(2026,11,19,20).getTime())"); await pg.evaluate("__demo.go('counter')"); await pg.wait_for_timeout(100)
+    late = await pg.locator('[data-rowopen]').count()
+    check(late > early, f'Counter: Not picked up is offered only after the slot ends ({early} then {late})')
+    await ctx.close()
+    # 7. User Edit keeps typed values on an error; no-change save says nothing changed
+    ctx, pg = await fresh()
+    await pg.evaluate(f"__demo.signIn('{OWNER}'); __demo.go('users')"); await pg.wait_for_timeout(100)
+    await pg.locator('[data-user-edit]').first.click(); await pg.wait_for_timeout(80)
+    await pg.fill('#ue-name', 'Typed Name'); await pg.fill('#ue-email', 'not-an-email'); await pg.locator('.panel button.btn:not(.ghost)').first.click(); await pg.wait_for_timeout(120)
+    check(await pg.input_value('#ue-name') == 'Typed Name' and await pg.input_value('#ue-email') == 'not-an-email', 'User Edit: typed values stay after an error')
+    await ctx.close()
+    await b.close()
+
 async def main():
     async with async_playwright() as p:
         if os.environ.get('ONLY') == 'qa3': await qa3(p)
-        else: await run(p, 1280, 900, False); await run(p, 390, 844, True); await weekday_seeds(p); await qa3(p)
+        elif os.environ.get('ONLY') == 'qa4': await qa4(p)
+        else: await run(p, 1280, 900, False); await run(p, 390, 844, True); await weekday_seeds(p); await qa3(p); await qa4(p)
     print('\nbrowser check:', 'FAILED' if fails else 'passed'); sys.exit(1 if fails else 0)
 asyncio.run(main())

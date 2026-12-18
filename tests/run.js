@@ -281,9 +281,9 @@ test('production list adds up live orders only', () => {
   act(s, a.orderNumber, 'cancel'); p = Core.productionList(s.orders, s.menu, 'E1'); assert.strictEqual(p.map(x => x.sku + ':' + x.qty).join(), 'COUNTRY:1');
 });
 test('packing list is in pickup time order, then order number, with notes', () => {
-  const s = fresh({ cap: 99 }); place(s, req({ slot: '10:00 am to 11:00 am', name: 'Late', notes: 'No bag' })); place(s, req({ slot: '9:00 am to 10:00 am', name: 'Early' })); place(s, req({ slot: '9:00 am to 10:00 am', name: 'Early2' }));
+  const s = fresh({ cap: 99 }); place(s, req({ slot: '10:00 am to 11:00 am', name: 'Late', notes: 'Pre-sliced' })); place(s, req({ slot: '9:00 am to 10:00 am', name: 'Early' })); place(s, req({ slot: '9:00 am to 10:00 am', name: 'Early2' }));
   const p = Core.packingList(s.orders, s.menu, s.events[0]);
-  assert.strictEqual(p.map(x => x.name).join(), 'Early,Early2,Late'); assert.strictEqual(p[2].notes, 'No bag'); assert.strictEqual(p[0].items[0].name, 'Country loaf');
+  assert.strictEqual(p.map(x => x.name).join(), 'Early,Early2,Late'); assert.strictEqual(p[2].notes, 'Pre-sliced'); assert.strictEqual(p[0].items[0].name, 'Country loaf');
 });
 test('pickup counts: waiting, collected, not picked up, amounts', () => {
   const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash'); act(s, b.orderNumber, 'noshow');
@@ -595,18 +595,18 @@ test('reconcile: the expected payout is compared with the amount received', () =
 test('reconcile: a difference needs a note; missing amounts are refused with the field named', () => {
   const { s } = two(); const tk = Core.takings(s.orders, 'E1');
   let r = Core.reconcile(tk, { expectedCents: 2675, receivedCents: 2600, note: '' });
-  assert.ok(!r.ok); assert.ok(/Write a note to explain the \$0\.75 short/.test(r.problems[0])); assert.strictEqual(r.items[0].field, 'note'); assert.strictEqual(r.diffCents, -75);
+  assert.ok(!r.ok); assert.ok(/Enter the reason for the \$0.75 difference/.test(r.problems[0])); assert.strictEqual(r.items[0].field, 'note'); assert.strictEqual(r.diffCents, -75);
   r = Core.reconcile(tk, { expectedCents: 2675, receivedCents: 2700, note: 'Provider fee refunded' }); assert.ok(r.ok); assert.strictEqual(r.diffCents, 25);
   r = Core.reconcile(tk, { expectedCents: NaN, receivedCents: null, note: '' });
   assert.strictEqual(r.items.map(x => x.field).join(), 'expected,received'); assert.ok(/expected payout from the payment provider/.test(r.problems[0])); assert.ok(/write the amount received/i.test(r.problems[1]));
-  assert.ok(/over/.test(Core.reconcile(tk, { expectedCents: 100, receivedCents: 200, note: '' }).problems[0]));
+  assert.ok(/difference/.test(Core.reconcile(tk, { expectedCents: 100, receivedCents: 200, note: '' }).problems[0]));
 });
 test('reconciled: owner only, records who and when, and the day\'s payments are locked', () => {
   const { s, a, b } = two(); act(s, a.orderNumber, 'collect', undefined, { now: AFTER }); const input = { eventId: 'E1', expectedCents: 2675, receivedCents: 2675, note: '' };
   const rec = (who, o) => Core.runSync(Core.reconcileGen(s, Object.assign({ actor: who }, input, o || {}), { now: AFTER }), new MockLock());
   assert.strictEqual(rec(COUNTER).code, 'NO_ACCESS'); assert.ok(/still waiting/.test(rec(OWNER).message));          // order b is still waiting
   act(s, b.orderNumber, 'noshow', undefined, { now: AFTER });
-  assert.ok(/note to explain/.test(rec(OWNER, { receivedCents: 2600 }).message)); assert.strictEqual(s.getRecon('E1'), null);
+  assert.ok(/reason for the/.test(rec(OWNER, { receivedCents: 2600 }).message)); assert.strictEqual(s.getRecon('E1'), null);
   const r = rec(OWNER); assert.ok(r.ok); assert.strictEqual(r.recon.by, 'Olivia Brandt'); assert.ok(r.recon.at); assert.strictEqual(r.recon.netCents, 2025); assert.strictEqual(r.recon.expectedCents, 2675); assert.strictEqual(r.recon.receivedCents, 2675);
   assert.strictEqual(rec(OWNER).code, 'LOCKED'); assert.strictEqual(act(s, a.orderNumber, 'undo', undefined, { now: AFTER }).code, 'LOCKED');
 });
@@ -811,7 +811,7 @@ test('reopen reconciliation: owner only, reason required and logged, only before
   const tk = Core.takings(s.orders, 'E1');
   const rec = () => Core.runSync(Core.reconcileGen(s, { eventId: 'E1', actor: OWNER, expectedCents: tk.netCents, receivedCents: tk.netCents, note: '' }, { now }), new MockLock());
   const reopen = (who, reason) => Core.runSync(Core.reopenGen(s, { eventId: 'E1', reason, actor: who }, { now }), new MockLock());
-  assert.ok(/not reconciled/.test(reopen(OWNER, 'x').message)); assert.ok(rec().ok);
+  assert.ok(/nothing to reopen/.test(reopen(OWNER, 'x').message)); assert.ok(rec().ok);
   assert.strictEqual(reopen(COUNTER, 'x').code, 'NO_ACCESS'); assert.strictEqual(reopen(OWNER, '  ').field, 'reason'); assert.ok(s.getRecon('E1'));
   assert.ok(reopen(OWNER, 'Counted the till twice').ok); assert.ok(!s.getRecon('E1'));
   const lg = s.getReopenLog('E1'); assert.strictEqual(lg.length, 1); assert.strictEqual(lg[0].reason, 'Counted the till twice'); assert.strictEqual(lg[0].by, 'Olivia Brandt');

@@ -54,7 +54,7 @@ async def run():
                 if pack: await pg.evaluate("__demo.store().orders.filter(o => o.name === 'Jonas Pell' && o.eventId === 'E1')[0].packedAt = new Date().toISOString()")
                 if view == 'users': await pg.click('nav [data-go=admin]'); await pg.click('.subnav [data-go=users]')
                 elif view: await pg.click(f'nav [data-go={view}]')
-                if view == 'counter': await pg.evaluate("__setPretend(new __RealDate(2026,11,19,9).getTime())"); await pg.click('nav [data-go=counter]')
+                if view == 'counter': await pg.evaluate("__setPretend(new __RealDate(2026,11,19,20).getTime())"); await pg.click('nav [data-go=counter]')
                 return pg
             async def OPEN(pg):
                 await pg.click('#nav [data-go=office]'); await pg.wait_for_timeout(100)
