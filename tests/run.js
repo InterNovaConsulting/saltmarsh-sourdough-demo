@@ -473,7 +473,7 @@ test('close the day: owner only, and not while orders are open or waiting', () =
 });
 test('close the day: saves the summary, locks the day, and orders can no longer change', () => {
   const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash', { now: AFTER }); act(s, b.orderNumber, 'noshow', undefined, { now: AFTER });
-  assert.ok(/reconcile the payments first/i.test(closeDay(s, OWNER).message)); assert.ok(settle(s).ok);
+  assert.ok(/reconcile .* first/i.test(closeDay(s, OWNER).message)); assert.ok(settle(s).ok);
   const r = closeDay(s, OWNER); assert.ok(r.ok); assert.strictEqual(r.event.status, 'done'); assert.strictEqual(r.event.summary.netSalesCents, 2025); assert.ok(r.event.closedAt);
   assert.ok(/already closed/.test(closeDay(s, OWNER).message));
   ['undo', 'cancel', 'collect'].forEach(x => assert.strictEqual(act(s, a.orderNumber, x, 'Cash', { now: AFTER }).code, 'LOCKED'));
@@ -659,7 +659,7 @@ test('packing is its own role with its own page', () => {
 test('customer demo sign-in: email plus a 6-digit code that matches', () => {
   const code = Core.demoCode('maple@example.com'); assert.ok(/^\d{6}$/.test(code)); assert.strictEqual(Core.demoCode(' Maple@Example.com '), code);
   assert.ok(Core.customerSignIn('maple@example.com', code).ok);
-  assert.ok(/write your email/i.test(Core.customerSignIn('maple', code).message));
+  assert.ok(/enter your email/i.test(Core.customerSignIn('maple', code).message));
   assert.ok(/6-digit/.test(Core.customerSignIn('maple@example.com', '12').message));
   assert.ok(/does not match/.test(Core.customerSignIn('maple@example.com', code === '123456' ? '654321' : '123456').message));
 });
@@ -737,7 +737,7 @@ test('no-show outcome for one order: owner changes credit to refund; a refund ca
   assert.strictEqual(go(a.orderNumber, 'refund', COUNTER).code, 'NO_ACCESS');
   assert.ok(go(a.orderNumber, 'refund', OWNER, '  Asked by phone  ').ok); const ra = s.getOrder(a.orderNumber);
   assert.strictEqual(Core.payState(ra), 'refunded'); assert.strictEqual(ra.payNote, 'Asked by phone'); assert.strictEqual(ra.refundedBy, 'Olivia Brandt');
-  assert.ok(/only an order kept as credit/i.test(go(a.orderNumber, 'refund', OWNER).message)); assert.ok(/only an order kept as credit/i.test(go(a.orderNumber, 'uncredit', OWNER).message));
+  assert.ok(/only an order kept as store credit/i.test(go(a.orderNumber, 'refund', OWNER).message)); assert.ok(/only an order kept as store credit/i.test(go(a.orderNumber, 'uncredit', OWNER).message));
   assert.ok(/already refunded/.test(go(a.orderNumber, 'undo', COUNTER).message));
   assert.strictEqual(go(b.orderNumber, 'uncredit', COUNTER).code, 'NO_ACCESS');
   assert.ok(go(b.orderNumber, 'uncredit', OWNER).ok); const rb = s.getOrder(b.orderNumber); assert.strictEqual(rb.status, 'new'); assert.strictEqual(rb.payment, 'Card online (paid)');
@@ -767,11 +767,11 @@ test('Day summary net sales is the same figure as the net sales, always', () => 
   same(); act(s, b.orderNumber, 'collect'); same(); act(s, a.orderNumber, 'noshow'); same(); assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').netSalesCents, b.totalCents);
   act(s, a.orderNumber, 'undo'); act(s, a.orderNumber, 'cancel'); same(); assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').netSalesCents, b.totalCents);
 });
-test('progress for the customer: Paid, Being baked, Packed, Ready for pickup, then Picked up or Not picked up', () => {
+test('progress for the customer: Paid, Being baked, Ready for pickup, then Picked up or Not picked up', () => {
   const { s, a } = kitchenDay(); const prog = () => Core.orderProgress(s.getOrder(a.orderNumber), s.orders, s.menuAll());
-  let p = prog(); assert.strictEqual(p.steps.map(x => x.label).join(), 'Paid,Being baked,Packed,Ready for pickup,Picked up'); assert.ok(p.steps[0].done && !p.steps[1].done && p.steps[1].current);
+  let p = prog(); assert.strictEqual(p.steps.map(x => x.label).join(), 'Paid,Being baked,Ready for pickup,Picked up'); assert.ok(p.steps[0].done && !p.steps[1].done && p.steps[1].current);
   bake(s, KITCHEN, 'COUNTRY', 3); bake(s, KITCHEN, 'RYE', 1); p = prog(); assert.ok(p.steps[1].done && p.steps[2].current);
-  Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'pack', actor: PACKING }, { now }), new MockLock()); p = prog(); assert.ok(p.steps[2].done && p.steps[4].current);
+  Core.runSync(Core.actionGen(s, { orderNumber: a.orderNumber, action: 'pack', actor: PACKING }, { now }), new MockLock()); p = prog(); assert.ok(p.steps[2].done && p.steps[3].current);
   act(s, a.orderNumber, 'noshow'); p = prog(); assert.strictEqual(p.ended, 'Not picked up'); assert.ok(/credit/.test(p.outcome)); assert.ok(p.steps.every(x => !x.current));
   act(s, a.orderNumber, 'undo'); act(s, a.orderNumber, 'collect'); p = prog(); assert.ok(p.steps.every(x => x.done)); assert.strictEqual(p.ended, '');
 });

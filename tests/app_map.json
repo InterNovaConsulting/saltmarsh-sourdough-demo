@@ -3,14 +3,56 @@
   "locale": "en-US",
   "page_query": "",
   "roles": [
-    {"name": "Customer", "tabs": ["New order", "My orders"]},
-    {"name": "Kitchen", "tabs": ["Kitchen"]},
-    {"name": "Packing", "tabs": ["Packing"]},
-    {"name": "Counter", "tabs": ["Counter"]},
-    {"name": "Owner", "tabs": ["Orders", "Reports", "Admin"]},
-    {"name": "Packing and Counter", "tabs": ["Packing", "Counter"]}
+    {
+      "name": "Customer",
+      "tabs": [
+        "New order",
+        "My orders"
+      ]
+    },
+    {
+      "name": "Kitchen",
+      "tabs": [
+        "Kitchen"
+      ]
+    },
+    {
+      "name": "Packing",
+      "tabs": [
+        "Packing"
+      ]
+    },
+    {
+      "name": "Counter",
+      "tabs": [
+        "Counter"
+      ]
+    },
+    {
+      "name": "Owner",
+      "tabs": [
+        "Orders",
+        "Reports",
+        "Admin"
+      ]
+    },
+    {
+      "name": "Packing and Counter",
+      "tabs": [
+        "Packing",
+        "Counter"
+      ]
+    }
   ],
-  "before_signin": [{"click": "footer [data-go=signin], #whoami [data-go=signin]"}],
+  "before_signin": [
+    {
+      "click": "footer [data-go=signin], #whoami [data-go=signin]"
+    }
+  ],
   "after_signin": [],
-  "ignore_requests": []
+  "ignore_requests": [],
+  "figures": [
+    "net-sales-E0+E1+E2"
+  ],
+  "documents": []
 }

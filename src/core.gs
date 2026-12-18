@@ -85,7 +85,7 @@ var Core = (function () {
     var slots = (event && event.slots) || [];
     var slotOk = false;
     for (var i = 0; i < slots.length; i++) if (slots[i].label === req.slot) slotOk = true;
-    if (!req.slot) errs.push({ field: 'slot', message: 'Choose a pickup time.' });
+    if (!req.slot) errs.push({ field: 'slot', message: 'Select a pickup time.' });
     else if (!slotOk) errs.push({ field: 'slot', message: 'That pickup time is not on offer for this pickup day. Choose another.' });
     if (String(req.notes || '').length > MAX_NOTES) errs.push({ field: 'notes', message: 'Shorten your note to ' + MAX_NOTES + ' characters or fewer.' });
     var lines = req.lines || [], any = false, seen = {};
@@ -97,11 +97,11 @@ var Core = (function () {
       if (!m) { errs.push({ field: 'items', message: 'One item in your basket is not on this pickup day\'s menu. Remove it.' }); continue; }
       if (seen[l.sku]) { errs.push({ field: 'items', message: '' + m.name + ' appears twice. Combine it into one line.' }); continue; }
       seen[l.sku] = true;
-      if (typeof q !== 'number' || q !== Math.floor(q) || q < 0) { errs.push({ field: 'items', sku: l.sku, message: 'Use a whole number for ' + m.name + '.' }); continue; }
+      if (typeof q !== 'number' || q !== Math.floor(q) || q < 0) { errs.push({ field: 'items', sku: l.sku, message: 'Enter a whole number for ' + m.name + '.' }); continue; }
       if (q > m.maxPerOrder) { errs.push({ field: 'items', sku: l.sku, message: 'Max per order for ' + m.name + ' is ' + m.maxPerOrder + '. Lower the number.' }); continue; }
       any = true;
     }
-    if (!any && !errs.some(function (e) { return e.field === 'items'; })) errs.push({ field: 'items', message: 'Add at least one item to your basket.' });
+    if (!any && !errs.some(function (e) { return e.field === 'items'; })) errs.push({ field: 'items', message: 'Select at least one item.' });
     if (!req.ref || !/^[A-Za-z0-9_-]{8,64}$/.test(String(req.ref))) errs.push({ field: 'ref', message: 'Refresh the page and try again (order reference missing).' });
     return errs;
   }
@@ -173,7 +173,7 @@ var Core = (function () {
     if (opts.dryRun) return { ok: true, dryRun: true, totals: totals, creditCents: creditUsed, creditFromMs: creditUsed ? bal.fromMs : null, cardCents: cardCents };
     if (cardCents > 0 && !req.paymentRef) return { ok: false, code: 'NOT_PAID', message: 'Not paid. Your order was not placed. Try again.' };
 
-    yield { op: 'think', what: 'stock looks fine, getting ready to save' };
+    yield { op: 'think', what: 'sees enough stock and gets ready to save' };
 
     yield { op: 'write', what: 'writes the order into the log' };
     var saved = store.appendOrder({
@@ -245,7 +245,7 @@ var Core = (function () {
   function paidOnline(o) { return payState(o) === 'paid'; }
   var NOSHOW_POLICIES = ['credit', 'refund'];
   var DEFAULT_POLICY = 'credit';
-  var POLICY_LABELS = { credit: 'Keep as credit for the next order', refund: 'Refund' };
+  var POLICY_LABELS = { credit: 'Keep as store credit for the next order', refund: 'Refund' };
   /** What the order was paid with before any no-show outcome. */
   function basePayment(o) { return o.paidCents > 0 ? 'Card online (paid)' : 'Paid with credit'; }
   /**
@@ -277,9 +277,9 @@ var Core = (function () {
   }
   function customerSignIn(email, code) {
     var e = String(email || '').trim();
-    if (!EMAIL_RE.test(e)) return { ok: false, field: 'email', message: 'Write your email like name@example.com.' };
+    if (!EMAIL_RE.test(e)) return { ok: false, field: 'email', message: 'Enter your email, like name@example.com.' };
     var c = String(code || '').trim();
-    if (!/^\d{6}$/.test(c)) return { ok: false, field: 'code', message: 'Write the 6-digit code.' };
+    if (!/^\d{6}$/.test(c)) return { ok: false, field: 'code', message: 'Enter the 6-digit code.' };
     if (c !== demoCode(e)) return { ok: false, field: 'code', message: 'That code does not match. Use the Demo code shown on this page.' };
     return { ok: true, email: e.toLowerCase() };
   }
@@ -293,7 +293,6 @@ var Core = (function () {
     var steps = [
       { key: 'paid', label: 'Paid', done: true },
       { key: 'baked', label: 'Being baked', done: col || !!o.packedAt || bakedGate(o, orders, menu) === '' },
-      { key: 'packed', label: 'Packed', done: col || !!o.packedAt },
       { key: 'ready', label: 'Ready for pickup', done: col || !!o.packedAt },
       { key: 'collected', label: 'Picked up', done: col }
     ];
@@ -357,7 +356,7 @@ var Core = (function () {
   var ROLE_VIEWS = { customer: ['order', 'orders'], kitchen: ['kitchen'], packing: ['packing'], counter: ['counter'], owner: ['office', 'reports', 'users'] };
   var ACTION_ROLES = { collect: ['counter'], noshow: ['counter', 'owner'], undo: ['counter'], cancel: ['owner'], refund: ['owner'], policy: ['owner'], closeday: ['owner'], discount: ['owner'], reconcile: ['owner'], bake: ['kitchen'], pack: ['packing'], unpack: ['packing'], uncredit: ['owner'], reopen: ['owner'] };
   var ROLE_INFO = {
-    customer: { sees: 'Order, and My orders after signing in with an email', does: 'Places orders.' },
+    customer: { sees: 'New order, and My orders after signing in with an email', does: 'Places orders.' },
     kitchen: { sees: 'Kitchen', does: 'Bakes bread to meet order demand.' },
     packing: { sees: 'Packing', does: 'Packs the orders.' },
     counter: { sees: 'Counter', does: 'Hands orders to customers.' },
@@ -418,9 +417,9 @@ var Core = (function () {
     var u;
     if (op === 'invite') {
       var name = String(a.name || '').trim(), email = String(a.email || '').trim(), probs = [], rl = cleanRoles(a);
-      if (!name) probs.push({ field: 'name', message: 'Add the name of the person you are inviting.' });
-      if (!USER_EMAIL_RE.test(email)) probs.push({ field: 'email', message: 'Write the email like name@example.com.' });
-      if (!rl) probs.push({ field: 'role', message: 'Choose at least one role: Kitchen, Packing, Counter or Owner.' });
+      if (!name) probs.push({ field: 'name', message: 'Enter the name.' });
+      if (!USER_EMAIL_RE.test(email)) probs.push({ field: 'email', message: 'Enter the email, like name@example.com.' });
+      if (!rl) probs.push({ field: 'role', message: 'Select at least one role.' });
       if (probs.length) return { ok: false, message: probs[0].message, field: probs[0].field, problems: probs };
       u = findUser(users, email);
       if (u && u.status !== 'removed') return { ok: false, field: 'email', message: '' + u.email + ' already has access. Use Edit instead.' };
@@ -432,14 +431,14 @@ var Core = (function () {
     u = findUser(users, a.email);
     if (op === 'restore' && u && u.status === 'removed') {
       var rr = cleanRoles(a) || userRoles(u);
-      u.roles = rr; delete u.role; u.status = 'invited'; u.lastActive = '';
+      u.roles = rr; delete u.role; u.status = u.prevStatus || 'invited'; delete u.prevStatus;
       return { ok: true, user: u, message: u.name + ' has access again.' };
     }
     if (!u || u.status === 'removed') return { ok: false, message: 'That person was not found.' };
     var lastOwner = userRoles(u).indexOf('owner') > -1 && activeOwners(users).length < 2;
     if (op === 'changeRole' || op === 'setRoles') {
       var nr = cleanRoles(a);
-      if (!nr) return { ok: false, field: 'role', message: 'Choose at least one role: Kitchen, Packing, Counter or Owner.' };
+      if (!nr) return { ok: false, field: 'role', message: 'Select at least one role.' };
       if (lastOwner && nr.indexOf('owner') < 0) return { ok: false, message: 'There must be at least one Owner. Make someone else an Owner first.' };
       u.roles = nr; delete u.role;
       return { ok: true, user: u, message: u.name + ' is now ' + roleText(u.roles) + '.' };
@@ -447,7 +446,7 @@ var Core = (function () {
     if (op === 'remove') {
       if (String(u.email).toLowerCase() === String(actorEmail).toLowerCase()) return { ok: false, message: 'You cannot remove your own access.' };
       if (lastOwner) return { ok: false, message: 'There must be at least one Owner.' };
-      u.status = 'removed';
+      u.prevStatus = u.status; u.status = 'removed';
       return { ok: true, user: u, message: u.name + ' no longer has access.' };
     }
     return { ok: false, message: 'That change is not known.' };
@@ -551,7 +550,7 @@ var Core = (function () {
       return { ok: true, fields: { packedAt: '' } };
     }
     if (action === 'uncredit') {
-      if (st !== 'no-show' || payState(order) !== 'credit') return { ok: false, message: 'Only an order kept as credit can be set back.' };
+      if (st !== 'no-show' || payState(order) !== 'credit') return { ok: false, message: 'Only an order kept as store credit can be set back.' };
       return { ok: true, fields: { status: 'new', collectedAt: '', payment: basePayment(order), payNote: '' } };
     }
     if (action === 'collect') {
@@ -574,7 +573,7 @@ var Core = (function () {
     }
     if (action === 'refund') {
       // Only for one order the owner decides to change from credit to refund. A refund cannot be undone.
-      if (st !== 'no-show' || payState(order) !== 'credit') return { ok: false, message: 'Only an order kept as credit can be changed to a refund.' };
+      if (st !== 'no-show' || payState(order) !== 'credit') return { ok: false, message: 'Only an order kept as store credit can be changed to a refund.' };
       return { ok: true, fields: { payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: opts.by || '', payNote: String(opts.note || '').trim().slice(0, 200) } };
     }
     if (action === 'cancel') {
@@ -623,7 +622,7 @@ var Core = (function () {
     var nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
     var users = store.getUsers ? store.getUsers() : [], acc = checkAccess(users, req.actor, 'action:policy');
     if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
-    if (NOSHOW_POLICIES.indexOf(req.policy) < 0) return { ok: false, code: 'CHECK', message: 'Choose what happens to an order that is not picked up.' };
+    if (NOSHOW_POLICIES.indexOf(req.policy) < 0) return { ok: false, code: 'CHECK', message: 'Select what happens to an order that is not picked up.' };
     yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
     var who = findUser(users, req.actor);
     yield { op: 'write', what: 'saves the setting and the log line' };
@@ -654,7 +653,15 @@ var Core = (function () {
     return out;
   }
   /** Store credit owed to customers right now, and how many customers hold some. */
-  function creditOwed(orders, getEvent) {
+  function creditOwed(orders, getEvent, asOfMs) {
+    if (asOfMs != null) {
+      orders = (orders || []).filter(function (o) { return !o.createdAt || toMs(o.createdAt) <= asOfMs; }).map(function (o) {
+        if (o.status !== 'no-show') return o;
+        var ev = getEvent ? getEvent(o.eventId) : null, at = o.noshowAt ? toMs(o.noshowAt) : (ev ? toMs(ev.pickup != null ? ev.pickup : ev.pickupDate) + 86400000 : 0);
+        if (at <= asOfMs) return o;
+        var c = {}; for (var k in o) c[k] = o[k]; c.status = 'new'; c.payment = basePayment(o); return c;
+      });
+    }
     var seen = {}, cents = 0, n = 0;
     (orders || []).forEach(function (o) {
       var e = String(o.email || '').toLowerCase(); if (!e || seen[e]) return; seen[e] = 1;
@@ -747,7 +754,7 @@ var Core = (function () {
     if (isOpen(event, nowMs)) return 'Orders are still open for ' + event.name + '. Close orders in Maintain pickup days first.';
     var w = daySummary(orders, menu, event.id).waiting, n = orders.filter(function (o) { return o.eventId === event.id && o.status === 'new'; }).length;
     if (n > 0 || w > 0) return '' + n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting for pickup. Mark each one picked up or not picked up first.';
-    if (!recon) return 'Reconcile the payments first. Open Reports, then Reconciliation.';
+    if (!recon) { var pd = new Date(toMs(event.pickup)); return 'Reconcile ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][pd.getMonth()] + ' ' + pd.getDate() + ' first.'; }
     return '';
   }
   /** Owner closes the day: the summary is saved with the day and the day is locked. Same lock as orders. */
@@ -856,7 +863,7 @@ var Core = (function () {
       a = new Date(t.getFullYear(), 0, 1); b = new Date(t.getFullYear(), 11, 31);
     } else {
       var re = /^(\d{4})-(\d{2})-(\d{2})$/, fa = re.exec(String(fromStr || '')), fb = re.exec(String(toStr || ''));
-      if (!fa || !fb) return { ok: false, message: 'Choose both a From date and a To date.' };
+      if (!fa || !fb) return { ok: false, message: 'Enter a From date and a To date.' };
       a = new Date(+fa[1], +fa[2] - 1, +fa[3]); b = new Date(+fb[1], +fb[2] - 1, +fb[3]);
       if (b < a) return { ok: false, message: 'The From date must be before the To date.' };
     }

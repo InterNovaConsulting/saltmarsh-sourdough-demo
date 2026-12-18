@@ -58,6 +58,7 @@ async def run():
                 return pg
             async def OPEN(pg):
                 await pg.click('#nav [data-go=office]'); await pg.wait_for_timeout(100)
+                await pg.evaluate("document.querySelectorAll('#office-body details[data-sec]').forEach(d => { d.open = true })"); await pg.wait_for_timeout(80)
                 for sm in await pg.locator('#office-body details.ordrow.staff > summary').all(): await sm.click()
             async def chk(pg, label):
                 nonlocal bad, checks
@@ -85,7 +86,7 @@ async def run():
                 loc = pg.locator(f'[data-sub="{sub}"]')
                 if await loc.count(): await loc.click()
                 await chk(pg, 'office ' + sub)
-            pg = await fresh('office'); await pg.locator('#office-body details.ordrow.staff > summary').first.click(); await chk(pg, 'office orders, first row open')
+            pg = await fresh('office'); await pg.evaluate("document.querySelectorAll('#office-body details[data-sec]').forEach(d => { d.open = true })"); await pg.locator('#office-body details.ordrow.staff > summary').first.click(); await chk(pg, 'office orders, first row open')
             pg = await fresh('office'); await OPEN(pg); await chk(pg, 'office orders, Not picked up tile, rows open')
             pg = await fresh('office'); await pg.click('[data-tile=ready]'); await chk(pg, 'office orders, Ready for pickup tile')
             pg = await fresh('office'); await pg.click('[data-tile=waiting]'); await pg.locator('#office-body details.ordrow.staff > summary').first.click(); await pg.click('[data-reason-ask^="cancel"]'); await pg.click('[data-reason-yes]'); await chk(pg, 'office orders, cancel needs a reason')
@@ -128,9 +129,9 @@ async def run():
             pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-day-add]'); await pg.click('[data-day-save=new]'); await chk(pg, 'pickup days, add form with errors')
             pg = await fresh('users'); await pg.click('[data-user-edit="rafael.costa@example.com"]'); await chk(pg, 'users, edit panel with name and email')
             pg = await fresh('office'); await pg.click('[data-ordper="thisquarter"]'); await chk(pg, 'owner orders, this quarter')
-            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#pastdays summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-daysum=E0]'); await chk(pg, 'day summary')
-            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#pastdays summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-daysum=E0]'); await pg.click('[data-closeday=E0]'); await chk(pg, 'day summary, lock question')
-            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#pastdays summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-daysum=E0]'); await pg.click('[data-closeday=E0]'); await pg.click('[data-closeday-yes=E0]'); await chk(pg, 'day summary, locked')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-daysum=E0]'); await chk(pg, 'day summary')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-daysum=E0]'); await pg.click('[data-closeday=E0]'); await chk(pg, 'day summary, lock question')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-daysum=E0]'); await pg.click('[data-closeday=E0]'); await pg.click('[data-closeday-yes=E0]'); await chk(pg, 'day summary, locked')
             pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-day-edit=E1]'); await pg.click('[data-closenow=E1]'); await pg.click('[data-daysum=E1]'); await chk(pg, 'day summary, orders waiting')
             pg = await fresh('users'); await chk(pg, 'users and access')
             pg = await fresh('users'); await pg.click('[data-invite-open]'); await pg.click('#send-invite'); await chk(pg, 'users invite errors')
