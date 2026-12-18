@@ -406,7 +406,7 @@ var Core = (function () {
     for (var i = 0; i < list.length; i++) { var r = String(list[i]).toLowerCase(); if (STAFF_ROLES.indexOf(r) < 0) return null; if (out.indexOf(r) < 0) out.push(r); }
     return out.length ? STAFF_ROLES.filter(function (r) { return out.indexOf(r) > -1; }) : null;
   }
-  function roleText(roles) { return [].concat(roles || []).map(function (r) { return ROLE_LABELS[r]; }).join(' and '); }
+  function roleText(roles) { var l = [].concat(roles || []).map(function (r) { return ROLE_LABELS[r]; }); return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l.join(''); }
   var USER_EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[A-Za-z]{2,}$/;
   function activeOwners(users) { return users.filter(function (u) { return userRoles(u).indexOf('owner') > -1 && u.status !== 'removed'; }); }
   /** Owner-only user changes. op: invite | changeRole | remove. Changes the list in place. */

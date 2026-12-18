@@ -21,9 +21,201 @@ async def pretend(pg, y, m, d, h=20):
 async def text(pg, sel):
     return await pg.evaluate(f"document.querySelector('{sel}').textContent")
 
+# ---- round 7 helpers: contrast of every visible link and button, buttons that fit their text ----
+CONTRAST_JS = r"""() => {
+  const parse = s => { const m = String(s).match(/rgba?\(([^)]+)\)/); if (!m) return [0, 0, 0, 0]; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
+  const over = (t, b) => { const a = t[3]; return [t[0] * a + b[0] * (1 - a), t[1] * a + b[1] * (1 - a), t[2] * a + b[2] * (1 - a), 1]; };
+  const bgOf = el => { const layers = []; let e = el; while (e) { const c = parse(getComputedStyle(e).backgroundColor); if (c[3] > 0) { layers.push(c); if (c[3] >= 1) break; } e = e.parentElement; } let col = [255, 255, 255, 1]; for (let i = layers.length - 1; i >= 0; i--) col = over(layers[i], col); return col; };
+  const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const out = [];
+  document.querySelectorAll('a, button, summary, [role=button]').forEach(el => {
+    if (!el.getClientRects().length || el.disabled) return;
+    const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.right < 0) return;
+    const cs = getComputedStyle(el); if (cs.visibility === 'hidden') return;
+    const t = (el.innerText || '').trim(); if (!t) return;
+    const bg = bgOf(el), fg = over(parse(cs.color), bg), a = lum(fg), b = lum(bg), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (ratio < 4.5) out.push(t.slice(0, 40) + ' (' + ratio.toFixed(2) + ':1)');
+  });
+  return out; }"""
+FIT_JS = r"""() => { const out = [];
+  document.querySelectorAll('.btn, .linkbtn').forEach(b => {
+    if (!b.getClientRects().length || b.closest('.addrow')) return;
+    const cs = getComputedStyle(b), rg = document.createRange(); rg.selectNodeContents(b);
+    const inner = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), txt = rg.getBoundingClientRect().width;
+    if (inner - txt > 8) out.push((b.innerText || '').trim().slice(0, 30) + ' ' + Math.round(b.getBoundingClientRect().width) + 'px for ' + Math.round(txt) + 'px of text');
+  }); return out; }"""
+TH_JS = "() => [...document.querySelectorAll('th')].map(t => t.textContent.trim())"
+
+async def open_all(pg):
+    await pg.evaluate("document.querySelectorAll('#main details').forEach(d => { d.open = true })"); await pg.wait_for_timeout(120)
+
+async def scan(pg, label, heads):
+    bad = await pg.evaluate(CONTRAST_JS)
+    check(not bad, f'{label}: every visible link and button has 4.5:1 contrast {bad[:4]}')
+    fit = await pg.evaluate(FIT_JS)
+    check(not fit, f'{label}: every button fits its text {fit[:4]}')
+    heads.extend(await pg.evaluate(TH_JS))
+
+async def round7(b):
+    # B1 links readable everywhere, R1 buttons fit their text, R3 "Actions" headings: walk every screen at three widths
+    for w in (1280, 1024, 390):
+        heads = []
+        ctx, pg, logs = await fresh(b, w=w)
+        await scan(pg, f'{w} guest New order', heads)
+        await pg.evaluate("__demo.signInCustomer()"); await pg.wait_for_timeout(150)
+        await scan(pg, f'{w} customer New order', heads)
+        await pg.click('nav [data-go=orders]'); await pg.wait_for_timeout(120); await open_all(pg)
+        await scan(pg, f'{w} My orders', heads)
+        for who, v in [('greta.lindqvist@example.com', 'kitchen'), ('rafael.costa@example.com', 'packing'), ('tariq.nolan@example.com', 'counter')]:
+            await owner(pg, v, who); await scan(pg, f'{w} {v}', heads)
+        await pg.evaluate("(() => { const e = __demo.store().getEvent('E0'); e.status = 'done'; e.closedAt = new Date().toISOString(); })()")
+        await owner(pg, 'office'); await open_all(pg); await scan(pg, f'{w} owner Orders', heads)
+        await owner(pg, 'admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.locator('[data-day-edit=E0]').click(); await pg.wait_for_timeout(120)
+        await scan(pg, f'{w} Maintain pickup days, closed day open', heads)
+        await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]'); await pg.locator('[data-takeday=E1]:visible').first.click(); await pg.wait_for_timeout(120)
+        await scan(pg, f'{w} Reconciliation', heads)
+        await owner(pg, 'users'); await scan(pg, f'{w} Maintain users', heads)
+        check('Action' not in heads, f'{w}: every action column is headed "Actions" {sorted(set(heads))}')
+        check(not logs, f'{w}: no page errors {logs}')
+        await ctx.close()
+    # R2 the year shows on rows when lists span two years
+    for clock in ('2026-12-31T09:00:00', '2027-01-01T09:00:00'):
+        ctx, pg, logs = await fresh(b, clock)
+        cards = await pg.evaluate("[...document.querySelectorAll('label.slot.day')].map(l => l.innerText)")
+        check(cards and all(re.search(r'\b20(26|27)\b', c.split('\n')[0]) for c in cards), f'{clock[:10]} guest pickup-day cards show the year {cards}')
+        await pg.evaluate("__demo.signInCustomer()"); await pg.click('nav [data-go=orders]'); await pg.wait_for_timeout(120)
+        rows = await pg.evaluate("[...document.querySelectorAll('#orders-body .od2')].map(x => x.textContent)")
+        check(rows and all(re.search(r'[A-Z][a-z]{2} \d+, 20\d\d', r) for r in rows), f'{clock[:10]} My orders rows show the year {rows}')
+        await owner(pg, 'office'); await open_all(pg)
+        rows = await pg.evaluate("[...document.querySelectorAll('#office-body .od2')].map(x => x.textContent)")
+        check(rows and all(re.search(r'[A-Z][a-z]{2} \d+, 20\d\d', r) for r in rows), f'{clock[:10]} owner Orders rows show the year {rows[:3]}')
+        await ctx.close()
+    # R3 owner row wording for an automatic refund
+    ctx, pg, logs = await fresh(b); await owner(pg, 'office'); await open_all(pg)
+    rt = await pg.inner_text('#srow-ORD-2026-0004')
+    check('Not picked up: refunded.' in rt and 'no-show setting' not in rt, f'owner row: "Not picked up: refunded." {rt[-200:]!r}')
+    await ctx.close()
+    # R4 + P7 cancelling an order paid partly with store credit: every screen says what the dialog said; the order stays under Upcoming
+    ctx, pg, logs = await fresh(b); await pg.evaluate("__demo.signInCustomer()"); await pg.wait_for_timeout(150)
+    for s in ('COUNTRY', 'COUNTRY', 'RYE'): await pg.click(f'[data-inc="{s}"]')
+    await pg.locator('input[name=slot]:not([disabled])').first.click(); await pg.click('#place'); await pg.wait_for_timeout(200)
+    await pg.click('[data-checkout=paid]'); await pg.wait_for_timeout(300)
+    num = (await pg.inner_text('#confirm .onum')).strip()
+    await pg.click('[data-vieworders]'); await pg.wait_for_timeout(150)
+    if not await pg.locator(f'#ord-{num}[open]').count(): await pg.click(f'#ord-{num} > summary')
+    await pg.click(f'#ord-{num} [data-ord-ask]'); await pg.wait_for_timeout(100)
+    said = (await pg.locator(f'#ord-{num} [role=dialog] p').nth(1).inner_text()).strip()
+    check(re.fullmatch(r'\$\d+\.\d\d refunded to card, \$13\.75 returned to store credit\.', said) is not None, f'cancel dialog: says where each part goes {said!r}')
+    await pg.click(f'#ord-{num} [data-ord-yes]'); await pg.wait_for_timeout(150)
+    rowt = await pg.inner_text(f'#ord-{num}')
+    check(said in rowt and 'Cancelled' in await pg.inner_text(f'#ord-{num} summary'), f'My orders row: says what the dialog said {rowt!r}')
+    up = await pg.evaluate(f"(() => {{ const r = document.getElementById('ord-{num}'); const s = r.closest('.sec'); return s && s.querySelector('h2') ? s.querySelector('h2').textContent : '' }})()")
+    check(up == 'Upcoming', f'My orders: a cancelled future order stays under Upcoming ({up})')
+    await owner(pg, 'office'); await open_all(pg)
+    ot = await pg.inner_text(f'#srow-{num}')
+    check(said in ot and 'Card and store credit, refunded' in ot and 'Cancelled' in ot, f'owner row: says what the dialog said, with the payment method {ot!r}')
+    await ctx.close()
+    # R5 sold out uses the standard error summary
+    ctx, pg, logs = await fresh(b); await pg.click('#demo-tools summary'); await pg.click('[data-trick=race]'); await pg.wait_for_timeout(1300)
+    es = await pg.inner_text('#err-summary')
+    lines = [x.strip() for x in es.replace('⚠', '').split('\n') if x.strip()]
+    check(lines == ['Action needed: 1 thing to fix', 'Country loaf is sold out. Update your basket.'], f'sold out: the standard error summary with one line {lines}')
+    await ctx.close()
+    # R6 closed days in Maintain pickup days are marked closed and say how to reopen; R7 the reopen toast names what happened; unmarked: the day summary is not a customer document
+    ctx, pg, logs = await fresh(b); await owner(pg, 'admin')
+    await pg.evaluate("(() => { const e = __demo.store().getEvent('E0'); e.status = 'done'; e.closedAt = new Date().toISOString(); })()")
+    await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.wait_for_timeout(100)
+    row = pg.locator('#day-E0')
+    check(await row.get_attribute('data-ic') == 'row' and await row.get_attribute('data-ic-closed') is not None and await row.locator('button', has_text=re.compile(r'^Reopen Dec')).count() == 1, 'pickup days: a Day closed row is marked closed and shows Reopen')
+    await pg.locator('[data-day-edit=E0]').click(); await pg.click('[data-daysum=E0]'); await pg.wait_for_timeout(100)
+    check(await pg.locator('#daysum-panel').count() == 1 and await pg.locator('[data-ic=document]').count() == 0, 'day summary: internal, not a customer document')
+    await row.locator('button', has_text=re.compile(r'^Reopen Dec')).click(); await pg.wait_for_timeout(150)
+    check(await pg.locator('#reopen-reason').is_visible(), 'pickup days: Reopen goes to the reopen dialog')
+    await pg.fill('#reopen-reason', 'Wrong payout'); await pg.click('#reopen-yes'); await pg.wait_for_timeout(150)
+    check((await text(pg, '#toast')) == '✓ Dec 5 reopened.', f'reopen toast names what happened only {await text(pg, "#toast")!r}')
+    await ctx.close()
+    # P1 Counter's pickup-day field sits where Kitchen's and Packing's do; P2 tile numbers line up; Expand all sits below the Period filters
+    ctx, pg, logs = await fresh(b); tops = []
+    for who, v, sel in [('greta.lindqvist@example.com', 'kitchen', '#k-date'), ('rafael.costa@example.com', 'packing', '#p-date'), ('tariq.nolan@example.com', 'counter', '#c-date')]:
+        await owner(pg, v, who); tops.append(await pg.evaluate(f"document.querySelector('{sel}').getBoundingClientRect().top - document.querySelector('#p-{v} h1').getBoundingClientRect().bottom"))
+    check(max(tops) - min(tops) < 1, f'staff screens: the pickup-day field sits the same distance under the page title {tops}')
+    await ctx.close()
+    for w in (1280, 1024, 390):
+        ctx, pg, logs = await fresh(b, w=w); await owner(pg, 'office')
+        bad = await pg.evaluate("(() => { const g = {}; document.querySelectorAll('.tile').forEach(t => { const k = Math.round(t.getBoundingClientRect().top); (g[k] = g[k] || []).push(t.querySelector('.tn').getBoundingClientRect().top) }); return Object.values(g).filter(a => Math.max(...a) - Math.min(...a) > 1).length })()")
+        check(bad == 0, f'{w} owner Orders: tile numbers line up in each row')
+        pos = await pg.evaluate("[document.querySelector('[data-secall]').getBoundingClientRect().top, document.querySelector('#o-to').getBoundingClientRect().bottom]")
+        check(pos[0] > pos[1], f'{w} owner Orders: Expand all sits below the Period filters {pos}')
+        await ctx.close()
+    # P3 Close day in the Reconcile panel opens the day summary; one more click opens the dialog
+    ctx, pg, logs = await fresh(b); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
+    await pg.locator('[data-takeday=E0]:visible').first.click(); await pg.wait_for_timeout(100)
+    if await pg.locator('#reopen-reason').count(): await pg.click('[data-reopen=no]')
+    await pg.locator('#rec button', has_text='Close day').click(); await pg.wait_for_timeout(150)
+    check(await pg.locator('#daysum-panel [data-closeday=E0]').is_visible(), 'reconcile: Close day opens the day summary with Close day ready')
+    await pg.click('#daysum-panel [data-closeday=E0]'); await pg.wait_for_timeout(100)
+    check(await pg.locator('[role=dialog] [data-closeday-yes=E0]').is_visible(), 'reconcile: one click to the Close day dialog')
+    await ctx.close()
+    # P4 an image change saves with the panel's Save changes, and Cancel drops it
+    png = bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0f01f0005000201e2b7e1d70000000049454e44ae426082')
+    ctx, pg, logs = await fresh(b); await owner(pg, 'admin')
+    ix = await pg.evaluate("__demo.store().menu.findIndex(m => m.eventId === 'E1' && m.sku === 'COUNTRY')")
+    await pg.click(f'[data-menu-edit="{ix}"]'); await pg.fill('#me-price', '6.75')
+    async with pg.expect_file_chooser() as fc:
+        await pg.locator('#me-panel [data-img]').click(force=True)
+    await (await fc.value).set_files([{'name': 'loaf.png', 'mimeType': 'image/png', 'buffer': png}]); await pg.wait_for_timeout(300)
+    stored = await pg.evaluate("JSON.parse(localStorage.getItem('ss-images') || '{}').COUNTRY || ''")
+    check(not stored and await pg.input_value('#me-price') == '6.75' and 'data:image' in (await pg.locator('#me-panel [data-thumb] img').get_attribute('src') or ''), 'image: a chosen image shows in the panel and is not saved yet; typed fields stay')
+    await pg.click('#me-panel [data-menu-save]'); await pg.wait_for_timeout(150)
+    stored = await pg.evaluate("JSON.parse(localStorage.getItem('ss-images') || '{}').COUNTRY || ''")
+    check(stored.startswith('data:image') and 'image' in await text(pg, '#toast'), f'image: Save changes saves the image {await text(pg, "#toast")!r}')
+    await pg.click(f'[data-menu-edit="{ix}"]'); await pg.click('#me-panel [data-img-remove]'); await pg.click('#me-panel [data-menu-cancel]'); await pg.wait_for_timeout(100)
+    check((await pg.evaluate("JSON.parse(localStorage.getItem('ss-images') || '{}').COUNTRY || ''")).startswith('data:image'), 'image: Cancel keeps the saved image')
+    await pg.evaluate("localStorage.removeItem('ss-images')"); await ctx.close()
+    # P5 Add a user opens with no role ticked; three roles read "Kitchen, Packing and Counter"
+    ctx, pg, logs = await fresh(b); await owner(pg, 'users'); await pg.click('[data-invite-open]')
+    check(await pg.locator('#invite input[name=u-roles]:checked').count() == 0, 'Add a user: no role ticked at first')
+    await pg.fill('#u-name', 'Priya Nair'); await pg.fill('#u-email', 'priya.nair@example.com')
+    for r in ('kitchen', 'packing', 'counter'): await pg.check(f'#u-role-{r}')
+    await pg.click('#send-invite'); await pg.wait_for_timeout(150)
+    check('Kitchen, Packing and Counter' in await pg.inner_text('#users-body'), 'users: three roles read "Kitchen, Packing and Counter"')
+    await ctx.close()
+    # P6 Reports summary lines read the same on every tab; an empty period says None in this period.
+    ctx, pg, logs = await fresh(b); await owner(pg, 'reports'); lines = []
+    for tab in ('recon', 'sales', 'best', 'waste'):
+        await pg.click(f'[data-sub="r:{tab}"]'); await pg.wait_for_timeout(80); lines.append((await pg.inner_text('#reports-body .needs')).strip())
+    check(all(re.match(r'[A-Z][a-z]{2} \d+(, \d{4})? to [A-Z][a-z]{2} \d+, \d{4}: \$[\d,]+\.\d\d net sales', x) for x in lines), f'reports: one summary wording on every tab {lines}')
+    await pg.fill('#r-from', 'Jan 1, 2020'); await pg.press('#r-from', 'Tab'); await pg.fill('#r-to', 'Jan 2, 2020'); await pg.press('#r-to', 'Tab'); await pg.wait_for_timeout(100)
+    empty = []
+    for tab in ('recon', 'sales', 'best', 'waste'):
+        await pg.click(f'[data-sub="r:{tab}"]'); await pg.wait_for_timeout(80); empty.append((await pg.inner_text('#reports-body .needs')).strip())
+    check(all(x == 'None in this period.' for x in empty), f'reports: an empty period says None in this period. {empty}')
+    await ctx.close()
+    # P8 payout difference: the reason label names the difference, and its Check links to the reconcile row
+    ctx, pg, logs = await fresh(b); await owner(pg, 'reports'); await pretend(pg, 2026, 11, 20)
+    await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'new').forEach(o => { o.status = 'collected'; o.collectedAt = new Date().toISOString() })")
+    await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]'); await pg.locator('[data-takeday=E1]:visible').first.click(); await pg.wait_for_timeout(100)
+    exp = await pg.evaluate("Number(document.querySelector('#t-exp-val').textContent.replace(/[^0-9.]/g, ''))")
+    await pg.fill('#t-rec', f'{exp - 1.75:.2f}'); await pg.wait_for_timeout(100)
+    check((await pg.inner_text('label[for=tn-note]')).startswith('Reason for the $1.75 difference'), f'payout difference: label {await pg.inner_text("label[for=tn-note]")!r}')
+    await pg.fill('#tn-note', 'Provider fee'); await pg.click('#take-save'); await pg.wait_for_timeout(150)
+    lk = pg.locator('#reports-body [data-ic=check] [data-goto]').first
+    check((await lk.get_attribute('data-goto') or '').startswith('reports:recon:E1'), 'payout difference: the Check links to the reconcile row')
+    await lk.click(); await pg.wait_for_timeout(150)
+    check(await pg.evaluate("(() => { const h = document.querySelector('[data-hl]'); return !!h && /^recl?-E1$/.test(h.id) })()"), 'payout difference: the link highlights the reconcile row')
+    await ctx.close()
+    # P9 Demo tools: no disclosure line inside, 14px text
+    ctx, pg, logs = await fresh(b); await pg.click('#demo-tools summary')
+    tt = await pg.inner_text('.toolpanel')
+    sizes = await pg.evaluate("[...document.querySelectorAll('.toolpanel p, .toolpanel label, .toolpanel .lbl, .toolpanel .btn')].filter(e => e.getClientRects().length).map(e => getComputedStyle(e).fontSize)")
+    check('InterNova demo build' not in tt and tt.strip().startswith('Today is') and set(sizes) == {'14px'}, f'demo tools: standard panel, 14px text {set(sizes)}')
+    await ctx.close()
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
+        if os.environ.get('ONLY_ROUND7'):
+            await round7(b); await b.close(); print(f'{len(fails)} failed' if fails else 'acceptance: all ok'); raise SystemExit(1 if fails else 0)
         # seed works on every weekday and across New Year: the page loads, and a customer can order on an open day
         for clock in ['2026-12-13T09:00:00', '2026-12-14T09:00:00', '2026-12-15T09:00:00', '2026-12-16T09:00:00', '2026-12-17T09:00:00', '2026-12-18T09:00:00', '2026-12-19T09:00:00', '2026-12-30T09:00:00', '2027-01-01T09:00:00', '2027-01-02T09:00:00']:
             ctx, pg, logs = await fresh(b, clock)
@@ -157,17 +349,17 @@ async def main():
         check(re.search(r'\d+ of \d+ picked up', await text(pg, '#counter-body')) is not None, 'counter: x of y progress')
         await ctx.close()
         # Reconcile panel opens inside its row with a standard heading; closed days reopen with a reason
-        for w, where in [(1280, 'tr.panelrow'), (390, '.drow')]:
+        for w, where in [(1280, 'tr.panelrow'), (390, '.dlist')]:
             ctx, pg, logs = await fresh(b, w=w); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
             await pg.locator('[data-takeday=E1]:visible').first.click(); await pg.wait_for_timeout(150)
-            inside = await pg.evaluate("(w) => { const r = document.querySelector('#rec'); return !!r && !!r.closest(w) && r.querySelector('h3').textContent.startsWith('Reconcile ') && document.querySelectorAll('#rec').length === 1 }", where)
-            check(inside, f'{w}px: the Reconcile panel opens inside its row with a Reconcile heading')
+            inside = await pg.evaluate("(w) => { const r = document.querySelector('#rec'); const row = r && (r.closest('tr.panelrow') ? r.closest('tr.panelrow').previousElementSibling : r.previousElementSibling); return !!r && !!r.closest(w) && !!row && /^recl?-E1$/.test(row.id) && r.querySelector('h3').textContent.startsWith('Reconcile ') && document.querySelectorAll('#rec').length === 1 }", where)
+            check(inside, f'{w}px: the Reconcile panel opens directly under its row with a Reconcile heading')
             check(await pg.locator('#t-exp-val').count() == 1 and await pg.locator('input#t-exp').count() == 0, f'{w}px: Expected payout is read-only')
             await ctx.close()
         ctx, pg, logs = await fresh(b); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
         await pg.locator('[data-takeday=E0]:visible').first.click(); await pg.wait_for_timeout(100)
         await pg.fill('#reopen-reason', 'Counted twice'); await pg.click('#reopen-yes'); await pg.wait_for_timeout(150)
-        check('Dec 5 reopened' in await text(pg, '#toast') and await pg.locator('#t-rec').count() == 1, 'reconciled day: Reopen with a reason opens the amounts again')
+        check((await text(pg, '#toast')) == '✓ Dec 5 reopened.' and await pg.locator('#t-rec').count() == 1, 'reconciled day: Reopen with a reason opens the amounts again')
         await ctx.close()
         ctx, pg, logs = await fresh(b); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
         await pg.evaluate("(() => { const s = __demo.store(); const e = s.getEvent('E0'); e.status = 'done'; e.closedAt = new Date().toISOString(); e.summary = { orders: 1, sold: 1, collected: 1, notCollected: 0, waiting: 0, wasteCents: 0, netSalesCents: 100, cardNetCents: 100, creditNetCents: 0 }; })()")
@@ -186,6 +378,7 @@ async def main():
             rt = await text(pg, '#reports-body')
             check(re.search(r'\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d', rt) is None, f'{w}px reports: one date style (no weekday dates) {re.findall(r"[A-Z][a-z]{2}, [A-Z][a-z]{2} .{0,8}", rt)[:2]}')
             await ctx.close()
+        await round7(b)
         await b.close()
     print(f'{len(fails)} failed' if fails else 'acceptance: all ok')
     raise SystemExit(1 if fails else 0)

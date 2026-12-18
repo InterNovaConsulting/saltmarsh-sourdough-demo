@@ -55,8 +55,7 @@
     "net-sales-E0+E1+E2"
   ],
   "documents": [
-    "New order",
-    "Admin > Maintain pickup days"
+    "New order"
   ],
   "variants": [
     "?today=2026-12-31",
@@ -656,6 +655,126 @@
         },
         {
           "click": "[data-daysum=E1]"
+        }
+      ],
+      "screens": [
+        "Admin > Maintain pickup days"
+      ]
+    },
+    {
+      "name": "day closed in pickup days",
+      "closed": true,
+      "steps": [
+        {
+          "role": "Kitchen"
+        },
+        {
+          "tab": "Kitchen"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"RYE:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"BUN:1\"]"
+        },
+        {
+          "role": "Packing"
+        },
+        {
+          "tab": "Packing"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "#demo-tools summary"
+        },
+        {
+          "fill": "#pretend",
+          "value": "Dec 19, 2026"
+        },
+        {
+          "click": "#tools-today"
+        },
+        {
+          "role": "Counter"
+        },
+        {
+          "tab": "Counter"
+        },
+        {
+          "click": "[data-act=collect]"
+        },
+        {
+          "click": "[data-act=collect]"
+        },
+        {
+          "fill": "#pretend",
+          "value": "Dec 20, 2026"
+        },
+        {
+          "click": "#tools-today"
+        },
+        {
+          "role": "Owner"
+        },
+        {
+          "tab": "Reports"
+        },
+        {
+          "subtab": "Reconciliation"
+        },
+        {
+          "click": "[data-takeday=E1]:visible"
+        },
+        {
+          "fill": "#t-rec",
+          "value": "31.75"
+        },
+        {
+          "click": "#take-save"
+        },
+        {
+          "tab": "Admin"
+        },
+        {
+          "subtab": "Maintain pickup days"
+        },
+        {
+          "click": "#sec-past > summary"
+        },
+        {
+          "click": "[data-day-edit=E1]"
+        },
+        {
+          "click": "[data-daysum=E1]"
+        },
+        {
+          "click": "[data-closeday=E1]"
+        },
+        {
+          "click": "[data-closeday-yes=E1]"
+        },
+        {
+          "tab": "Admin"
+        },
+        {
+          "subtab": "Maintain pickup days"
+        },
+        {
+          "click": "#sec-past > summary"
         }
       ],
       "screens": [
