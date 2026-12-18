@@ -358,11 +358,11 @@ var Core = (function () {
   var ROLE_VIEWS = { customer: ['order', 'orders'], kitchen: ['kitchen'], packing: ['packing'], counter: ['counter'], owner: ['office', 'reports', 'users'] };
   var ACTION_ROLES = { collect: ['counter'], noshow: ['counter'], undo: ['counter'], cancel: ['owner'], refund: ['owner'], policy: ['owner'], closeday: ['owner'], discount: ['owner'], reconcile: ['owner'], bake: ['kitchen'], pack: ['packing'], unpack: ['packing'], uncredit: ['owner'], reopen: ['owner'] };
   var ROLE_INFO = {
-    customer: { sees: 'Order, and My orders after signing in with an email and a code', does: 'Places orders.' },
+    customer: { sees: 'Order, and My orders after signing in with an email', does: 'Places orders.' },
     kitchen: { sees: 'Kitchen', does: 'Bakes bread to meet order demand.' },
     packing: { sees: 'Packing', does: 'Packs the orders.' },
     counter: { sees: 'Counter', does: 'Hands orders to customers.' },
-    owner: { sees: 'Admin, Reports, Users and access', does: 'Manages the bakery, its reports and its users.' }
+    owner: { sees: 'Orders, Reports, Admin', does: 'Manages the bakery, its reports and its users.' }
   };
   var NO_ACCESS = "You don't have access to this. Ask your admin.";
 
@@ -424,13 +424,18 @@ var Core = (function () {
       if (!rl) probs.push({ field: 'role', message: 'Choose at least one role: Kitchen, Packing, Counter or Owner.' });
       if (probs.length) return { ok: false, message: probs[0].message, field: probs[0].field, problems: probs };
       u = findUser(users, email);
-      if (u && u.status !== 'removed') return { ok: false, field: 'email', message: '' + u.email + ' already has access. Use Change role instead.' };
+      if (u && u.status !== 'removed') return { ok: false, field: 'email', message: '' + u.email + ' already has access. Use Edit instead.' };
       if (u) { u.name = safeCell(name); u.roles = rl; delete u.role; u.status = 'invited'; u.lastActive = ''; return { ok: true, user: u, message: 'Invite saved for ' + u.name + '.' }; }
       u = { name: safeCell(name), email: email, roles: rl, status: 'invited', lastActive: '' };
       users.push(u);
       return { ok: true, user: u, message: 'Invite saved for ' + u.name + '.' };
     }
     u = findUser(users, a.email);
+    if (op === 'restore' && u && u.status === 'removed') {
+      var rr = cleanRoles(a) || userRoles(u);
+      u.roles = rr; delete u.role; u.status = 'invited'; u.lastActive = '';
+      return { ok: true, user: u, message: u.name + ' has access again.' };
+    }
     if (!u || u.status === 'removed') return { ok: false, message: 'That person was not found.' };
     var lastOwner = userRoles(u).indexOf('owner') > -1 && activeOwners(users).length < 2;
     if (op === 'changeRole' || op === 'setRoles') {
@@ -513,9 +518,9 @@ var Core = (function () {
     if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
     yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
     var ev = store.getEvent(req.eventId);
-    if (ev && String(ev.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'This pickup day is closed and locked.' };
+    if (ev && String(ev.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'This pickup day is closed.' };
     var row = productionProgress(store.getOrders(req.eventId), store.menuAll ? store.menuAll() : store.getMenu(req.eventId), req.eventId).rows.filter(function (r) { return r.sku === req.sku; })[0];
-    if (!row) return { ok: false, code: 'NOT_FOUND', message: 'Nobody has ordered that item for this pickup date.' };
+    if (!row) return { ok: false, code: 'NOT_FOUND', message: 'Nobody has ordered that item for this pickup day.' };
     var n = Number(req.baked);
     if (req.baked === '' || req.baked == null || !isFinite(n) || n !== Math.floor(n) || n < 0 || n > row.qty)
       return { ok: false, code: 'VALUE', message: 'Baked must be a whole number from 0 to ' + row.qty + '.' };
@@ -624,20 +629,34 @@ var Core = (function () {
 
   /* ---------- net sales and end-of-day reconciliation ---------- */
   /**
-   * Card payments taken for one pickup day, minus refunds. Every order is paid when it is placed, so this comes straight from the orders.
-   * cardCents = all card payments. refundCents = card payments refunded (cancelled or refunded no-shows). Credit used is not card money.
+   * Sales for one pickup day. Every order is paid when it is placed (card, store credit, or both).
+   * Net sales = gross - discounts - refunds. Refunds include no-shows kept as store credit (a refund to store credit).
+   * cardNetCents is what the payment provider should pay out. creditNetCents is store credit used less store credit issued.
    */
   function takings(orders, eventId) {
-    var out = { orders: 0, paidOrders: 0, cardCents: 0, discountCents: 0, grossCents: 0, refundCents: 0, netCents: 0, creditUsedCents: 0 };
+    var out = { orders: 0, paidOrders: 0, cardCents: 0, discountCents: 0, grossCents: 0, refundCents: 0, refundCardCents: 0, refundCreditCents: 0,
+      netCents: 0, cardNetCents: 0, creditNetCents: 0, creditUsedCents: 0 };
     orders.forEach(function (o) {
       if (o.eventId !== eventId) return;
-      var paid = o.paidCents || 0, back = o.status === 'cancelled' || payState(o) === 'refunded';
-      out.cardCents += paid; out.discountCents += o.discountCents || 0; out.paidOrders++; if (back) out.refundCents += paid; else out.orders++;
-      if (o.status !== 'cancelled') out.creditUsedCents += o.creditUsedCents || 0;
+      var card = o.paidCents || 0, cred = o.creditUsedCents || 0, total = o.totalCents != null ? o.totalCents : card + cred, disc = o.discountCents || 0, st = payState(o);
+      var gone = o.status === 'cancelled' || st === 'refunded', toCredit = o.status === 'no-show' && st === 'credit';
+      out.paidOrders++; out.cardCents += card; out.creditUsedCents += cred; out.discountCents += disc; out.grossCents += total + disc;
+      if (gone) { out.refundCents += total; out.refundCardCents += card; out.refundCreditCents += cred; } else out.orders++;
+      if (toCredit) { out.refundCents += total; out.refundCreditCents += total; }   // a no-show kept as credit is a refund to store credit
     });
-    out.grossCents = out.cardCents + out.discountCents;   // before discounts
     out.netCents = out.grossCents - out.discountCents - out.refundCents;
+    out.cardNetCents = out.cardCents - out.refundCardCents;        // what the payment provider should pay out
+    out.creditNetCents = out.creditUsedCents - out.refundCreditCents;
     return out;
+  }
+  /** Store credit owed to customers right now, and how many customers hold some. */
+  function creditOwed(orders, getEvent) {
+    var seen = {}, cents = 0, n = 0;
+    (orders || []).forEach(function (o) {
+      var e = String(o.email || '').toLowerCase(); if (!e || seen[e]) return; seen[e] = 1;
+      var c = creditBalance(orders, e, getEvent).cents; if (c > 0) { cents += c; n++; }
+    });
+    return { cents: cents, customers: n };
   }
   /**
    * Compare the payment provider's payout with what arrived. input = { expectedCents, receivedCents, note }.
@@ -661,8 +680,8 @@ var Core = (function () {
     if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
     yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
     var ev = store.getEvent(req.eventId);
-    if (!ev) return { ok: false, code: 'NOT_FOUND', message: 'That pickup date was not found.' };
-    if (String(ev.status).toLowerCase() === 'done' || store.getRecon(req.eventId)) return { ok: false, code: 'LOCKED', message: 'The payments for this day are already reconciled and locked.' };
+    if (!ev) return { ok: false, code: 'NOT_FOUND', message: 'That pickup day was not found.' };
+    if (String(ev.status).toLowerCase() === 'done' || store.getRecon(req.eventId)) return { ok: false, code: 'LOCKED', message: 'This day is already reconciled.' };
     if (String(ev.status).toLowerCase() === 'draft' || isOpen(ev, nowMs)) return { ok: false, code: 'STATE', message: 'Close orders for ' + ev.name + ' before you reconcile its payments.' };
     var waiting = store.getOrders(req.eventId).filter(function (o) { return o.status === 'new'; }).length;
     if (waiting) return { ok: false, code: 'STATE', message: '' + waiting + ' order' + (waiting === 1 ? ' is' : 's are') + ' still waiting for pickup. Mark each one at the Counter first.' };
@@ -693,8 +712,8 @@ var Core = (function () {
       if (!c.ok) return { ok: false, code: 'NO_ACCESS', message: c.message };
     }
     var evt = store.getEvent(order.eventId);
-    if (evt && String(evt.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'This pickup day is closed and locked. Orders can no longer change.' };
-    if (store.getRecon && store.getRecon(order.eventId) && req.action !== 'pack' && req.action !== 'uncredit') return { ok: false, code: 'LOCKED', message: 'The payments for this day are reconciled and locked. Orders can no longer change.' };
+    if (evt && String(evt.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'This pickup day is closed.' };
+    if (store.getRecon && store.getRecon(order.eventId) && req.action !== 'pack' && req.action !== 'uncredit') return { ok: false, code: 'LOCKED', message: 'The payments for this day are reconciled.' };
     var who = findUser(store.getUsers ? store.getUsers() : [], req.actor);
     if (req.action === 'undo' || req.action === 'uncredit' || req.action === 'refund') {
       // Credit that was already spent on a later order cannot be taken back.
@@ -714,13 +733,13 @@ var Core = (function () {
   function daySummary(orders, menu, eventId) {
     var t = salesReport(orders, menu, [eventId]).totals;
     return { orders: t.orders, sold: t.ordered, collectedOrders: t.collectedOrders, collected: t.collected, notCollectedOrders: t.noshowOrders,
-      notCollected: t.uncollected, waiting: t.waiting, wasteCents: t.wasteCents, netSalesCents: takings(orders, eventId).netCents };
+      notCollected: t.uncollected, waiting: t.waiting, wasteCents: t.wasteCents, netSalesCents: takings(orders, eventId).netCents, cardNetCents: takings(orders, eventId).cardNetCents, creditNetCents: takings(orders, eventId).creditNetCents };
   }
   /** '' when the day can be closed, else a plain plain message. */
   function closeDayCheck(event, orders, menu, nowMs, recon) {
-    if (!event) return 'That pickup date was not found.';
-    if (String(event.status).toLowerCase() === 'done') return 'This day is already closed and locked.';
-    if (String(event.status).toLowerCase() === 'draft') return 'This pickup date was never opened for orders.';
+    if (!event) return 'That pickup day was not found.';
+    if (String(event.status).toLowerCase() === 'done') return 'This day is already closed.';
+    if (String(event.status).toLowerCase() === 'draft') return 'This pickup day was never opened for orders.';
     if (isOpen(event, nowMs)) return 'Orders are still open for ' + event.name + '. Press Close orders on the Pickup days tab first.';
     var w = daySummary(orders, menu, event.id).waiting, n = orders.filter(function (o) { return o.eventId === event.id && o.status === 'new'; }).length;
     if (n > 0 || w > 0) return '' + n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting for pickup. Mark each one as picked up or not picked up at the Counter first.';
@@ -736,8 +755,8 @@ var Core = (function () {
     if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
     yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
     var ev = store.getEvent(req.eventId);
-    if (!ev) return { ok: false, code: 'NOT_FOUND', message: 'That pickup date was not found.' };
-    if (String(ev.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'This day is closed and locked. A closed day cannot be reopened.' };
+    if (!ev) return { ok: false, code: 'NOT_FOUND', message: 'That pickup day was not found.' };
+    if (String(ev.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'This day is closed.' };
     if (!store.getRecon(req.eventId)) return { ok: false, code: 'STATE', message: 'The payments for this day are not reconciled, so there is nothing to reopen.' };
     var reason = String(req.reason || '').trim();
     if (!reason) return { ok: false, code: 'CHECK', field: 'reason', message: 'Enter a reason for reopening.' };
@@ -773,7 +792,7 @@ var Core = (function () {
 
   function ratePercent(n, d) { return d > 0 ? Math.floor((n * 200 + d) / (2 * d)) : 0; }   // half up
 
-  /** Sales and waste by item. eventIds = list of pickup dates, or null for all. */
+  /** Sales and waste by item. eventIds = list of pickup days, or null for all. */
   function salesReport(orders, menu, eventIds) {
     var price = {}, name = {};
     menu.forEach(function (m) { price[m.eventId + '|' + m.sku] = m.priceCents; if (!name[m.sku]) name[m.sku] = m.name; });
@@ -781,13 +800,13 @@ var Core = (function () {
     orders.forEach(function (o) {
       if (o.status === 'cancelled' || (eventIds && eventIds.indexOf(o.eventId) < 0)) return;
       t.orders++;
-      var gross = 0, sub = 0, kept = payState(o) !== 'refunded', given = 0;
+      var gross = 0, sub = 0, kept = payState(o) === 'paid', given = 0, paidTot = o.totalCents || 0;
       o.lines.forEach(function (l) { sub += (price[o.eventId + '|' + l.sku] || 0) * l.qty; });
       o.lines.forEach(function (l, i) {
         var r = rows[l.sku] || (rows[l.sku] = { sku: l.sku, name: name[l.sku] || l.sku, ordered: 0, collected: 0, uncollected: 0, waiting: 0, salesCents: 0, netSalesCents: 0, wasteCents: 0 });
         var p = price[o.eventId + '|' + l.sku] || 0;
         r.ordered += l.qty; t.ordered += l.qty;
-        if (kept && sub > 0) { var part = i === o.lines.length - 1 ? (o.paidCents || 0) - given : Math.round((o.paidCents || 0) * p * l.qty / sub); given += part; r.netSalesCents += part; }
+        if (kept && sub > 0) { var part = i === o.lines.length - 1 ? paidTot - given : Math.round(paidTot * p * l.qty / sub); given += part; r.netSalesCents += part; }
         if (o.status === 'collected') { r.collected += l.qty; r.salesCents += p * l.qty; t.collected += l.qty; gross += p * l.qty; }
         else if (o.status === 'no-show') { r.uncollected += l.qty; r.wasteCents += p * l.qty; t.uncollected += l.qty; t.wasteCents += p * l.qty; }
         else { r.waiting += l.qty; t.waiting += l.qty; }
@@ -813,7 +832,7 @@ var Core = (function () {
     var raw = e.pickup != null ? e.pickup : e.pickupDate, ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(raw));
     var actual = WEEKDAYS[(ymd ? new Date(+ymd[1], +ymd[2] - 1, +ymd[3]) : new Date(pick)).getDay()], said = null;
     WEEKDAYS.forEach(function (d) { if (new RegExp('\\b' + d + '\\b', 'i').test(String(e.name || ''))) said = d; });
-    return said && said !== actual ? '' + e.name + ' says ' + said + ' but the pickup date is a ' + actual + '. Change the name or the date.' : '';
+    return said && said !== actual ? '' + e.name + ' says ' + said + ' but the pickup day is a ' + actual + '. Change the name or the date.' : '';
   }
 
   /* ---------- report periods (US weeks start on Sunday) ---------- */
@@ -835,12 +854,12 @@ var Core = (function () {
       var re = /^(\d{4})-(\d{2})-(\d{2})$/, fa = re.exec(String(fromStr || '')), fb = re.exec(String(toStr || ''));
       if (!fa || !fb) return { ok: false, message: 'Choose both a From date and a To date.' };
       a = new Date(+fa[1], +fa[2] - 1, +fa[3]); b = new Date(+fb[1], +fb[2] - 1, +fb[3]);
-      if (b < a) return { ok: false, message: 'The To date must be on or after the From date.' };
+      if (b < a) return { ok: false, message: 'The From date must be before the To date.' };
     }
     var end = new Date(b); end.setHours(23, 59, 59, 999);
     return { ok: true, from: a.getTime(), to: end.getTime() };
   }
-  /** Pickup days (not drafts) whose pickup date is inside the period. */
+  /** Pickup days (not drafts) whose pickup day is inside the period. */
   function eventsInPeriod(events, range) {
     return events.filter(function (e) { var p = toMs(e.pickup != null ? e.pickup : e.pickupDate); return String(e.status).toLowerCase() !== 'draft' && p >= range.from && p <= range.to; });
   }
@@ -851,12 +870,12 @@ var Core = (function () {
     events.forEach(function (e) {
       var nm = e.name || e.id, items = menu.filter(function (m) { return m.eventId === e.id && m.active !== false; });
       function bad(msg) { out.push({ eventId: e.id, message: msg }); }
-      if (!String(e.name || '').trim()) bad('Give pickup date ' + e.id + ' a name.');
+      if (!String(e.name || '').trim()) bad('Give pickup day ' + e.id + ' a name.');
       if (!e.slots || !e.slots.length) bad('Add at least one pickup time to ' + nm + '.');
       else e.slots.forEach(function (s) { if (!(s.capacity >= 1)) bad('Set how many orders the ' + s.label + ' pickup time can take for ' + nm + '.'); });
       var cut = toMs(e.cutoff), pick = toMs(e.pickup != null ? e.pickup : e.pickupDate);
       if (isNaN(cut)) bad('Set a valid order cutoff for ' + nm + '.');
-      else if (!isNaN(pick) && cut > pick) bad('The order cutoff for ' + nm + ' must be before the pickup date.');
+      else if (!isNaN(pick) && cut > pick) bad('The order cutoff for ' + nm + ' must be before the pickup day.');
       var wd = weekdayMismatch(e);
       if (wd) bad(wd);
       if (!items.length) bad('Add at least one item to ' + nm + '.');
@@ -885,7 +904,7 @@ var Core = (function () {
     ROLES: ROLES, STAFF_ROLES: STAFF_ROLES, ROLE_LABELS: ROLE_LABELS, ROLE_VIEWS: ROLE_VIEWS, ROLE_INFO: ROLE_INFO, NO_ACCESS: NO_ACCESS,
     makeToken: makeToken, findUser: findUser, roleOf: roleOf, canView: canView, canDo: canDo, viewsOf: viewsOf, userRoles: userRoles, roleText: roleText, checkAccess: checkAccess, signIn: signIn, manageUsers: manageUsers, customerCancelOk: customerCancelOk,
     bakeStatus: bakeStatus, productionProgress: productionProgress, bakedGate: bakedGate, bakeAllocation: bakeAllocation, slotMinutes: slotMinutes, orderStage: orderStage, bakeGen: bakeGen,
-    takings: takings, reconcile: reconcile, setPolicyGen: setPolicyGen, creditBalance: creditBalance, NOSHOW_POLICIES: NOSHOW_POLICIES, DEFAULT_POLICY: DEFAULT_POLICY, POLICY_LABELS: POLICY_LABELS, basePayment: basePayment, reconcileGen: reconcileGen,
+    takings: takings, creditOwed: creditOwed, reconcile: reconcile, setPolicyGen: setPolicyGen, creditBalance: creditBalance, NOSHOW_POLICIES: NOSHOW_POLICIES, DEFAULT_POLICY: DEFAULT_POLICY, POLICY_LABELS: POLICY_LABELS, basePayment: basePayment, reconcileGen: reconcileGen,
     daySummary: daySummary, closeDayCheck: closeDayCheck, closeDayGen: closeDayGen, reopenGen: reopenGen, reconcileBlock: reconcileBlock,
     DEFAULT_DISCOUNT: DEFAULT_DISCOUNT, checkDiscountRule: checkDiscountRule, setDiscountGen: setDiscountGen,
     weekdayMismatch: weekdayMismatch, periodRange: periodRange, eventsInPeriod: eventsInPeriod,

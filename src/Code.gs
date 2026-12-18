@@ -57,7 +57,7 @@ function doPost(e) {
   try { req = JSON.parse(e.postData.contents); }
   catch (err) { return json_({ ok: false, code: 'BAD_REQUEST', message: 'The order did not arrive. Please try again.' }); }
   req.actor = actor_();                                    // never trust an email sent by the page
-  if (STAFF_USER_OPS_[req.action]) {                       // Users and access: owner only, checked inside manageUsers
+  if (STAFF_USER_OPS_[req.action]) {                       // Maintain users: owner only, checked inside manageUsers
     var store = getStore_(), users = store.getUsers();
     var res = Core.manageUsers(users, req.actor, STAFF_USER_OPS_[req.action], req);
     if (res.ok) store.saveUsers(users);
@@ -100,7 +100,7 @@ function announceEvent(eventId) {
   throw new Error('Event not found: ' + eventId);
 }
 
-/** Writes the Production, Packing and Sales tabs for one pickup date, from the Orders tab. */
+/** Writes the Production, Packing and Sales tabs for one pickup day, from the Orders tab. */
 function refreshReports(eventId) {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), store = new SheetStore(ss), ev = store.getEvent(eventId);
   var menu = store.getMenu(eventId), orders = store.getOrders();

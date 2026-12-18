@@ -320,7 +320,7 @@ test('best sellers sorted by quantity collected, ties by sales then name', () =>
   const rows = [{ name: 'B', collected: 3, salesCents: 300 }, { name: 'A', collected: 3, salesCents: 300 }, { name: 'C', collected: 5, salesCents: 100 }, { name: 'Z', collected: 0, salesCents: 0 }];
   assert.strictEqual(Core.bestSellers(rows).map(x => x.name).join(), 'C,A,B');
 });
-test('report filters by pickup date and handles no orders', () => {
+test('report filters by pickup day and handles no orders', () => {
   const s = reportData(); const empty = Core.salesReport(s.orders, s.menu, ['E9']); assert.strictEqual(empty.rows.length, 0); assert.strictEqual(empty.totals.netCents, 0);
   assert.strictEqual(Core.ratePercent(1, 3), 33); assert.strictEqual(Core.ratePercent(1, 8), 13); assert.strictEqual(Core.ratePercent(0, 0), 0); assert.strictEqual(Core.ratePercent(2, 3), 67);
 });
@@ -455,13 +455,13 @@ test('sheet: Apps Script reads the email itself and refuses staff pages and user
 
 console.log('End of the pickup day');
 const AFTER = () => Date.parse(CUT) + 3600000;
-const settle = (s, who) => { const tk = Core.takings(s.orders, 'E1'); return Core.runSync(Core.reconcileGen(s, { eventId: 'E1', actor: who || OWNER, expectedCents: tk.netCents, receivedCents: tk.netCents, note: '' }, { now: AFTER }), new MockLock()); };
+const settle = (s, who) => { const tk = Core.takings(s.orders, 'E1'); return Core.runSync(Core.reconcileGen(s, { eventId: 'E1', actor: who || OWNER, expectedCents: tk.cardNetCents, receivedCents: tk.cardNetCents, note: '' }, { now: AFTER }), new MockLock()); };
 const closeDay = (s, who, nowFn) => Core.runSync(Core.closeDayGen(s, { eventId: 'E1', actor: who }, { now: nowFn || AFTER }), new MockLock());
 test('day summary adds up: sold, collected, not picked up, waste, net sales', () => {
   const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash', { now: AFTER }); act(s, b.orderNumber, 'noshow', undefined, { now: AFTER });
   const sm = Core.daySummary(s.orders, s.menu, 'E1');
   assert.strictEqual(sm.sold, 4); assert.strictEqual(sm.collected, 3); assert.strictEqual(sm.notCollected, 1); assert.strictEqual(sm.waiting, 0);
-  assert.strictEqual(sm.netSalesCents, 2675); assert.strictEqual(sm.wasteCents, 650); assert.strictEqual(sm.collectedOrders, 1); assert.strictEqual(sm.notCollectedOrders, 1);
+  assert.strictEqual(sm.netSalesCents, 2025); assert.strictEqual(sm.wasteCents, 650); assert.strictEqual(sm.collectedOrders, 1); assert.strictEqual(sm.notCollectedOrders, 1);
 });
 test('close the day: owner only, and not while orders are open or waiting', () => {
   const { s, a, b } = two();
@@ -474,7 +474,7 @@ test('close the day: owner only, and not while orders are open or waiting', () =
 test('close the day: saves the summary, locks the day, and orders can no longer change', () => {
   const { s, a, b } = two(); act(s, a.orderNumber, 'collect', 'Cash', { now: AFTER }); act(s, b.orderNumber, 'noshow', undefined, { now: AFTER });
   assert.ok(/reconcile the payments first/i.test(closeDay(s, OWNER).message)); assert.ok(settle(s).ok);
-  const r = closeDay(s, OWNER); assert.ok(r.ok); assert.strictEqual(r.event.status, 'done'); assert.strictEqual(r.event.summary.netSalesCents, 2675); assert.ok(r.event.closedAt);
+  const r = closeDay(s, OWNER); assert.ok(r.ok); assert.strictEqual(r.event.status, 'done'); assert.strictEqual(r.event.summary.netSalesCents, 2025); assert.ok(r.event.closedAt);
   assert.ok(/already closed/.test(closeDay(s, OWNER).message));
   ['undo', 'cancel', 'collect'].forEach(x => assert.strictEqual(act(s, a.orderNumber, x, 'Cash', { now: AFTER }).code, 'LOCKED'));
   assert.strictEqual(s.getOrder(a.orderNumber).status, 'collected');
@@ -607,7 +607,7 @@ test('reconciled: owner only, records who and when, and the day\'s payments are 
   assert.strictEqual(rec(COUNTER).code, 'NO_ACCESS'); assert.ok(/still waiting/.test(rec(OWNER).message));          // order b is still waiting
   act(s, b.orderNumber, 'noshow', undefined, { now: AFTER });
   assert.ok(/note to explain/.test(rec(OWNER, { receivedCents: 2600 }).message)); assert.strictEqual(s.getRecon('E1'), null);
-  const r = rec(OWNER); assert.ok(r.ok); assert.strictEqual(r.recon.by, 'Olivia Brandt'); assert.ok(r.recon.at); assert.strictEqual(r.recon.netCents, 2675); assert.strictEqual(r.recon.expectedCents, 2675); assert.strictEqual(r.recon.receivedCents, 2675);
+  const r = rec(OWNER); assert.ok(r.ok); assert.strictEqual(r.recon.by, 'Olivia Brandt'); assert.ok(r.recon.at); assert.strictEqual(r.recon.netCents, 2025); assert.strictEqual(r.recon.expectedCents, 2675); assert.strictEqual(r.recon.receivedCents, 2675);
   assert.strictEqual(rec(OWNER).code, 'LOCKED'); assert.strictEqual(act(s, a.orderNumber, 'undo', undefined, { now: AFTER }).code, 'LOCKED');
 });
 console.log('Pickup day names and report periods');
@@ -615,7 +615,7 @@ test('every pickup day name matches the weekday of its date', () => {
   const ok = [{ id: 'A', name: 'Saturday Loaf Day', pickup: new Date(2026, 11, 5).getTime() }, { id: 'B', name: 'Midweek Bake', pickup: new Date(2026, 11, 23).getTime() }];
   ok.forEach(e => assert.strictEqual(Core.weekdayMismatch(e), ''));
   const bad = Core.weekdayMismatch({ id: 'C', name: 'Saturday Loaf Day', pickup: new Date(2026, 11, 10).getTime() });
-  assert.ok(/says Saturday but the pickup date is a Thursday/.test(bad) && !/Fix:|Problem:/.test(bad));
+  assert.ok(/says Saturday but the pickup day is a Thursday/.test(bad) && !/Fix:|Problem:/.test(bad));
   const found = Core.checkSetup([{ id: 'C', name: 'Saturday Loaf Day', pickup: new Date(2026, 11, 10).getTime(), cutoff: '2026-12-08T18:00:00Z', status: 'draft', slots: [{ label: 'x', capacity: 5 }] }], okMenu().map(m => Object.assign(m, { eventId: 'C' })));
   assert.strictEqual(found.length, 1);
 });
@@ -635,11 +635,11 @@ test('periods: this week, last week, this month, last month (weeks start Monday)
 });
 test('custom period: To before From is refused with a plain message; same day is fine', () => {
   const now = Date.now(), bad = Core.periodRange('custom', now, '2026-12-10', '2026-12-01');
-  assert.ok(!bad.ok && bad.message === 'The To date must be on or after the From date.');
+  assert.ok(!bad.ok && bad.message === 'The From date must be before the To date.');
   assert.ok(!Core.periodRange('custom', now, '', '2026-12-01').ok);
   const one = Core.periodRange('custom', now, '2026-12-05', '2026-12-05'); assert.ok(one.ok && one.to > one.from);
 });
-test('events in a period use the pickup date and skip drafts', () => {
+test('events in a period use the pickup day and skip drafts', () => {
   const evs = [{ id: 'A', status: 'closed', pickup: new Date(2026, 11, 5).getTime() }, { id: 'B', status: 'open', pickup: new Date(2026, 11, 19).getTime() }, { id: 'C', status: 'draft', pickup: new Date(2026, 11, 6).getTime() }];
   const r = Core.periodRange('custom', 0, '2026-12-01', '2026-12-07');
   assert.strictEqual(Core.eventsInPeriod(evs, r).map(e => e.id).join(), 'A');
@@ -728,7 +728,7 @@ test('no-show setting: the default is credit, the owner can change it, and every
   assert.ok(set(OWNER, 'refund').ok); assert.strictEqual(s.getNoshowPolicy(), 'refund'); assert.strictEqual(s.getPolicyLog()[0].policy, 'refund'); assert.strictEqual(s.getPolicyLog()[0].by, 'Olivia Brandt');
   const b = creditOrder(s, 'b@example.com'); assert.strictEqual(Core.payState(b), 'refunded'); assert.ok(b.refundedAt); assert.ok(/Automatic/.test(b.refundedBy)); assert.strictEqual(b.paidCents, b.totalCents);
   assert.strictEqual(Core.creditBalance(s.orders, 'b@example.com').cents, 0);
-  assert.strictEqual(Core.takings(s.orders, 'E1').refundCents, b.totalCents);
+  assert.strictEqual(Core.takings(s.orders, 'E1').refundCents, a.totalCents + b.totalCents);
   assert.strictEqual(act(s, b.orderNumber, 'undo').code, 'STATE');   // a refund cannot be undone
 });
 test('no-show outcome for one order: owner changes credit to refund; a refund cannot be undone; credit can be undone until Close day', () => {
@@ -764,7 +764,7 @@ test('Day summary net sales is the same figure as the net sales, always', () => 
   const s = fresh({ cap: 99 }); const a = place(s, req()).order, b = place(s, req({ name: 'B', lines: [{ sku: 'RYE', qty: 1 }] })).order;
   [a, b].forEach(o => s.updateOrder(o.orderNumber, { packedAt: '2026-12-14T09:00:00Z' }));
   const same = () => assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').netSalesCents, Core.takings(s.orders, 'E1').netCents);
-  same(); act(s, b.orderNumber, 'collect'); same(); act(s, a.orderNumber, 'noshow'); same(); assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').netSalesCents, a.totalCents + b.totalCents);
+  same(); act(s, b.orderNumber, 'collect'); same(); act(s, a.orderNumber, 'noshow'); same(); assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').netSalesCents, b.totalCents);
   act(s, a.orderNumber, 'undo'); act(s, a.orderNumber, 'cancel'); same(); assert.strictEqual(Core.daySummary(s.orders, s.menuAll(), 'E1').netSalesCents, b.totalCents);
 });
 test('progress for the customer: Paid, Being baked, Packed, Ready for pickup, then Picked up or Not picked up', () => {
@@ -815,7 +815,7 @@ test('reopen reconciliation: owner only, reason required and logged, only before
   assert.strictEqual(reopen(COUNTER, 'x').code, 'NO_ACCESS'); assert.strictEqual(reopen(OWNER, '  ').field, 'reason'); assert.ok(s.getRecon('E1'));
   assert.ok(reopen(OWNER, 'Counted the till twice').ok); assert.ok(!s.getRecon('E1'));
   const lg = s.getReopenLog('E1'); assert.strictEqual(lg.length, 1); assert.strictEqual(lg[0].reason, 'Counted the till twice'); assert.strictEqual(lg[0].by, 'Olivia Brandt');
-  assert.ok(rec().ok); assert.ok(closeDay(s, OWNER).ok); assert.ok(/closed and locked/.test(reopen(OWNER, 'late').message));
+  assert.ok(rec().ok); assert.ok(closeDay(s, OWNER).ok); assert.ok(/closed/.test(reopen(OWNER, 'late').message));
 });
 test('reconcile block names the time orders close, or the orders still waiting', () => {
   const s = fresh({ cap: 99 }); const e = s.getEvent('E1'); e.cutoff = new Date(5e12).toISOString();
@@ -849,6 +849,53 @@ test('no message anywhere starts with a Fix or Problem prefix', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
     assert.ok(!/Fix:|Problem:/.test(src), f + ' has a Fix: or Problem: prefix');
   });
+});
+
+console.log('Store credit accounting and order numbers');
+test('a no-show kept as credit is a refund to store credit: it lowers net sales and is a store credit refund', () => {
+  const s = fresh({ cap: 99 }); const c = creditOrder(s);   // Maple, 2 Country loaves, 13.00, paid by card
+  const t = Core.takings(s.orders, 'E1');
+  assert.strictEqual(t.grossCents, 1300); assert.strictEqual(t.refundCents, 1300); assert.strictEqual(t.netCents, 0);
+  assert.strictEqual(t.refundCreditCents, 1300); assert.strictEqual(t.refundCardCents, 0);
+  assert.strictEqual(t.cardNetCents, 1300);       // the card money is still there, so the payout is expected
+  assert.strictEqual(t.creditNetCents, -1300);    // store credit issued
+  assert.strictEqual(t.netCents, t.cardNetCents + t.creditNetCents);
+  assert.strictEqual(Core.creditOwed(s.orders, id => s.getEvent(id)).cents, 1300);
+});
+test('an order paid with store credit counts full net sales; card and store credit split adds up', () => {
+  const s = fresh({ cap: 99 }); creditOrder(s);
+  const r = place(s, req({ email: SIGNED, useCredit: true, lines: [{ sku: 'COUNTRY', qty: 2 }] }), { signedInEmail: SIGNED }); assert.ok(r.ok); assert.strictEqual(r.order.paidCents, 0);
+  const t = Core.takings(s.orders, 'E1');
+  assert.strictEqual(t.netCents, 1300);           // the credit-paid order is a full sale
+  assert.strictEqual(t.cardNetCents, 1300); assert.strictEqual(t.creditNetCents, 0); assert.strictEqual(t.netCents, t.cardNetCents + t.creditNetCents);
+  assert.strictEqual(Core.creditOwed(s.orders, id => s.getEvent(id)).cents, 0);
+});
+test('the four totals agree with store credit in use: takings, item table, day summary and sales split', () => {
+  const s = fresh({ cap: 99 }); creditOrder(s);
+  place(s, req({ email: SIGNED, useCredit: true, lines: [{ sku: 'COUNTRY', qty: 2 }, { sku: 'RYE', qty: 1 }] }), { signedInEmail: SIGNED });
+  place(s, req({ name: 'Other', lines: [{ sku: 'RYE', qty: 2 }] }));
+  const t = Core.takings(s.orders, 'E1'), sr = Core.salesReport(s.orders, s.menuAll(), ['E1']), sm = Core.daySummary(s.orders, s.menuAll(), 'E1');
+  const items = sr.rows.reduce((a, r) => a + r.netSalesCents, 0);
+  assert.strictEqual(items, t.netCents); assert.strictEqual(sm.netSalesCents, t.netCents);
+  assert.strictEqual(sm.cardNetCents + sm.creditNetCents, t.netCents);
+  assert.strictEqual(t.grossCents - t.discountCents - t.refundCents, t.netCents);
+});
+test('order numbers use the year of the order date, counted per year', () => {
+  const s = fresh({ cap: 99 });
+  const mk = at => s.appendOrder({ eventId: 'E1', createdAt: at, lines: [] });
+  const a = mk('2026-12-30T10:00:00Z'), b = mk('2027-01-02T10:00:00Z'), c = mk('2027-01-03T10:00:00Z');
+  assert.strictEqual(a.orderNumber, 'ORD-2026-0001'); assert.strictEqual(b.orderNumber, 'ORD-2027-0001'); assert.strictEqual(c.orderNumber, 'ORD-2027-0002');
+});
+test('From after To gives the one plain message', () => {
+  const r = Core.periodRange('custom', Date.now(), '2026-12-20', '2026-12-10'); assert.strictEqual(r.ok, false); assert.strictEqual(r.message, 'The From date must be before the To date.');
+});
+test('product images: every item has a file, and no file is unused', () => {
+  const fs2 = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'assets', 'products'), dir2 = path.join(__dirname, '..', 'docs', 'assets', 'products');
+  const page = fs2.readFileSync(path.join(__dirname, '..', 'tools', 'page.src.html'), 'utf8');
+  const known = /KNOWN_IMG=\[([^\]]*)\]/.exec(page)[1].split(',').map(x => x.replace(/['\s]/g, ''));
+  [dir, dir2].forEach(d => { const files = fs2.readdirSync(d).map(f => f.replace('.jpg', '')).sort(); assert.deepStrictEqual(files, known.slice().sort(), d); });
+  const seedSkus = Array.from(new Set((page.match(/m\('E\d','([A-Z]+)'/g) || []).map(x => /'([A-Z]+)'$/.exec(x)[1])));
+  seedSkus.forEach(k => assert.ok(known.indexOf(k) >= 0, 'seed item without image: ' + k));
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

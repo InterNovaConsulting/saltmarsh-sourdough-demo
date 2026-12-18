@@ -91,7 +91,7 @@ SheetStore.prototype.findByRef = function (ref) {
 
 SheetStore.prototype.appendOrder = function (o) {
   var sheet = this.ss.getSheetByName('Orders');
-  var yr = new Date().getFullYear(), pre = 'ORD-' + yr + '-';
+  var yr = new Date(o.createdAt || Date.now()).getFullYear(), pre = 'ORD-' + yr + '-';
   var nums = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues() : [];
   var count = nums.filter(function (r) { return String(r[0]).indexOf(pre) === 0; }).length;
   var orderNumber = Core.nextOrderNumber(count, yr);

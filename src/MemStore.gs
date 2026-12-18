@@ -26,7 +26,7 @@ MemStore.prototype.getSlotCounts = function (id) {
 };
 MemStore.prototype.findByRef = function (ref) { return this.orders.filter(function (o) { return o.ref === ref; })[0] || null; };
 MemStore.prototype.appendOrder = function (o) {
-  var yr = new Date(Date.now()).getFullYear(), pre = 'ORD-' + yr + '-', n = this.orders.filter(function (x) { return String(x.orderNumber).indexOf(pre) === 0; }).length;
+  var yr = new Date(o.createdAt || Date.now()).getFullYear(), pre = 'ORD-' + yr + '-', n = this.orders.filter(function (x) { return String(x.orderNumber).indexOf(pre) === 0; }).length;
   var saved = Object.assign({}, o, { orderNumber: Core.nextOrderNumber(n, yr) });
   this.orders.push(saved);
   return saved;
