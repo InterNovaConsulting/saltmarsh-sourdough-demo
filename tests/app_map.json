@@ -54,5 +54,613 @@
   "figures": [
     "net-sales-E0+E1+E2"
   ],
-  "documents": []
+  "documents": [
+    "New order",
+    "Admin > Maintain pickup days"
+  ],
+  "variants": [
+    "?today=2026-12-31",
+    "?today=2027-01-01",
+    "?today=2027-06-15"
+  ],
+  "switch_role": [
+    {
+      "click": "#whoami [data-go=signin]"
+    }
+  ],
+  "flows": [
+    {
+      "name": "order placed",
+      "steps": [
+        {
+          "role": "Customer"
+        },
+        {
+          "tab": "New order"
+        },
+        {
+          "click": "[data-inc]"
+        },
+        {
+          "fill": "#f-name",
+          "value": "Maya Torres"
+        },
+        {
+          "fill": "#f-email",
+          "value": "maya@example.com"
+        },
+        {
+          "click": "input[name=slot]:not([disabled])"
+        },
+        {
+          "click": "#place"
+        },
+        {
+          "wait": 1200
+        }
+      ],
+      "screens": [
+        "New order"
+      ]
+    },
+    {
+      "name": "order confirmation",
+      "steps": [
+        {
+          "role": "Customer"
+        },
+        {
+          "tab": "New order"
+        },
+        {
+          "click": "[data-inc]"
+        },
+        {
+          "fill": "#f-name",
+          "value": "Maya Torres"
+        },
+        {
+          "fill": "#f-email",
+          "value": "maya@example.com"
+        },
+        {
+          "click": "input[name=slot]:not([disabled])"
+        },
+        {
+          "click": "#place"
+        },
+        {
+          "wait": 1200
+        },
+        {
+          "click": "[data-checkout=paid]"
+        },
+        {
+          "wait": 1400
+        }
+      ],
+      "screens": [
+        "New order"
+      ]
+    },
+    {
+      "name": "baked",
+      "steps": [
+        {
+          "role": "Kitchen"
+        },
+        {
+          "tab": "Kitchen"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"RYE:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"BUN:1\"]"
+        }
+      ],
+      "screens": [
+        "Kitchen"
+      ]
+    },
+    {
+      "name": "ready for pickup",
+      "steps": [
+        {
+          "role": "Kitchen"
+        },
+        {
+          "tab": "Kitchen"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"RYE:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"BUN:1\"]"
+        },
+        {
+          "role": "Packing"
+        },
+        {
+          "tab": "Packing"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "[data-act=pack]"
+        }
+      ],
+      "screens": [
+        "Packing"
+      ]
+    },
+    {
+      "name": "picked up",
+      "steps": [
+        {
+          "role": "Kitchen"
+        },
+        {
+          "tab": "Kitchen"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"RYE:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"BUN:1\"]"
+        },
+        {
+          "role": "Packing"
+        },
+        {
+          "tab": "Packing"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "#demo-tools summary"
+        },
+        {
+          "fill": "#pretend",
+          "value": "Dec 19, 2026"
+        },
+        {
+          "click": "#tools-today"
+        },
+        {
+          "role": "Counter"
+        },
+        {
+          "tab": "Counter"
+        },
+        {
+          "click": "[data-act=collect]"
+        },
+        {
+          "click": "[data-act=collect]"
+        },
+        {
+          "subtab": "Picked up"
+        }
+      ],
+      "screens": [
+        "Counter > Picked up"
+      ]
+    },
+    {
+      "name": "not picked up",
+      "steps": [
+        {
+          "role": "Kitchen"
+        },
+        {
+          "tab": "Kitchen"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"RYE:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"BUN:1\"]"
+        },
+        {
+          "role": "Packing"
+        },
+        {
+          "tab": "Packing"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "#demo-tools summary"
+        },
+        {
+          "fill": "#pretend",
+          "value": "Dec 19, 2026"
+        },
+        {
+          "click": "#tools-today"
+        },
+        {
+          "role": "Counter"
+        },
+        {
+          "tab": "Counter"
+        },
+        {
+          "click": ".rowtoggle"
+        },
+        {
+          "click": "[data-act=noshow]"
+        },
+        {
+          "click": ".rowtoggle"
+        },
+        {
+          "click": "[data-act=noshow]"
+        },
+        {
+          "subtab": "Not picked up"
+        }
+      ],
+      "screens": [
+        "Counter > Not picked up"
+      ]
+    },
+    {
+      "name": "reconciled",
+      "steps": [
+        {
+          "role": "Kitchen"
+        },
+        {
+          "tab": "Kitchen"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"RYE:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"BUN:1\"]"
+        },
+        {
+          "role": "Packing"
+        },
+        {
+          "tab": "Packing"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "#demo-tools summary"
+        },
+        {
+          "fill": "#pretend",
+          "value": "Dec 19, 2026"
+        },
+        {
+          "click": "#tools-today"
+        },
+        {
+          "role": "Counter"
+        },
+        {
+          "tab": "Counter"
+        },
+        {
+          "click": "[data-act=collect]"
+        },
+        {
+          "click": "[data-act=collect]"
+        },
+        {
+          "fill": "#pretend",
+          "value": "Dec 20, 2026"
+        },
+        {
+          "click": "#tools-today"
+        },
+        {
+          "role": "Owner"
+        },
+        {
+          "tab": "Reports"
+        },
+        {
+          "subtab": "Reconciliation"
+        },
+        {
+          "click": "[data-takeday=E1]:visible"
+        },
+        {
+          "fill": "#t-rec",
+          "value": "31.75"
+        },
+        {
+          "click": "#take-save"
+        }
+      ],
+      "screens": [
+        "Reports > Reconciliation"
+      ],
+      "closed": true
+    },
+    {
+      "name": "day closed",
+      "steps": [
+        {
+          "role": "Kitchen"
+        },
+        {
+          "tab": "Kitchen"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"RYE:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"BUN:1\"]"
+        },
+        {
+          "role": "Packing"
+        },
+        {
+          "tab": "Packing"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "#demo-tools summary"
+        },
+        {
+          "fill": "#pretend",
+          "value": "Dec 19, 2026"
+        },
+        {
+          "click": "#tools-today"
+        },
+        {
+          "role": "Counter"
+        },
+        {
+          "tab": "Counter"
+        },
+        {
+          "click": "[data-act=collect]"
+        },
+        {
+          "click": "[data-act=collect]"
+        },
+        {
+          "fill": "#pretend",
+          "value": "Dec 20, 2026"
+        },
+        {
+          "click": "#tools-today"
+        },
+        {
+          "role": "Owner"
+        },
+        {
+          "tab": "Reports"
+        },
+        {
+          "subtab": "Reconciliation"
+        },
+        {
+          "click": "[data-takeday=E1]:visible"
+        },
+        {
+          "fill": "#t-rec",
+          "value": "31.75"
+        },
+        {
+          "click": "#take-save"
+        },
+        {
+          "tab": "Admin"
+        },
+        {
+          "subtab": "Maintain pickup days"
+        },
+        {
+          "click": "#sec-past > summary"
+        },
+        {
+          "click": "[data-day-edit=E1]"
+        },
+        {
+          "click": "[data-daysum=E1]"
+        },
+        {
+          "click": "[data-closeday=E1]"
+        },
+        {
+          "click": "[data-closeday-yes=E1]"
+        },
+        {
+          "tab": "Reports"
+        },
+        {
+          "subtab": "Reconciliation"
+        }
+      ],
+      "screens": [
+        "Reports > Reconciliation"
+      ],
+      "closed": true
+    },
+    {
+      "name": "day summary",
+      "steps": [
+        {
+          "role": "Kitchen"
+        },
+        {
+          "tab": "Kitchen"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"COUNTRY:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"RYE:1\"]"
+        },
+        {
+          "click": "[data-bakeby=\"BUN:1\"]"
+        },
+        {
+          "role": "Packing"
+        },
+        {
+          "tab": "Packing"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "[data-act=pack]"
+        },
+        {
+          "click": "#demo-tools summary"
+        },
+        {
+          "fill": "#pretend",
+          "value": "Dec 19, 2026"
+        },
+        {
+          "click": "#tools-today"
+        },
+        {
+          "role": "Counter"
+        },
+        {
+          "tab": "Counter"
+        },
+        {
+          "click": "[data-act=collect]"
+        },
+        {
+          "click": "[data-act=collect]"
+        },
+        {
+          "fill": "#pretend",
+          "value": "Dec 20, 2026"
+        },
+        {
+          "click": "#tools-today"
+        },
+        {
+          "role": "Owner"
+        },
+        {
+          "tab": "Reports"
+        },
+        {
+          "subtab": "Reconciliation"
+        },
+        {
+          "click": "[data-takeday=E1]:visible"
+        },
+        {
+          "fill": "#t-rec",
+          "value": "31.75"
+        },
+        {
+          "click": "#take-save"
+        },
+        {
+          "tab": "Admin"
+        },
+        {
+          "subtab": "Maintain pickup days"
+        },
+        {
+          "click": "#sec-past > summary"
+        },
+        {
+          "click": "[data-day-edit=E1]"
+        },
+        {
+          "click": "[data-daysum=E1]"
+        }
+      ],
+      "screens": [
+        "Admin > Maintain pickup days"
+      ]
+    }
+  ]
 }

@@ -751,13 +751,12 @@ test('credit already spent cannot be undone or changed to a refund', () => {
   assert.strictEqual(Core.payState(s.getOrder(c.orderNumber)), 'credit');
   assert.ok(/already used this credit/.test(go('refund', OWNER).message));   // 6.50 of the 13.00 is gone, so it cannot be refunded in full
 });
-test('credit can be undone after the net sales are reconciled, but a refund change cannot', () => {
+test('after the net sales are reconciled, no order on that day can change', () => {
   const s = fresh({ cap: 99 }); const a = creditOrder(s, 'a@example.com'), b = creditOrder(s, 'b@example.com');
   assert.ok(settle(s).ok);
   const go = (n, action, who) => Core.runSync(Core.actionGen(s, { orderNumber: n, action, actor: who }, { now: AFTER }), new MockLock());
   assert.strictEqual(go(a.orderNumber, 'refund', OWNER).code, 'LOCKED');
-  assert.ok(go(a.orderNumber, 'uncredit', OWNER).ok);
-  assert.ok(closeDay(s, OWNER).message);   // back to waiting, so the day cannot close
+  assert.strictEqual(go(a.orderNumber, 'uncredit', OWNER).code, 'LOCKED'); assert.ok(/^Reopen .+ to change this\.$/.test(go(a.orderNumber, 'uncredit', OWNER).message));
   go(a.orderNumber, 'noshow', COUNTER);
 });
 test('Day summary net sales is the same figure as the net sales, always', () => {
@@ -815,7 +814,12 @@ test('reopen reconciliation: owner only, reason required and logged, only before
   assert.strictEqual(reopen(COUNTER, 'x').code, 'NO_ACCESS'); assert.strictEqual(reopen(OWNER, '  ').field, 'reason'); assert.ok(s.getRecon('E1'));
   assert.ok(reopen(OWNER, 'Counted the till twice').ok); assert.ok(!s.getRecon('E1'));
   const lg = s.getReopenLog('E1'); assert.strictEqual(lg.length, 1); assert.strictEqual(lg[0].reason, 'Counted the till twice'); assert.strictEqual(lg[0].by, 'Olivia Brandt');
-  assert.ok(rec().ok); assert.ok(closeDay(s, OWNER).ok); assert.ok(/closed/.test(reopen(OWNER, 'late').message));
+  assert.ok(rec().ok); assert.ok(closeDay(s, OWNER).ok);
+  assert.strictEqual(s.getEvent('E1').status, 'done');
+  assert.strictEqual(reopen(COUNTER, 'late').code, 'NO_ACCESS'); assert.strictEqual(reopen(OWNER, ' ').field, 'reason'); assert.strictEqual(s.getEvent('E1').status, 'done');
+  assert.ok(reopen(OWNER, 'Wrong payout figure').ok); assert.notStrictEqual(s.getEvent('E1').status, 'done'); assert.ok(!s.getRecon('E1'));
+  const lg2 = s.getReopenLog('E1'); assert.strictEqual(lg2.length, 2); assert.strictEqual(lg2[1].reason, 'Wrong payout figure');
+  assert.ok(rec().ok); assert.ok(closeDay(s, OWNER).ok);
 });
 test('reconcile block names the time orders close, or the orders still waiting', () => {
   const s = fresh({ cap: 99 }); const e = s.getEvent('E1'); e.cutoff = new Date(5e12).toISOString();

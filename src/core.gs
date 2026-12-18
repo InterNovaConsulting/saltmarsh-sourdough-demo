@@ -724,7 +724,7 @@ var Core = (function () {
     }
     var evt = store.getEvent(order.eventId);
     if (evt && String(evt.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'This pickup day is closed.' };
-    if (store.getRecon && store.getRecon(order.eventId) && req.action !== 'pack' && req.action !== 'uncredit') return { ok: false, code: 'LOCKED', message: 'The payments for this day are reconciled.' };
+    if (store.getRecon && store.getRecon(order.eventId)) { var rd = new Date(toMs(evt.pickup)); return { ok: false, code: 'LOCKED', message: 'Reopen ' + (isNaN(rd.getTime()) ? 'the reconciliation' : ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][rd.getMonth()] + ' ' + rd.getDate()) + ' to change this.' }; }
     var who = findUser(store.getUsers ? store.getUsers() : [], req.actor);
     if (req.action === 'undo' || req.action === 'uncredit' || req.action === 'refund') {
       // Credit that was already spent on a later order cannot be taken back.
@@ -758,7 +758,7 @@ var Core = (function () {
     return '';
   }
   /** Owner closes the day: the summary is saved with the day and the day is locked. Same lock as orders. */
-  /** Owner reopens a reconciliation (before Close day). A reason is required and logged. */
+  /** Owner reopens a reconciliation, or a closed day (which reopens its reconciliation too). A reason is required and logged. */
   function* reopenGen(store, req, opts) {
     opts = opts || {};
     var nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
@@ -767,12 +767,13 @@ var Core = (function () {
     yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
     var ev = store.getEvent(req.eventId);
     if (!ev) return { ok: false, code: 'NOT_FOUND', message: 'That pickup day was not found.' };
-    if (String(ev.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'This day is closed.' };
-    if (!store.getRecon(req.eventId)) return { ok: false, code: 'STATE', message: 'There is nothing to reopen.' };
+    var wasDone = String(ev.status).toLowerCase() === 'done';
+    if (!wasDone && !store.getRecon(req.eventId)) return { ok: false, code: 'STATE', message: 'There is nothing to reopen.' };
     var reason = String(req.reason || '').trim();
     if (!reason) return { ok: false, code: 'CHECK', field: 'reason', message: 'Enter a reason for reopening.' };
     var who = findUser(users, req.actor);
-    yield { op: 'write', what: 'reopens the reconciliation and logs the reason' };
+    yield { op: 'write', what: wasDone ? 'reopens the day and the reconciliation, and logs the reason' : 'reopens the reconciliation and logs the reason' };
+    if (wasDone) store.reopenEvent(req.eventId);
     store.clearRecon(req.eventId, { by: who ? who.name : String(req.actor), at: new Date(nowMs).toISOString(), reason: reason.slice(0, 300) });
     return { ok: true };
   }

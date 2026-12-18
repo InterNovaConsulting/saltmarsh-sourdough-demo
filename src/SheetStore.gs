@@ -135,6 +135,15 @@ SheetStore.prototype.closeEvent = function (id, summary, iso) {
   return this.getEvent(id);
 };
 
+/** Reopens a closed day: status goes back to open (column E of Events). The saved summary row stays as history. */
+SheetStore.prototype.reopenEvent = function (id) {
+  var sheet = this.ss.getSheetByName('Events'), rows = sheet.getDataRange().getValues();
+  for (var r = 1; r < rows.length; r++) {
+    if (String(rows[r][0]) === String(id)) { sheet.getRange(r + 1, 5).setValue('open'); break; }
+  }
+  return this.getEvent(id);
+};
+
 /** Kitchen progress: how many of one item are baked, kept in the Menu tab (column baked). */
 SheetStore.prototype.setBaked = function (eventId, sku, n) {
   var sheet = this.ss.getSheetByName('Menu'), values = sheet.getDataRange().getValues(), head = values[0], c = head.indexOf('baked') + 1;
