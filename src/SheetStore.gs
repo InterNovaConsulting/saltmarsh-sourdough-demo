@@ -91,8 +91,10 @@ SheetStore.prototype.findByRef = function (ref) {
 
 SheetStore.prototype.appendOrder = function (o) {
   var sheet = this.ss.getSheetByName('Orders');
-  var count = Math.max(0, sheet.getLastRow() - 1);
-  var orderNumber = Core.nextOrderNumber(count);
+  var yr = new Date().getFullYear(), pre = 'ORD-' + yr + '-';
+  var nums = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues() : [];
+  var count = nums.filter(function (r) { return String(r[0]).indexOf(pre) === 0; }).length;
+  var orderNumber = Core.nextOrderNumber(count, yr);
   var items = o.lines.map(function (l) { return l.sku + ':' + l.qty; }).join(';');
   var head = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
   var v = { order_number: orderNumber, ref: o.ref, event_id: o.eventId, created_at: o.createdAt, name: o.name, email: o.email, slot: o.slot, notes: o.notes, items: items,
