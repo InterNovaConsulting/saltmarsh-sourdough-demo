@@ -1,5 +1,5 @@
 """Overflow check: no pill, badge, button or label text wider than its box, and nothing
-sticking out past its card or table. Visits every tab, sub-tab, opened detail and shot state
+sticking out past its card or table. Headings may take two lines, never three. Visits every tab, sub-tab, opened detail and shot state
 at 1280, 1024 and 390 wide. Run: python3 tests/overflow_check.py"""
 PREP = "(()=>{const st=__demo.store();st.setBaked('E1','COUNTRY',3);st.setBaked('E1','RYE',1);st.orders.filter(o=>o.eventId==='E1'&&o.name==='Maple Ashby')[0].packedAt=new Date(Date.now()-3600000).toISOString()})()"
 import asyncio, os, sys
@@ -26,7 +26,8 @@ JS = r"""
     const a = e.getBoundingClientRect(), b = p.getBoundingClientRect();
     if (a.right > b.right + 1 || a.left < b.left - 1) out.push('sticks out of ' + p.tagName.toLowerCase() + '.' + p.className + ': ' + name(e));
   });
-  if (!stacked) document.querySelectorAll('th').forEach(th => { if (vis(th) && th.getBoundingClientRect().height > 60) out.push('header wraps to two lines: ' + th.textContent.trim()); });
+  // s9 Column widths: a heading may take two lines, never three
+  if (!stacked) document.querySelectorAll('th').forEach(th => { if (!vis(th)) return; const rg = document.createRange(); rg.selectNodeContents(th); const tops = new Set([...rg.getClientRects()].map(r => Math.round(r.top))); if (tops.size > 2) out.push('header wraps to three lines: ' + th.textContent.trim()); });
   if (!stacked) document.querySelectorAll('.tw').forEach(tw => { if (vis(tw) && !tw.hasAttribute('data-wide') && tw.scrollWidth > tw.clientWidth + 1) out.push('table scrolls sideways: ' + tw.scrollWidth + '>' + tw.clientWidth + ' ' + (tw.textContent || '').trim().slice(0, 40)); });
   if (document.documentElement.scrollWidth > window.innerWidth + 1) out.push('page scrolls sideways');
   return out;
@@ -108,7 +109,7 @@ async def run():
             pg = await fresh('order'); await pg.click('[data-inc=COUNTRY]'); await pg.click('[data-inc=BUN]'); await pg.click('#place'); await chk(pg, 'order errors')
             pg = await fresh('order'); await pg.click('[data-inc=COUNTRY]'); await pg.click('[data-inc=BUN]'); await FILL(pg,'#f-name','Maya Torres'); await FILL(pg,'#f-email','maya.torres@example.com'); await pg.check('input[value="10:00 am to 11:00 am"]'); await chk(pg, 'order filled')
             pg = await fresh('order'); await pg.click('[data-inc=COUNTRY]'); await pg.click('[data-inc=BUN]'); await FILL(pg,'#f-name','Maya Torres'); await FILL(pg,'#f-email','maya.torres@example.com'); await pg.check('input[value="10:00 am to 11:00 am"]'); await pg.click('#place'); await pg.wait_for_timeout(300); await pg.click('[data-checkout=paid]'); await pg.wait_for_timeout(200); await chk(pg, 'order confirmed')
-            pg = await fresh('order'); await pg.click('#demo-tools summary'); await pg.click('[data-trick=race]'); await pg.wait_for_timeout(1500); await chk(pg, 'order race')
+            pg = await fresh('order'); await pg.evaluate("document.querySelector('#demo-tools').open = true"); await pg.click('[data-trick=race]'); await pg.wait_for_timeout(1500); await chk(pg, 'order race')
             pg = await fresh('order'); await pg.click('#demo-tools summary'); await chk(pg, 'order demo tools open')
             pg = await fresh('order'); await pg.evaluate("__demo.store().events.filter(e => e.id === 'E1')[0].cutoff = new Date(Date.now() - 1000).toISOString(); __demo.go('order')"); await chk(pg, 'order, first date closed, next date preselected')
             pg = await fresh('order'); await pg.evaluate("__demo.store().getMenu('E1').forEach(m => m.stock = 0); __demo.go('order')"); await chk(pg, 'order, first date sold out')

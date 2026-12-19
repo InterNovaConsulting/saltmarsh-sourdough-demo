@@ -199,8 +199,9 @@ async def round7(b):
     await pg.fill('#t-rec', f'{exp - 1.75:.2f}'); await pg.wait_for_timeout(100)
     check((await pg.inner_text('label[for=tn-note]')).startswith('Reason for the $1.75 difference'), f'payout difference: label {await pg.inner_text("label[for=tn-note]")!r}')
     await pg.fill('#tn-note', 'Provider fee'); await pg.click('#take-save'); await pg.wait_for_timeout(150)
-    lk = pg.locator('#reports-body [data-ic=check] [data-goto]').first
-    check((await lk.get_attribute('data-goto') or '').startswith('reports:recon:E1'), 'payout difference: the Check links to the reconcile row')
+    await owner(pg, 'reports'); await pg.wait_for_timeout(100)
+    lk = pg.locator('#reports-body .needs [data-goto]').first
+    check((await lk.get_attribute('data-goto') or '').startswith('reports:recon:E1'), 'payout difference: the summary "1 to check" links to the reconcile row')
     await lk.click(); await pg.wait_for_timeout(150)
     check(await pg.evaluate("(() => { const h = document.querySelector('[data-hl]'); return !!h && /^recl?-E1$/.test(h.id) })()"), 'payout difference: the link highlights the reconcile row')
     await ctx.close()
@@ -211,9 +212,238 @@ async def round7(b):
     check('InterNova demo build' not in tt and tt.strip().startswith('Today is') and set(sizes) == {'14px'}, f'demo tools: standard panel, 14px text {set(sizes)}')
     await ctx.close()
 
+LOCK = "{waitLock(){}, releaseLock(){}}"
+async def as_owner_past(b, w=1280):
+    """Dec 20: Dec 19 (E1) is past with its two orders still waiting; Dec 5 (E0) is reconciled."""
+    ctx, pg, logs = await fresh(b, w=w); await owner(pg, 'office'); await pretend(pg, 2026, 11, 20); await owner(pg, 'office')
+    return ctx, pg, logs
+
+async def round8(b):
+    # B1 + R1 + R2: a reconciled day, then a closed day, is locked on every edit path and says how to reopen
+    for state in ('reconciled', 'closed'):
+        ctx, pg, logs = await fresh(b); await owner(pg, 'admin')
+        if state == 'closed':
+            await pg.evaluate("(() => { const e = __demo.store().getEvent('E0'); e.status = 'done'; e.closedAt = new Date().toISOString(); })()")
+        await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.wait_for_timeout(80)
+        row = pg.locator('#day-E0')
+        check(await row.get_attribute('data-ic-closed') is not None and await row.locator('button', has_text=re.compile(r'^Reopen Dec 5')).count() == 1, f'{state} day: the pickup-day row is marked closed and shows Reopen')
+        await pg.click('[data-day-edit=E0]'); await pg.wait_for_timeout(80)
+        pt = await pg.inner_text('#dd-panel')
+        check(await pg.locator('#dd-panel input, #dd-panel textarea, [data-day-save], [data-closenow]').count() == 0 and 'Reopen Dec 5 to change this.' in pt, f'{state} day: Edit opens a read-only view with the reopen link {pt[-80:]!r}')
+        await pg.click('[data-sub="o:menu"]'); await pg.select_option('#o-date', 'E0'); await pg.wait_for_timeout(100)
+        mt = await pg.inner_text('#office-body')
+        check(await pg.locator('[data-menu-add], [data-menu-edit], [data-img]').count() == 0 and 'Reopen Dec 5 to change this.' in mt, f'{state} day: Maintain menu has no Add or Edit and shows the reopen link')
+        res = await pg.evaluate("""(() => { const st = __demo.store(), L = """ + LOCK + """; const out = [];
+          out.push(Core.runSync(Core.bakeGen(st, {eventId: 'E0', sku: 'COUNTRY', baked: 1, actor: 'greta.lindqvist@example.com'}), L));
+          const o = st.orders.filter(x => x.eventId === 'E0' && x.status === 'collected')[0];
+          out.push(Core.runSync(Core.actionGen(st, {orderNumber: o.orderNumber, action: 'undo', actor: 'tariq.nolan@example.com'}, {now: Date.now}), L));
+          return out.map(r => r.ok ? 'ok' : r.message) })()""")
+        check(all(r == 'Reopen Dec 5 to change this.' for r in res), f'{state} day: the script refuses baking and order changes {res}')
+        await pg.click('nav [data-go=office]'); await pg.wait_for_timeout(100); await open_all(pg)
+        rows = await pg.evaluate("[...document.querySelectorAll('#office-body details[id^=srow-]')].filter(d => __demo.store().getOrder(d.dataset.sord).eventId === 'E0').map(d => [d.innerText.includes('Reopen Dec 5 to change this.'), [...d.querySelectorAll('.secbody button')].map(x => x.textContent).filter(t => !/^Reopen/.test(t))])")
+        check(len(rows) == 6 and all(r[0] and not r[1] for r in rows), f'{state} day: every owner Orders row says Reopen Dec 5 to change this. and has no other action {rows}')
+        await ctx.close()
+    # B2 + R3: reconciling with waiting orders gives one Action needed line that goes to Orders for that day; Close day says the same
+    ctx, pg, logs = await as_owner_past(b)
+    await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]'); await pg.locator('[data-takeday=E1]:visible').first.click(); await pg.wait_for_timeout(100)
+    an = pg.locator('#rec [data-ic=action-needed]')
+    msg = 'Mark the 2 waiting orders as picked up or not picked up.'
+    check(await an.count() == 1 and msg in await an.inner_text() and await pg.locator('#rec [data-ic=error-summary], #take-save').count() == 0, f'reconcile with waiting orders: one Action needed line {await an.all_inner_texts()}')
+    sty = await pg.evaluate("(() => { const e = document.querySelector('#rec [data-ic=action-needed]'); if (!e) return ['', '', '0px', '']; const c = getComputedStyle(e); return [c.backgroundColor, c.borderLeftColor, c.borderLeftWidth, c.borderTopWidth] })()")
+    check(sty[0] == 'rgb(245, 233, 235)' and sty[1] == 'rgb(155, 35, 53)' and float(sty[2][:-2]) >= 3 and sty[3] == '0px', f'Action needed: maroon 10% fill and a maroon left bar {sty}')
+    if await an.count(): await an.locator('[data-goto]').click()
+    else: await pg.evaluate("__demo.go('office')")
+    await pg.wait_for_timeout(150)
+    vis = await pg.evaluate("[...document.querySelectorAll('#office-body details[id^=srow-]')].filter(d => d.getClientRects().length).map(d => __demo.store().getOrder(d.dataset.sord).eventId)")
+    check(await pg.input_value('#o-from') == 'Dec 19, 2026' and vis and set(vis) == {'E1'}, f'reconcile: the link opens Orders for that day {vis}')
+    await owner(pg, 'admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E1]'); await pg.click('[data-daysum=E1]'); await pg.wait_for_timeout(80)
+    await pg.click('[data-closeday=E1]'); await pg.wait_for_timeout(80)
+    an2 = pg.locator('#office-body [data-ic=action-needed]')
+    check(await an2.count() == 1 and msg in await an2.inner_text() and (await an2.locator('[data-goto]').get_attribute('data-goto')).startswith('office:orders:E1'), f'close day: same wording and link {await an2.all_inner_texts()}')
+    # n: the day summary opens under its row
+    check(await pg.evaluate("(() => { const p = document.querySelector('#daysum-panel'); const tr = p && p.closest('tr.panelrow'); return !!tr && tr.previousElementSibling.id === 'day-E1' })()"), 'day summary: opens under its row')
+    await ctx.close()
+    # R4 owner Undo on a past-day order says Waiting for pickup; g past-day waiting rows show no next step; h emptied sections collapse; m history has the year
+    ctx, pg, logs = await as_owner_past(b)
+    await pg.click('#sec-o-late > summary'); await open_all(pg)
+    t0 = await pg.inner_text('#sec-o-late')
+    check('next step' not in t0 and 'Being baked' not in t0, f'past-day waiting rows: no Being baked (next step) {t0[:200]!r}')
+    hist = await pg.evaluate("[...document.querySelectorAll('.histlog .hl-item')].map(x => x.textContent)")
+    check(hist and all(re.match(r'[A-Z][a-z]{2} \d+, 20\d\d, ', h) for h in hist), f'history lines show the year {hist[:2]}')
+    for _ in range(2):
+        await pg.locator('#sec-o-late [data-act=noshow]').first.click(); await pg.wait_for_timeout(120)
+    check(await pg.locator('#sec-o-late[open]').count() == 0 and await pg.locator('#sec-o-late').get_attribute('data-count') == '0', 'an emptied section closes and shows its count')
+    await pg.evaluate("document.querySelector('#sec-o-missed').open = true"); await pg.wait_for_timeout(60)
+    num = await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'no-show')[0].orderNumber")
+    await pg.evaluate(f"document.querySelector('#srow-{num}').open = true"); await pg.wait_for_timeout(60)
+    await pg.click(f'#srow-{num} [data-reason-ask^="uncredit"]'); await pg.wait_for_timeout(80)
+    dt = await pg.inner_text(f'#srow-{num} [role=dialog]')
+    await pg.fill('#ord-reason', 'Came back'); await pg.click('[data-reason-yes]'); await pg.wait_for_timeout(120)
+    tt = await text(pg, '#toast')
+    check('Waiting for pickup' in dt and 'Ready for pickup' not in dt and 'back to Waiting for pickup' in tt, f'owner Undo on a past day: dialog and toast say Waiting for pickup {dt!r} {tt!r}')
+    await ctx.close()
+    # R4 the Reconciliation row button reads Reconcile; R5 deductions with a minus; polish a b c d e
+    ctx, pg, logs = await fresh(b); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
+    btns = await pg.evaluate("[...document.querySelectorAll('#reports-body [data-takeday]')].filter(x => x.getClientRects().length && x.closest('tr,.drow')).map(x => x.textContent)")
+    check('View' not in btns and 'Reconcile' in btns, f'Reconciliation rows: Reconcile, not View {btns}')
+    check(await pg.locator('#reports-body h3', has_text='By pickup day').count() == 0, 'Payment reconciliation: one heading')
+    await pg.locator('[data-takeday=E0]:visible').first.click(); await pg.wait_for_timeout(100)
+    if await pg.locator('#reopen-reason').count(): await pg.click('[data-reopen=no]'); await pg.wait_for_timeout(80)
+    ys = await pg.evaluate("[...document.querySelectorAll('#rec button')].filter(x => /^(Close day|Reopen Dec)/.test(x.textContent)).map(x => Math.round(x.getBoundingClientRect().top))")
+    check(len(ys) == 2 and ys[0] == ys[1], f'Close day and Reopen side by side {ys}')
+    rp = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#rec .sumlines p')].map(p => [p.children[0].textContent, p.children[1].textContent]))")
+    await pg.click('[data-sub="r:sales"]'); await pg.select_option('#r-day', 'E0'); await pg.wait_for_timeout(80)
+    sp = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#reports-body .sumlines p')].map(p => [p.children[0].textContent, p.children[1].textContent]))")
+    check(rp.get('Discounts', '').startswith('−$') and rp.get('Refunds', '').startswith('−$') and sp.get('Discounts') == rp.get('Discounts') and sp.get('Refunds') == rp.get('Refunds'), f'discounts and refunds are deductions with a minus, the same in Sales and Reconcile {rp} {sp}')
+    await ctx.close()
+    ctx, pg, logs = await as_owner_past(b)
+    await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'new').forEach(o => { o.status = 'collected'; o.collectedAt = new Date().toISOString() })")
+    await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]'); await pg.locator('[data-takeday=E1]:visible').first.click(); await pg.wait_for_timeout(100)
+    gap = await pg.evaluate("(() => { const v = document.querySelector('#t-exp-val'), l = v.parentElement.querySelector('.lbl'); return Math.round(v.getBoundingClientRect().top - l.getBoundingClientRect().bottom) })()")
+    check(gap == 8, f'Expected payout: label to value is 8px ({gap})')
+    exp = await pg.evaluate("Number(document.querySelector('#t-exp-val').textContent.replace(/[^0-9.]/g, ''))")
+    await pg.fill('#t-rec', f'{exp - 1.75:.2f}'); await pg.wait_for_timeout(100)
+    yy = await pg.evaluate("[document.querySelector('#t-rec').getBoundingClientRect().bottom, document.querySelector('#tn-note').getBoundingClientRect().top]")
+    check(yy[1] > yy[0], f'the reason field sits below Amount received {yy}')
+    await pg.fill('#tn-note', 'Provider fee'); await pg.click('#take-save'); await pg.wait_for_timeout(120)
+    check(await pg.locator('#rec [data-ic=check] [data-goto^="reports:recon"]').count() == 0, 'the Check in the Reconcile panel does not link to the screen it is on')
+    await ctx.close()
+    # R6 R7 R8 tables: small counts centred and normal weight; standard widths; item names bold Open Sans; panel titles Open Sans
+    ctx, pg, logs = await fresh(b); widths = {}
+    async def cols(label):
+        for h, wd in await pg.evaluate("[...document.querySelectorAll('th')].filter(t => t.getClientRects().length).map(t => [t.textContent.trim(), Math.round(t.getBoundingClientRect().width)])"):
+            k = 'Status' if h in ('Status', 'Availability', 'Outcome') else h
+            if k in ('Status', 'Actions', 'Name'): widths.setdefault(k, set()).add((wd, label))
+    await owner(pg, 'kitchen', 'greta.lindqvist@example.com')
+    q = await pg.evaluate("(() => { const td = document.querySelector('#kitchen-body tbody tr td:nth-child(2)'); const c = getComputedStyle(td), b = td.querySelector('b'); return [c.textAlign, b ? '700' : c.fontWeight] })()")
+    check(q == ['center', '400'], f'Kitchen: Quantity is centred and normal weight {q}')
+    nm = await pg.evaluate("(() => { const s = document.querySelector('#kitchen-body .pcell > span:last-child'); const c = getComputedStyle(s); return [c.fontFamily.split(',')[0].replace(/[\"']/g, ''), c.fontWeight] })()")
+    check(nm == ['Open Sans', '700'], f'item names in tables are Open Sans bold {nm}')
+    await cols('kitchen')
+    for who, v in [('rafael.costa@example.com', 'packing'), ('tariq.nolan@example.com', 'counter')]:
+        await owner(pg, v, who); await cols(v)
+    await owner(pg, 'admin'); await cols('menu')
+    await pg.locator('[data-menu-edit]').first.click(); await pg.wait_for_timeout(60)
+    ff = await pg.evaluate("getComputedStyle(document.querySelector('#me-panel h3')).fontFamily")
+    check(ff.startswith('"Open Sans"') or ff.startswith('Open Sans'), f'panel titles are Open Sans {ff}')
+    for sub in ('dates', 'settings'):
+        await pg.click(f'[data-sub="o:{sub}"]'); await cols(sub)
+    await owner(pg, 'users'); await cols('users')
+    await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]'); await cols('recon')
+    bad = {k: sorted(v) for k, v in widths.items() if len({x[0] for x in v}) > 1}
+    check(not bad, f'1280: Status, Actions and Name columns have one standard width each {bad}')
+    # UNMARKED: the summary net sales and each item's net sales are shared figures
+    figs = []
+    for tab in ('recon', 'sales', 'best', 'waste'):
+        await pg.click(f'[data-sub="r:{tab}"]'); await pg.wait_for_timeout(60)
+        figs.append(await pg.evaluate("(() => { const f = document.querySelector('#reports-body .needs [data-ic-figure]'); return f ? f.getAttribute('data-ic-figure') + '=' + f.textContent : '' })()"))
+    check(all(figs) and len(set(figs)) == 1, f'reports: the summary net sales is one figure on every tab {figs}')
+    item = {}
+    for tab in ('sales', 'best'):
+        await pg.click(f'[data-sub="r:{tab}"]'); await pg.wait_for_timeout(60)
+        item[tab] = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#reports-body [data-ic-figure^=item-net-]')].map(f => [f.getAttribute('data-ic-figure'), f.textContent]))")
+    check(item['sales'] and item['best'] == {k: item['sales'].get(k) for k in item['best']} and len(item['best']) >= 3, f'reports: item net sales are shared figures {item}')
+    await ctx.close()
+    # R9 README order: details first
+    rd = open(os.path.join(os.path.dirname(__file__), '..', 'README.md')).read()
+    para = [l for l in rd.split('\n') if l.startswith('**New order**')][0]
+    check(para.find('name and email') < para.find('pickup day'), 'README: New order lists the steps in the order of the page')
+    # f full stops on pickup-day cards; i no lone tile on a phone; k demo tools stay open
+    ctx, pg, logs = await fresh(b)
+    cards = await pg.evaluate("[...document.querySelectorAll('label.slot.day')].map(l => l.innerText.split('\\n')[1])")
+    check(cards and all(c.strip().endswith('.') for c in cards), f'pickup-day cards: each line ends with a full stop {cards}')
+    await pg.click('#demo-tools summary'); await pg.click('[data-trick=double]'); await pg.wait_for_timeout(1200)
+    check(await pg.evaluate("document.querySelector('#demo-tools').open"), 'demo tools: an edge-case button keeps the panel open')
+    await ctx.close()
+    ctx, pg, logs = await fresh(b, w=390); await owner(pg, 'office')
+    rowsz = await pg.evaluate("(() => { const g = {}; document.querySelectorAll('.tile').forEach(t => { const k = Math.round(t.getBoundingClientRect().top); g[k] = (g[k] || 0) + 1 }); return Object.values(g) })()")
+    check(rowsz and min(rowsz) >= 2, f'390 Orders: no tile alone on a row {rowsz}')
+    await ctx.close()
+    # j l Counter on a phone: the row panel is not a card inside a card; the summary counts not picked up
+    ctx, pg, logs = await fresh(b, w=390); await owner(pg, 'counter', 'tariq.nolan@example.com'); await pretend(pg, 2026, 11, 19)
+    await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1').forEach(o => { o.packedAt = new Date().toISOString() })"); await owner(pg, 'counter', 'tariq.nolan@example.com')
+    await pg.locator('.rowtoggle').first.click(); await pg.wait_for_timeout(80)
+    bw = await pg.evaluate("getComputedStyle(document.querySelector('#counter-body td.cpanel .card')).borderTopWidth")
+    check(bw == '0px', f'390 Counter: the opened row is not a card inside a card ({bw})')
+    await pg.locator('[data-act=noshow]').first.click(); await pg.wait_for_timeout(100)
+    check('1 not picked up' in await pg.inner_text('#counter-body .needs'), f'Counter summary counts not picked up {await pg.inner_text("#counter-body .needs")!r}')
+    await ctx.close()
+
+import json as _json
+MAP = _json.load(open(os.path.join(os.path.dirname(__file__), 'app_map.json')))
+async def run_flow(pg, flow):
+    """Runs one app-map flow the way the shared check does: roles, tabs, sub-tabs, clicks and fills."""
+    async def steps(lst):
+        for st in lst or []:
+            if 'click' in st: await pg.locator(st['click']).first.click(timeout=3000)
+            elif 'fill' in st: await pg.locator(st['fill']).first.fill(st['value'], timeout=3000)
+            elif 'wait' in st: await pg.wait_for_timeout(st['wait'])
+            await pg.wait_for_timeout(60)
+    await steps(MAP.get('before_signin'))
+    for i, st in enumerate(flow['steps']):
+        try:
+            if 'role' in st:
+                sel = f'[data-ic="role-option"][data-ic-role="{st["role"]}"]'
+                if not await pg.locator(sel).first.is_visible(): await steps(MAP.get('switch_role'))
+                await pg.locator(sel).first.click(timeout=3000); await pg.wait_for_timeout(120)
+            elif 'tab' in st or 'subtab' in st:
+                kind = 'tab' if 'tab' in st else 'subtab'
+                await pg.locator(f'[data-ic="{kind}"]', has_text=re.compile('^' + re.escape(st[kind]) + '$')).first.click(timeout=3000); await pg.wait_for_timeout(100)
+            elif 'button' in st: await pg.get_by_role('button', name=st['button'], exact=True).first.click(timeout=3000)
+            else: await steps([st])
+        except Exception as e:
+            return f'step {i + 1} {_json.dumps(st)}: {str(e).splitlines()[0][:80]}'
+    return ''
+
+async def round9(b):
+    # the demo and every app-map flow work whatever the real clock says: a pickup day just after midnight and before its slots,
+    # a pickup day at noon, a non-pickup weekday, a midweek pickup day late at night, and New Year
+    for clock in ('2026-12-19T00:20:00', '2026-12-19T12:00:00', '2026-12-18T00:20:00', '2026-12-23T23:50:00', '2027-01-01T00:20:00'):
+        for flow in MAP['flows']:
+            ctx, pg, logs = await fresh(b, clock)
+            err = await run_flow(pg, flow)
+            check(not err and not logs, f'real clock {clock}: flow "{flow["name"]}" completes {err} {logs[:2]}')
+            await ctx.close()
+        # figure keys in the map hold on any day: the period summary on every Reports tab, item net sales on Sales and Best sellers,
+        # also after a Reconciliation row was opened
+        ctx, pg, logs = await fresh(b, clock); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
+        seen = {}
+        async def figs(label):
+            for k, v in await pg.evaluate("[...document.querySelectorAll('[data-ic-figure]')].filter(e => e.getClientRects().length).map(e => [e.getAttribute('data-ic-figure'), e.textContent])"):
+                seen.setdefault(k, {}).setdefault(v, set()).add(label)
+        await figs('recon')
+        await pg.locator('#reports-body [data-takeday]:visible').first.click(); await pg.wait_for_timeout(100)
+        for tab in ('sales', 'best', 'waste'):
+            await pg.click(f'[data-sub="r:{tab}"]'); await pg.wait_for_timeout(80); await figs(tab)
+        for k in MAP['figures']:
+            vals = seen.get(k, {})
+            screens = set().union(*vals.values()) if vals else set()
+            check(len(vals) == 1 and len(screens) >= 2, f'real clock {clock}: figure "{k}" shows one value on two or more screens {vals}')
+        await ctx.close()
+    # sections start closed on landing screens, also after a link opened one on another screen
+    ctx, pg, logs = await fresh(b, '2026-12-19T00:20:00'); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
+    await pg.locator('[data-takeday=E0]:visible').first.click(); await pg.wait_for_timeout(80)
+    if await pg.locator('[data-reopen=no]').count(): await pg.click('[data-reopen=no]')
+    await pg.locator('#rec button', has_text='Close day').click(); await pg.wait_for_timeout(120)
+    check(await pg.locator('#sec-past[open]').count() == 1, 'the Close day link opens Past to show the day summary')
+    await pg.click('nav [data-go=reports]'); await pg.click('[data-sub="r:sales"]'); await pg.click('nav [data-go=admin]'); await pg.click('[data-sub="o:dates"]'); await pg.wait_for_timeout(80)
+    check(await pg.locator('#office-body details[data-ic=section][open]').count() == 0, 'sections are closed again when the screen is opened from its tab')
+    # one main button while the reopen dialog is open
+    await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]'); await pg.locator('[data-takeday=E0][data-reopen-now]:visible').first.click(); await pg.wait_for_timeout(80)
+    check(await pg.locator('#rec [data-ic=primary]:visible').count() == 1, 'reconcile panel: one main button while the reopen dialog is open')
+    # the change log lists as many entries as its count
+    await owner(pg, 'admin'); await pg.click('[data-sub="o:settings"]'); await pg.click('[data-set-edit=disc]'); await pg.evaluate("document.querySelector('#sec-chglog').open = true"); await pg.wait_for_timeout(60)
+    n = await pg.locator('#sec-chglog').get_attribute('data-count'); items = await pg.locator('#sec-chglog [data-ic=item]').count()
+    check(int(n) == items, f'change log: the count matches the entries listed ({n} vs {items})')
+    await ctx.close()
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
+        if os.environ.get('ONLY_ROUND9'):
+            await round9(b); await b.close(); print(f'{len(fails)} failed' if fails else 'acceptance: all ok'); raise SystemExit(1 if fails else 0)
+        if os.environ.get('ONLY_ROUND8'):
+            await round8(b); await b.close(); print(f'{len(fails)} failed' if fails else 'acceptance: all ok'); raise SystemExit(1 if fails else 0)
         if os.environ.get('ONLY_ROUND7'):
             await round7(b); await b.close(); print(f'{len(fails)} failed' if fails else 'acceptance: all ok'); raise SystemExit(1 if fails else 0)
         # seed works on every weekday and across New Year: the page loads, and a customer can order on an open day
@@ -244,18 +474,18 @@ async def main():
         ctx, pg, logs = await fresh(b); await owner(pg, 'office'); await pretend(pg, 2026, 11, 20)
         await owner(pg, 'office')
         ot = await text(pg, '#office-body')
-        check('still waiting for pickup' in ot and await pg.locator('#office-body [data-ic=check]').count() >= 1, 'orders: a past day with waiting orders shows a Check')
-        await pg.click('#office-body [data-ic=check] [data-goto]'); await pg.wait_for_timeout(200)
+        check('Mark the 2 waiting orders as picked up or not picked up. (Dec 19, 2026)' in ot and await pg.locator('#office-body [data-ic=action-needed]').count() >= 1, 'orders: a past day with waiting orders shows the same Action needed line')
+        await pg.click('#office-body [data-ic=action-needed] [data-goto]'); await pg.wait_for_timeout(200)
         check(await pg.locator('[data-hl]').count() == 1 and await pg.evaluate("document.querySelector('[data-hl]').getClientRects().length > 0"), 'go to the fix: the Check link opens and highlights its row')
         await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]'); await pg.wait_for_timeout(100)
-        check('Check orders' in await text(pg, '#reports-body'), 'reconciliation: the same day shows Check orders')
+        check('Orders waiting' in await text(pg, '#reports-body'), 'reconciliation: the same day shows Orders waiting')
         # closing before reconciling is an Action needed that links to that day
         await owner(pg, 'admin'); await pg.click('[data-sub="o:dates"]'); await pg.wait_for_timeout(80)
         await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'new').forEach(o => { o.status = 'collected'; o.collectedAt = new Date().toISOString() })"); await owner(pg, 'admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E1]'); await pg.click('[data-daysum=E1]'); await pg.click('[data-closeday=E1]'); await pg.wait_for_timeout(100)
         await pg.wait_for_timeout(120)
         an = pg.locator('#office-body [data-ic=action-needed], #office-body [data-ic=error-summary]')
         check(await an.count() >= 1 and 'Reconcile Dec 19 first.' in await text(pg, '#office-body'), 'close day: not reconciled gives Action needed "Reconcile Dec 19 first."')
-        check(await pg.locator('#office-body [data-ic=error-summary] a, #office-body [data-ic=error-summary] [data-goto]').count() >= 1, 'close day: the Action needed message links to that day')
+        check(await pg.locator('#office-body [data-ic=action-needed] [data-goto^="reports:recon:E1"]').count() == 1, 'close day: the Action needed message links to that day')
         await ctx.close()
         # users: an empty save lists every error; errors clear as each field becomes valid
         ctx, pg, logs = await fresh(b); await owner(pg, 'users')
@@ -379,6 +609,8 @@ async def main():
             check(re.search(r'\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d', rt) is None, f'{w}px reports: one date style (no weekday dates) {re.findall(r"[A-Z][a-z]{2}, [A-Z][a-z]{2} .{0,8}", rt)[:2]}')
             await ctx.close()
         await round7(b)
+        await round8(b)
+        await round9(b)
         await b.close()
     print(f'{len(fails)} failed' if fails else 'acceptance: all ok')
     raise SystemExit(1 if fails else 0)

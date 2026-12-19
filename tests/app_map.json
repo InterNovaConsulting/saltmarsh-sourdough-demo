@@ -52,7 +52,9 @@
   "after_signin": [],
   "ignore_requests": [],
   "figures": [
-    "net-sales-E0+E1+E2"
+    "net-sales-period",
+    "item-net-COUNTRY",
+    "item-net-RYE"
   ],
   "documents": [
     "New order"
@@ -252,11 +254,7 @@
           "click": "#demo-tools summary"
         },
         {
-          "fill": "#pretend",
-          "value": "Dec 19, 2026"
-        },
-        {
-          "click": "#tools-today"
+          "click": "[data-jump=day]"
         },
         {
           "role": "Counter"
@@ -318,11 +316,7 @@
           "click": "#demo-tools summary"
         },
         {
-          "fill": "#pretend",
-          "value": "Dec 19, 2026"
-        },
-        {
-          "click": "#tools-today"
+          "click": "[data-jump=day]"
         },
         {
           "role": "Counter"
@@ -390,11 +384,7 @@
           "click": "#demo-tools summary"
         },
         {
-          "fill": "#pretend",
-          "value": "Dec 19, 2026"
-        },
-        {
-          "click": "#tools-today"
+          "click": "[data-jump=day]"
         },
         {
           "role": "Counter"
@@ -409,11 +399,7 @@
           "click": "[data-act=collect]"
         },
         {
-          "fill": "#pretend",
-          "value": "Dec 20, 2026"
-        },
-        {
-          "click": "#tools-today"
+          "click": "[data-jump=after]"
         },
         {
           "role": "Owner"
@@ -480,11 +466,7 @@
           "click": "#demo-tools summary"
         },
         {
-          "fill": "#pretend",
-          "value": "Dec 19, 2026"
-        },
-        {
-          "click": "#tools-today"
+          "click": "[data-jump=day]"
         },
         {
           "role": "Counter"
@@ -499,11 +481,7 @@
           "click": "[data-act=collect]"
         },
         {
-          "fill": "#pretend",
-          "value": "Dec 20, 2026"
-        },
-        {
-          "click": "#tools-today"
+          "click": "[data-jump=after]"
         },
         {
           "role": "Owner"
@@ -597,11 +575,7 @@
           "click": "#demo-tools summary"
         },
         {
-          "fill": "#pretend",
-          "value": "Dec 19, 2026"
-        },
-        {
-          "click": "#tools-today"
+          "click": "[data-jump=day]"
         },
         {
           "role": "Counter"
@@ -616,11 +590,7 @@
           "click": "[data-act=collect]"
         },
         {
-          "fill": "#pretend",
-          "value": "Dec 20, 2026"
-        },
-        {
-          "click": "#tools-today"
+          "click": "[data-jump=after]"
         },
         {
           "role": "Owner"
@@ -702,11 +672,7 @@
           "click": "#demo-tools summary"
         },
         {
-          "fill": "#pretend",
-          "value": "Dec 19, 2026"
-        },
-        {
-          "click": "#tools-today"
+          "click": "[data-jump=day]"
         },
         {
           "role": "Counter"
@@ -721,11 +687,7 @@
           "click": "[data-act=collect]"
         },
         {
-          "fill": "#pretend",
-          "value": "Dec 20, 2026"
-        },
-        {
-          "click": "#tools-today"
+          "click": "[data-jump=after]"
         },
         {
           "role": "Owner"

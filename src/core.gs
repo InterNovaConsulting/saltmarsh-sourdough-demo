@@ -514,6 +514,11 @@ var Core = (function () {
   function orderStage(o) {
     return o.status === 'new' ? (o.packedAt ? 'ready' : 'notpacked') : o.status === 'collected' ? 'collected' : o.status === 'no-show' ? 'noshow' : 'cancelled';
   }
+  /** A reconciled or closed day is locked: nothing on it changes until the owner reopens it. */
+  function dayLocked(store, ev) { return !!ev && (String(ev.status).toLowerCase() === 'done' || !!(store && store.getRecon && store.getRecon(ev.id))); }
+  function lockedMessage(ev) { var d = ev ? new Date(toMs(ev.pickup != null ? ev.pickup : ev.pickupDate)) : null; return 'Reopen ' + (!d || isNaN(d.getTime()) ? 'the day' : ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' ' + d.getDate()) + ' to change this.'; }
+  /** The one sentence for orders that still wait on a past pickup day, used by Reconcile and Close day. */
+  function waitingMessage(n) { return 'Mark the ' + n + ' waiting order' + (n === 1 ? '' : 's') + ' as picked up or not picked up.'; }
   /** Kitchen sets how many of one item are baked. */
   function* bakeGen(store, req, opts) {
     opts = opts || {};
@@ -521,7 +526,7 @@ var Core = (function () {
     if (!acc.ok) return { ok: false, code: 'NO_ACCESS', message: acc.message };
     yield { op: 'lock', what: 'asks for the one-at-a-time lock' };
     var ev = store.getEvent(req.eventId);
-    if (ev && String(ev.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'This pickup day is closed.' };
+    if (dayLocked(store, ev)) return { ok: false, code: 'LOCKED', message: lockedMessage(ev) };
     var row = productionProgress(store.getOrders(req.eventId), store.menuAll ? store.menuAll() : store.getMenu(req.eventId), req.eventId).rows.filter(function (r) { return r.sku === req.sku; })[0];
     if (!row) return { ok: false, code: 'NOT_FOUND', message: 'Nobody has ordered that item for this pickup day.' };
     var n = Number(req.baked);
@@ -695,7 +700,7 @@ var Core = (function () {
     if (String(ev.status).toLowerCase() === 'done' || store.getRecon(req.eventId)) return { ok: false, code: 'LOCKED', message: 'This day is already reconciled.' };
     if (String(ev.status).toLowerCase() === 'draft' || isOpen(ev, nowMs)) return { ok: false, code: 'STATE', message: 'Close orders for ' + ev.name + ' before you reconcile its payments.' };
     var waiting = store.getOrders(req.eventId).filter(function (o) { return o.status === 'new'; }).length;
-    if (waiting) return { ok: false, code: 'STATE', message: '' + waiting + ' order' + (waiting === 1 ? ' is' : 's are') + ' still waiting for pickup. Mark each one at the Counter first.' };
+    if (waiting) return { ok: false, code: 'WAITING', message: waitingMessage(waiting) };
     var r = reconcile(takings(store.getOrders(req.eventId), req.eventId), req);
     if (!r.ok) return { ok: false, code: 'CHECK', message: r.problems[0], problems: r.problems, items: r.items };
     var who = findUser(users, req.actor);
@@ -723,8 +728,7 @@ var Core = (function () {
       if (!c.ok) return { ok: false, code: 'NO_ACCESS', message: c.message };
     }
     var evt = store.getEvent(order.eventId);
-    if (evt && String(evt.status).toLowerCase() === 'done') return { ok: false, code: 'LOCKED', message: 'This pickup day is closed.' };
-    if (store.getRecon && store.getRecon(order.eventId)) { var rd = new Date(toMs(evt.pickup)); return { ok: false, code: 'LOCKED', message: 'Reopen ' + (isNaN(rd.getTime()) ? 'the reconciliation' : ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][rd.getMonth()] + ' ' + rd.getDate()) + ' to change this.' }; }
+    if (dayLocked(store, evt)) return { ok: false, code: 'LOCKED', message: lockedMessage(evt) };
     var who = findUser(store.getUsers ? store.getUsers() : [], req.actor);
     if (req.action === 'undo' || req.action === 'uncredit' || req.action === 'refund') {
       // Credit that was already spent on a later order cannot be taken back.
@@ -753,7 +757,7 @@ var Core = (function () {
     if (String(event.status).toLowerCase() === 'draft') return 'This pickup day was never opened for orders.';
     if (isOpen(event, nowMs)) return 'Orders are still open for ' + event.name + '. Close orders in Maintain pickup days first.';
     var w = daySummary(orders, menu, event.id).waiting, n = orders.filter(function (o) { return o.eventId === event.id && o.status === 'new'; }).length;
-    if (n > 0 || w > 0) return '' + n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting for pickup. Mark each one picked up or not picked up first.';
+    if (n > 0 || w > 0) return waitingMessage(n || 1);
     if (!recon) { var pd = new Date(toMs(event.pickup)); return 'Reconcile ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][pd.getMonth()] + ' ' + pd.getDate() + ' first.'; }
     return '';
   }
@@ -783,7 +787,7 @@ var Core = (function () {
     if (String(event.status).toLowerCase() === 'draft') return { text: 'This pickup day has not opened for orders yet.', link: 'dates' };
     if (isOpen(event, nowMs)) return { text: 'Orders close ' + cutText + '. Reconcile after that.', link: 'dates' };
     var n = orders.filter(function (o) { return o.eventId === event.id && o.status === 'new'; }).length;
-    if (n) return { text: n + ' order' + (n === 1 ? ' is' : 's are') + ' still waiting for pickup.', link: 'orders' };
+    if (n) return { text: waitingMessage(n), link: 'orders' };
     return { text: '', link: '' };
   }
   function* closeDayGen(store, req, opts) {
@@ -921,7 +925,7 @@ var Core = (function () {
     DEFAULT_DISCOUNT: DEFAULT_DISCOUNT, checkDiscountRule: checkDiscountRule, setDiscountGen: setDiscountGen,
     weekdayMismatch: weekdayMismatch, periodRange: periodRange, eventsInPeriod: eventsInPeriod,
     checkImage: checkImage, IMAGE_MAX_BYTES: IMAGE_MAX_BYTES,
-    payState: payState, paidOnline: paidOnline, demoCode: demoCode, customerSignIn: customerSignIn, ordersOfCustomer: ordersOfCustomer, orderProgress: orderProgress, nextOpenEvent: nextOpenEvent, productionList: productionList, packingList: packingList, pickupCounts: pickupCounts, actionOrder: actionOrder, actionGen: actionGen, ratePercent: ratePercent, salesReport: salesReport, bestSellers: bestSellers, checkSetup: checkSetup, ordersFor: ordersFor,
+    payState: payState, dayLocked: dayLocked, lockedMessage: lockedMessage, waitingMessage: waitingMessage, paidOnline: paidOnline, demoCode: demoCode, customerSignIn: customerSignIn, ordersOfCustomer: ordersOfCustomer, orderProgress: orderProgress, nextOpenEvent: nextOpenEvent, productionList: productionList, packingList: packingList, pickupCounts: pickupCounts, actionOrder: actionOrder, actionGen: actionGen, ratePercent: ratePercent, salesReport: salesReport, bestSellers: bestSellers, checkSetup: checkSetup, ordersFor: ordersFor,
     LOW_STOCK_AT: LOW_STOCK_AT, BUNDLE_MIN_ITEMS: BUNDLE_MIN_ITEMS, BUNDLE_PERCENT: BUNDLE_PERCENT,
     toCents: toCents, formatCents: formatCents, percentOf: percentOf,
     stockLeft: stockLeft, itemStatus: itemStatus, isOpen: isOpen, toMs: toMs,

@@ -467,8 +467,8 @@ test('close the day: owner only, and not while orders are open or waiting', () =
   const { s, a, b } = two();
   assert.strictEqual(closeDay(s, COUNTER).code, 'NO_ACCESS'); assert.strictEqual(closeDay(s, KITCHEN).code, 'NO_ACCESS'); assert.strictEqual(closeDay(s, '').code, 'NO_ACCESS');
   assert.ok(/still open/.test(closeDay(s, OWNER, now).message));                      // before the cutoff
-  assert.ok(/2 orders are still waiting/.test(closeDay(s, OWNER).message));          // after the cutoff, nothing collected yet
-  act(s, a.orderNumber, 'collect', 'Cash', { now: AFTER }); assert.ok(/1 order is still waiting/.test(closeDay(s, OWNER).message));
+  assert.strictEqual(closeDay(s, OWNER).message, "Mark the 2 waiting orders as picked up or not picked up.");          // after the cutoff, nothing collected yet
+  act(s, a.orderNumber, 'collect', 'Cash', { now: AFTER }); assert.strictEqual(closeDay(s, OWNER).message, "Mark the 1 waiting order as picked up or not picked up.");
   assert.strictEqual(s.getEvent('E1').status, 'open');
 });
 test('close the day: saves the summary, locks the day, and orders can no longer change', () => {
@@ -604,7 +604,7 @@ test('reconcile: a difference needs a note; missing amounts are refused with the
 test('reconciled: owner only, records who and when, and the day\'s payments are locked', () => {
   const { s, a, b } = two(); act(s, a.orderNumber, 'collect', undefined, { now: AFTER }); const input = { eventId: 'E1', expectedCents: 2675, receivedCents: 2675, note: '' };
   const rec = (who, o) => Core.runSync(Core.reconcileGen(s, Object.assign({ actor: who }, input, o || {}), { now: AFTER }), new MockLock());
-  assert.strictEqual(rec(COUNTER).code, 'NO_ACCESS'); assert.ok(/still waiting/.test(rec(OWNER).message));          // order b is still waiting
+  assert.strictEqual(rec(COUNTER).code, 'NO_ACCESS'); assert.ok(/^Mark the \d+ waiting orders? as picked up or not picked up\.$/.test(rec(OWNER).message));          // order b is still waiting
   act(s, b.orderNumber, 'noshow', undefined, { now: AFTER });
   assert.ok(/reason for the/.test(rec(OWNER, { receivedCents: 2600 }).message)); assert.strictEqual(s.getRecon('E1'), null);
   const r = rec(OWNER); assert.ok(r.ok); assert.strictEqual(r.recon.by, 'Olivia Brandt'); assert.ok(r.recon.at); assert.strictEqual(r.recon.netCents, 2025); assert.strictEqual(r.recon.expectedCents, 2675); assert.strictEqual(r.recon.receivedCents, 2675);
@@ -825,7 +825,7 @@ test('reconcile block names the time orders close, or the orders still waiting',
   const s = fresh({ cap: 99 }); const e = s.getEvent('E1'); e.cutoff = new Date(5e12).toISOString();
   assert.deepStrictEqual(JSON.parse(JSON.stringify(Core.reconcileBlock(e, s.orders, now(), 'Thu, Dec 17, 6:00 pm'))), { text: 'Orders close Thu, Dec 17, 6:00 pm. Reconcile after that.', link: 'dates' });
   const o = place(s, req({})).order; e.cutoff = new Date(0).toISOString();
-  assert.ok(/1 order is still waiting/.test(Core.reconcileBlock(e, s.orders, now(), 'x').text));
+  assert.strictEqual(Core.reconcileBlock(e, s.orders, now(), "x").text, "Mark the 1 waiting order as picked up or not picked up.");
   s.updateOrder(o.orderNumber, { status: 'collected' }); assert.strictEqual(Core.reconcileBlock(e, s.orders, now(), 'x').text, '');
 });
 
