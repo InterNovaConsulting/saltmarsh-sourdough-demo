@@ -38,6 +38,7 @@ async def NS(pg, name=None):
     tg = pg.locator(row + ' .rowtoggle').first
     if (await tg.get_attribute('aria-expanded')) != 'true': await tg.click()
     await pg.locator(row + ' + tr.panelrow [data-act=noshow]' if name else 'tr.panelrow [data-act=noshow]').first.click()
+    await pg.locator('[data-act=noshow][data-sure]').click()
 async def DAY(pg):
     # only a pickup day that has come can be reconciled: pretend it is the day after, with every order handed over
     await pg.evaluate("__setPretend(new __RealDate(2026,11,20,20).getTime()); __demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'new').forEach(o => { o.status = 'collected'; o.collectedAt = new Date().toISOString() }); __demo.go('reports')"); await pg.wait_for_timeout(120)
@@ -133,9 +134,9 @@ async def run():
             pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-day-add]'); await pg.click('[data-day-save=new]'); await chk(pg, 'pickup days, add form with errors')
             pg = await fresh('users'); await pg.click('[data-user-edit="rafael.costa@example.com"]'); await chk(pg, 'users, edit panel with name and email')
             pg = await fresh('office'); await pg.click('[data-ordper="thisquarter"]'); await chk(pg, 'owner orders, this quarter')
-            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-daysum=E0]'); await chk(pg, 'day summary')
-            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-daysum=E0]'); await pg.click('[data-closeday=E0]'); await chk(pg, 'day summary, lock question')
-            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-daysum=E0]'); await pg.click('[data-closeday=E0]'); await pg.click('[data-closeday-yes=E0]'); await chk(pg, 'day summary, locked')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E0]'); await chk(pg, 'day summary')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-closeday=E0]'); await chk(pg, 'day summary, lock question')
+            pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E0]'); await pg.click('[data-closeday=E0]'); await pg.click('[data-closeday-yes=E0]'); await chk(pg, 'day summary, locked')
             pg = await fresh('admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-day-edit=E1]'); await pg.click('[data-closenow=E1]'); await pg.click('[data-daysum=E1]'); await chk(pg, 'day summary, orders waiting')
             pg = await fresh('users'); await chk(pg, 'users and access')
             pg = await fresh('users'); await pg.click('[data-invite-open]'); await pg.click('#send-invite'); await chk(pg, 'users invite errors')

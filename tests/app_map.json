@@ -331,10 +331,16 @@
           "click": "[data-act=noshow]"
         },
         {
+          "click": "[data-act=noshow][data-sure]"
+        },
+        {
           "click": ".rowtoggle"
         },
         {
           "click": "[data-act=noshow]"
+        },
+        {
+          "click": "[data-act=noshow][data-sure]"
         },
         {
           "subtab": "Not picked up"
@@ -515,9 +521,6 @@
           "click": "[data-day-edit=E1]"
         },
         {
-          "click": "[data-daysum=E1]"
-        },
-        {
           "click": "[data-closeday=E1]"
         },
         {
@@ -622,9 +625,6 @@
         },
         {
           "click": "[data-day-edit=E1]"
-        },
-        {
-          "click": "[data-daysum=E1]"
         }
       ],
       "screens": [
@@ -719,9 +719,6 @@
         },
         {
           "click": "[data-day-edit=E1]"
-        },
-        {
-          "click": "[data-daysum=E1]"
         },
         {
           "click": "[data-closeday=E1]"

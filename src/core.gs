@@ -80,7 +80,7 @@ var Core = (function () {
     if (!name) errs.push({ field: 'name', message: 'Enter your name.' });
     else if (name.length > MAX_NAME) errs.push({ field: 'name', message: 'Enter a name of ' + MAX_NAME + ' letters or fewer.' });
     var email = String(req.email || '').trim();
-    if (!email) errs.push({ field: 'email', message: 'Enter your email.' });
+    if (!email) errs.push({ field: 'email', message: 'Enter a valid email, like name@example.com.' });
     else if (!EMAIL_RE.test(email)) errs.push({ field: 'email', message: 'Enter a valid email, like name@example.com.' });
     var slots = (event && event.slots) || [];
     var slotOk = false;
@@ -277,7 +277,7 @@ var Core = (function () {
   }
   function customerSignIn(email, code) {
     var e = String(email || '').trim();
-    if (!EMAIL_RE.test(e)) return { ok: false, field: 'email', message: 'Enter your email, like name@example.com.' };
+    if (!EMAIL_RE.test(e)) return { ok: false, field: 'email', message: 'Enter a valid email, like name@example.com.' };
     var c = String(code || '').trim();
     if (!/^\d{6}$/.test(c)) return { ok: false, field: 'code', message: 'Enter the 6-digit code.' };
     if (c !== demoCode(e)) return { ok: false, field: 'code', message: 'That code does not match. Use the Demo code shown on this page.' };
@@ -418,7 +418,7 @@ var Core = (function () {
     if (op === 'invite') {
       var name = String(a.name || '').trim(), email = String(a.email || '').trim(), probs = [], rl = cleanRoles(a);
       if (!name) probs.push({ field: 'name', message: 'Enter the name.' });
-      if (!USER_EMAIL_RE.test(email)) probs.push({ field: 'email', message: 'Enter the email, like name@example.com.' });
+      if (!USER_EMAIL_RE.test(email)) probs.push({ field: 'email', message: 'Enter a valid email, like name@example.com.' });
       if (!rl) probs.push({ field: 'role', message: 'Select at least one role.' });
       if (probs.length) return { ok: false, message: probs[0].message, field: probs[0].field, problems: probs };
       u = findUser(users, email);
@@ -739,6 +739,8 @@ var Core = (function () {
     var policy = store.getNoshowPolicy ? store.getNoshowPolicy() : DEFAULT_POLICY;
     var r = actionOrder(order, req.action, { note: req.note, policy: policy, now: nowMs, by: who ? who.name : '', bakedGate: req.action === 'pack' ? bakedGate(order, store.getOrders(order.eventId), store.menuAll ? store.menuAll() : store.getMenu(order.eventId)) : '' });
     if (!r.ok) return { ok: false, code: 'STATE', message: r.message };
+    var byKey = { pack: 'packedBy', collect: 'collectedBy', noshow: 'noshowBy' }[req.action];
+    if (byKey && who) r.fields[byKey] = who.name;
     yield { op: 'write', what: 'saves the change to the order' };
     return { ok: true, order: store.updateOrder(req.orderNumber, r.fields) };
   }

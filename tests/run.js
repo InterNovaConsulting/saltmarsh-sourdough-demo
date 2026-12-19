@@ -659,7 +659,7 @@ test('packing is its own role with its own page', () => {
 test('customer demo sign-in: email plus a 6-digit code that matches', () => {
   const code = Core.demoCode('maple@example.com'); assert.ok(/^\d{6}$/.test(code)); assert.strictEqual(Core.demoCode(' Maple@Example.com '), code);
   assert.ok(Core.customerSignIn('maple@example.com', code).ok);
-  assert.ok(/enter your email/i.test(Core.customerSignIn('maple', code).message));
+  assert.ok(/Enter a valid email, like name@example.com/.test(Core.customerSignIn('maple', code).message));
   assert.ok(/6-digit/.test(Core.customerSignIn('maple@example.com', '12').message));
   assert.ok(/does not match/.test(Core.customerSignIn('maple@example.com', code === '123456' ? '654321' : '123456').message));
 });

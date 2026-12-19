@@ -127,8 +127,8 @@ async def round7(b):
     await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.wait_for_timeout(100)
     row = pg.locator('#day-E0')
     check(await row.get_attribute('data-ic') == 'row' and await row.get_attribute('data-ic-closed') is not None and await row.locator('button', has_text=re.compile(r'^Reopen Dec')).count() == 1, 'pickup days: a Day closed row is marked closed and shows Reopen')
-    await pg.locator('[data-day-edit=E0]').click(); await pg.click('[data-daysum=E0]'); await pg.wait_for_timeout(100)
-    check(await pg.locator('#daysum-panel').count() == 1 and await pg.locator('[data-ic=document]').count() == 0, 'day summary: internal, not a customer document')
+    await pg.locator('[data-day-edit=E0]').click(); await pg.wait_for_timeout(100)
+    check(await pg.locator('#dd-panel .sumlines').count() == 1 and await pg.locator('[data-ic=document]').count() == 0, 'day summary: internal, not a customer document')
     await row.locator('button', has_text=re.compile(r'^Reopen Dec')).click(); await pg.wait_for_timeout(150)
     check(await pg.locator('#reopen-reason').is_visible(), 'pickup days: Reopen goes to the reopen dialog')
     await pg.fill('#reopen-reason', 'Wrong payout'); await pg.click('#reopen-yes'); await pg.wait_for_timeout(150)
@@ -271,7 +271,7 @@ async def round8(b):
     hist = await pg.evaluate("[...document.querySelectorAll('.histlog .hl-item')].map(x => x.textContent)")
     check(hist and all(re.match(r'[A-Z][a-z]{2} \d+, 20\d\d, ', h) for h in hist), f'history lines show the year {hist[:2]}')
     for _ in range(2):
-        await pg.locator('#sec-o-late [data-act=noshow]').first.click(); await pg.wait_for_timeout(120)
+        await pg.locator('#sec-o-late [data-act=noshow]').first.click(); await pg.locator('#sec-o-late [data-act=noshow][data-sure]').click(); await pg.wait_for_timeout(120)
     check(await pg.locator('#sec-o-late[open]').count() == 0 and await pg.locator('#sec-o-late').get_attribute('data-count') == '0', 'an emptied section closes and shows its count')
     await pg.evaluate("document.querySelector('#sec-o-missed').open = true"); await pg.wait_for_timeout(60)
     num = await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'no-show')[0].orderNumber")
@@ -365,7 +365,7 @@ async def round8(b):
     await pg.locator('.rowtoggle').first.click(); await pg.wait_for_timeout(80)
     bw = await pg.evaluate("getComputedStyle(document.querySelector('#counter-body td.cpanel .card')).borderTopWidth")
     check(bw == '0px', f'390 Counter: the opened row is not a card inside a card ({bw})')
-    await pg.locator('[data-act=noshow]').first.click(); await pg.wait_for_timeout(100)
+    await pg.locator('[data-act=noshow]').first.click(); await pg.locator('[data-act=noshow][data-sure]').click(); await pg.wait_for_timeout(100)
     check('1 not picked up' in await pg.inner_text('#counter-body .needs'), f'Counter summary counts not picked up {await pg.inner_text("#counter-body .needs")!r}')
     await ctx.close()
 
@@ -543,9 +543,84 @@ async def round10(b):
     check(near >= 1, f'pretend: Use real date rebuilds the sample data again ({near})')
     await ctx.close()
 
+async def round11(b):
+    # B1 Add a menu item keeps every typed field after a failed save and after a pickup-day change
+    ctx, pg, logs = await fresh(b); await owner(pg, 'admin'); await pg.click('[data-menu-add]')
+    vals = {'#ma-name': 'Spelt loaf', '#ma-desc': 'Light and nutty', '#ma-price': 'abc', '#ma-stock': '5', '#ma-max': '2'}
+    for k, v in vals.items(): await pg.fill(k, v)
+    await pg.click('[data-menu-save=new]'); await pg.wait_for_timeout(100)
+    kept = [await pg.input_value(k) for k in vals]
+    other = await pg.evaluate("[...document.querySelector('#o-date').options].map(o => o.value).filter(v => v !== document.querySelector('#o-date').value && !__demo.store().getRecon(v))[0]")
+    await pg.select_option('#o-date', other); await pg.wait_for_timeout(100)
+    kept2 = [await pg.input_value(k) for k in vals] if await pg.locator('#ma-name').count() else []
+    check(kept == list(vals.values()) and kept2 == list(vals.values()), f'Add a menu item keeps what was typed {kept} {kept2}')
+    await ctx.close()
+    # B2 any typed pretend date rebuilds the sample data: no future day shows picked up, reconciled, baked or closed early
+    ctx, pg, logs = await fresh(b); await pg.click('#demo-tools summary')
+    await pg.click('[data-jump=after]'); await pg.wait_for_timeout(100)
+    await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'new').forEach(o => { o.status = 'collected'; o.collectedAt = new Date().toISOString() })")
+    await pg.fill('#pretend', 'Dec 13, 2026'); await pg.press('#pretend', 'Tab'); await pg.wait_for_timeout(200)
+    bad = await pg.evaluate("(() => { const st = __demo.store(), now = Date.now(); return st.events.filter(e => e.pickup > now).filter(e => st.getRecon(e.id) || e.status === 'done' || st.orders.some(o => o.eventId === e.id && (o.status === 'collected' || o.status === 'no-show' || o.packedAt))).map(e => e.id) })()")
+    check(not bad, f'pretend: a typed date rebuilds the sample data, no future day is done {bad}')
+    await ctx.close()
+    # R1 cancel toast names the split; R2 store credit wording, users toasts, one email error
+    ctx, pg, logs = await fresh(b); await pg.evaluate("__demo.signInCustomer()"); await pg.wait_for_timeout(150)
+    for sk in ('COUNTRY', 'COUNTRY', 'RYE'): await pg.click(f'[data-inc="{sk}"]')
+    await pg.locator('input[name=slot]:not([disabled])').first.click()
+    bk = await pg.inner_text('main')
+    await pg.click('#place'); await pg.wait_for_timeout(200); ck = await pg.inner_text('#checkout-body')
+    await pg.click('[data-checkout=paid]'); await pg.wait_for_timeout(300); cf = await pg.inner_text('#confirm')
+    check('Credit from' not in bk + ck + cf and 'Store credit' in bk and 'Store credit' in ck, 'one word: Store credit on the basket, Demo checkout and confirmation')
+    num = (await pg.inner_text('#confirm .onum')).strip()
+    await pg.click('[data-vieworders]'); await pg.wait_for_timeout(150)
+    if not await pg.locator(f'#ord-{num}[open]').count(): await pg.click(f'#ord-{num} > summary')
+    await pg.click(f'#ord-{num} [data-ord-ask]'); await pg.click(f'#ord-{num} [data-ord-yes]'); await pg.wait_for_timeout(150)
+    tt = await text(pg, '#toast')
+    check(re.fullmatch(r'✓ Order ' + num + r' cancelled: \$\d+\.\d\d refunded to card, \$13\.75 returned to store credit\.', tt) is not None, f'cancel toast names the split {tt!r}')
+    await owner(pg, 'users'); await pg.click('[data-user-edit="tariq.nolan@example.com"]'); await pg.locator('[data-remove-ask], button:has-text("Remove access")').first.click(); await pg.wait_for_timeout(80)
+    await pg.locator('[data-remove-yes]').click(); await pg.wait_for_timeout(120); t1 = await text(pg, '#toast')
+    await pg.click('[data-user-edit="tariq.nolan@example.com"]'); await pg.locator('[data-user-restore], [data-roles-save]').first.click(); await pg.wait_for_timeout(120); t2 = await text(pg, '#toast')
+    check(t1 == '✓ Access removed: Tariq Nolan.' and t2 == '✓ Access restored: Tariq Nolan.', f'users: access toasts {t1!r} {t2!r}')
+    await pg.click('[data-invite-open]'); await pg.fill('#u-name', 'Sam Ortiz'); await pg.click('#send-invite'); await pg.wait_for_timeout(80)
+    e1 = await pg.evaluate("(document.querySelector('[data-ic-for=u-email]') || {}).textContent || ''")
+    await ctx.close(); ctx, pg, logs = await fresh(b); await pg.click('[data-inc]'); await pg.click('#place'); await pg.wait_for_timeout(100)
+    e2 = await pg.evaluate("(document.querySelector('[data-ic-for=f-email]') || {}).textContent || ''")
+    check(e1 == e2 == 'Enter a valid email, like name@example.com.', f'one email error everywhere {e1!r} {e2!r}')
+    await ctx.close()
+    # R3 one panel per row in Maintain pickup days; the read-only panel has no Day summary button
+    ctx, pg, logs = await fresh(b); await owner(pg, 'admin'); await pg.click('[data-sub="o:dates"]')
+    await pg.click('[data-day-edit=E1]'); await pg.click('[data-daysum=E1]'); await pg.click('[data-day-edit=E1]'); await pg.wait_for_timeout(80)
+    one = await pg.evaluate("document.querySelectorAll('#office-body tr.panelrow .card.form.panel').length")
+    await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E0]'); await pg.wait_for_timeout(80)
+    ro = await pg.inner_text('#dd-panel')
+    check(one == 1 and await pg.locator('#dd-panel [data-daysum]').count() == 0 and 'Net sales' in ro and ro.count('closed') + ro.count('Closed') <= 1 and '(6 orders)' in ro, f'pickup days: one panel per row, read-only panel holds the summary {one} {ro[-200:]!r}')
+    # UNMARKED: the progress list is a list, not a form
+    await pg.evaluate("__demo.signInCustomer()"); await pg.click('nav [data-go=orders]'); await pg.wait_for_timeout(100); await open_all(pg)
+    kinds = await pg.evaluate("[...document.querySelectorAll('ol.steps')].map(e => e.getAttribute('data-ic'))")
+    check(kinds and set(kinds) == {None}, f'progress lists are not marked as forms (no MARKUP type fits a step list inside a row) {set(kinds)}')
+    await ctx.close()
+    # POLISH: history says who; Demo checkout buttons side by side with no Info; trick name; role switch closes Add a user; Mark not picked up asks
+    ctx, pg, logs = await as_owner_past(b); await open_all(pg)
+    hist = await pg.evaluate("[...document.querySelectorAll('.histlog .hl-item')].map(x => x.textContent).filter(t => /Marked/.test(t))")
+    check(hist and all(' by ' in h for h in hist), f'history: staff actions say who {hist[:3]}')
+    await pg.locator('#sec-o-late [data-act=noshow]').first.click(); await pg.wait_for_timeout(80)
+    dlg = pg.locator('[role=dialog]:has([data-sure])')
+    check(await dlg.count() == 1 and re.search(r'\$\d+\.\d\d (kept as store credit|refunded to card)', await dlg.inner_text()) is not None, 'Mark not picked up: a confirm names the money outcome')
+    await ctx.close()
+    ctx, pg, logs = await fresh(b)
+    check('Show a sold-out loaf' in await text(pg, '#demo-tools') and 'Simulate' not in await text(pg, '#demo-tools'), 'demo tools: Show a sold-out loaf')
+    await pg.click('[data-inc]'); await pg.fill('#f-name', 'Maya Torres'); await pg.fill('#f-email', 'maya@example.com'); await pg.locator('input[name=slot]:not([disabled])').first.click(); await pg.click('#place'); await pg.wait_for_timeout(300)
+    ys = await pg.evaluate("[...document.querySelectorAll('#checkout-body [data-checkout]')].map(x => Math.round(x.getBoundingClientRect().top))")
+    check(len(ys) == 2 and ys[0] == ys[1] and await pg.locator('#checkout-body [data-ic=info]').count() == 0, f'Demo checkout: buttons side by side, no repeated Info {ys}')
+    await owner(pg, 'users'); await pg.click('[data-invite-open]'); await owner(pg, 'kitchen', 'greta.lindqvist@example.com'); await owner(pg, 'users')
+    check(await pg.locator('#invite #u-name').count() == 0, 'role switch closes the Add a user form')
+    await ctx.close()
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
+        if os.environ.get('ONLY_ROUND11'):
+            await round11(b); await b.close(); print(f'{len(fails)} failed' if fails else 'acceptance: all ok'); raise SystemExit(1 if fails else 0)
         if os.environ.get('ONLY_ROUND10'):
             await round10(b); await b.close(); print(f'{len(fails)} failed' if fails else 'acceptance: all ok'); raise SystemExit(1 if fails else 0)
         if os.environ.get('ONLY_ROUND9'):
@@ -720,6 +795,7 @@ async def main():
         await round8(b)
         await round9(b)
         await round10(b)
+        await round11(b)
         await b.close()
     print(f'{len(fails)} failed' if fails else 'acceptance: all ok')
     raise SystemExit(1 if fails else 0)

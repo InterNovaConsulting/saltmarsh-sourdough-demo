@@ -165,7 +165,7 @@ footer{background:var(--navy);color:#fff;padding:var(--s6) 0 40px;font-size:var(
  table.g tr{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);border:1px solid var(--line);border-radius:8px;padding:var(--s3) var(--s4);background:#fff;width:100%}
  table.g td{display:block;border:0!important;background:none!important;padding:0;min-height:0;text-align:left!important;width:auto}
  table.g td::before{content:none}
- table.g td.cn{order:1;flex:1 1 100%;min-width:100%;font-weight:700}table.g td.cp{order:2;flex:none}
+ table.g td.cn{order:1;flex:1 1 100%;min-width:100%;font-weight:700}table.g td.cn.cpanel{font-weight:400}table.g td.cp{order:2;flex:none}
  table.g td.cf{order:3;flex:0 1 auto;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-hint)}table.g td.cf::before{content:attr(data-label) ' ';font-weight:400;color:#555}table.g td.cw{flex:1 1 100%}table.g td.cw::before{content:none!important}
  table.g td.ca{order:4;flex:1 1 100%;margin-top:var(--s2)}table.g td.ca .btn{width:auto;height:44px}
  table.g tr.tot{background:var(--stardust)}
@@ -233,7 +233,7 @@ td .stk.reo{gap:var(--s1)}td .stk.reo .linkbtn{text-align:left;white-space:nowra
 <p id="tools-today"></p>
 <div class="field"><label class="lbl" for="pretend">Pretend today is</label><div class="stack"><input type="text" autocomplete="off" id="pretend"><div class="fe" id="e-pretend" data-ic="field-error" data-ic-for="pretend" data-static hidden>Enter the date, like Dec 30, 2026.</div><button class="btn ghost" id="pretend-reset" type="button">Use real date</button></div></div>
 <div class="field"><span class="lbl">Jump to</span><div class="stack"><button class="btn ghost" data-jump="day" type="button">Pickup day, 8:00 pm</button><button class="btn ghost" data-jump="after" type="button">The day after</button></div></div>
-<div class="field" id="order-tricks"><span class="lbl">Edge cases on the order page</span><div class="stack"><button class="btn ghost" data-trick="race" type="button">Simulate a sold-out loaf</button><button class="btn ghost" data-trick="norace" type="button">Same race with no lock</button><button class="btn ghost" data-trick="double" type="button">Tap Place order twice</button><button class="btn ghost" data-trick="cutoff" type="button">Move past the order cutoff</button></div></div>
+<div class="field" id="order-tricks"><span class="lbl">Edge cases on the order page</span><div class="stack"><button class="btn ghost" data-trick="race" type="button">Show a sold-out loaf</button><button class="btn ghost" data-trick="norace" type="button">Same race with no lock</button><button class="btn ghost" data-trick="double" type="button">Tap Place order twice</button><button class="btn ghost" data-trick="cutoff" type="button">Move past the order cutoff</button></div></div>
 <div id="trace-out" aria-live="polite"></div>
 <div class="field"><button class="btn ghost" id="reset" type="button">Reset data</button></div>
 </div></details></div></div></div></footer>
@@ -269,7 +269,7 @@ function fmtStamp(iso){var m=Date.parse(iso);return DS(m)+', '+fmtTime(m)}
 /* ---------- invented data (dates are relative to today so the demo is always open) ---------- */
 var seedAt=0;
 /** A pretend date far from the sample data rebuilds it around that date, the same as ?today= does. */
-function reseedIfFar(){if(Math.abs(Date.now()-seedAt)<=21*86400000)return;var ss=session;resetState();session=ss}
+function reseedIfFar(){if(Math.abs(Date.now()-seedAt)<60000)return;var ss=session;resetState();session=ss}
 function seed(){
   var now=new Date();seedAt=now.getTime();
   function sat(extra){var d=new Date(now);var add=(6-d.getDay()+7)%7;if(add===0)add=7;d.setDate(d.getDate()+add+extra);d.setHours(0,0,0,0);return d}
@@ -436,7 +436,7 @@ function renderSignin(){
   $('#signin-body').innerHTML=h;
 }
 function signInCustomer(email){var tz1=$('#toast');if(tz1)tz1.style.display='none';nameEdit=false;custEmail=email||CUSTOMER_EMAIL;session=null;signMsg='';clearForm(custEmail);confirmation=null;go('start')}
-function signInAs(email){var tz0=$('#toast');if(tz0)tz0.style.display='none';var r=Core.signIn(store.users,email,Date.now());if(!r.ok){signMsg=r.message;return render()}signMsg='';custEmail='';clearForm('');confirmation=null;session=r.user.email;go('start')}
+function signInAs(email){inviteOpen=false;inviteForm={name:'',email:'',roles:[]};var tz0=$('#toast');if(tz0)tz0.style.display='none';var r=Core.signIn(store.users,email,Date.now());if(!r.ok){signMsg=r.message;return render()}signMsg='';custEmail='';clearForm('');confirmation=null;session=r.user.email;go('start')}
 /* ---------- My orders (signed-in customer) ---------- */
 function stepsHtml(o){if(o.status==='new'&&isPastEv(ev(o.eventId)))return '';var p=Core.orderProgress(o,store.orders,store.menu);
   if(p.ended)return '';
@@ -478,14 +478,13 @@ function cancelFromList(num){
   var o=store.orders.filter(function(x){return x.orderNumber===num})[0];
   var r=Core.runSync(Core.actionGen(store,{orderNumber:num,action:'cancel',token:o.token},{now:Date.now}),fakeLock);
   ordAsk='';ordOpen=ordOpen||{};ordOpen[num]=true;ordFocus='';
-  ordMsg={num:num,html:r.ok?okAlert('Order '+esc(r.order.orderNumber)+' cancelled and refunded.'):errAlert(r.message)};render();
+  ordMsg={num:num,html:r.ok?okAlert('Order '+esc(r.order.orderNumber)+' cancelled: '+cancelMoney(r.order)):errAlert(r.message)};render();
 }
 /* ---------- demo card checkout ---------- */
 function renderCheckout(){
   var q=checkoutReq,pre=q.pre,t=pre.totals,e=ev(q.id);
-  var h='<div class="sec"><div data-ic="info" class="alert info"><span class="ic" aria-hidden="true">ℹ</span><div><p><b>Demo checkout.</b></p></div></div></div>';
-  h+='<div class="sec"><h2>Your order</h2><div class="card lines"><p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, '+slotHtml(q.req.slot)+'</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+(q.req.notes&&String(q.req.notes).trim()?'<p>Notes: '+esc(q.req.notes)+'</p>':'')+(t.savingCents>0?'<p>'+esc("Volume discount ("+t.discountPercent+'% off '+t.discountMinItems+' or more items)')+': <b class="nw">−'+Core.formatCents(t.savingCents)+'</b></p>':'')+
-   '<p>Order total <b>'+Core.formatCents(t.totalCents)+'</b></p>'+(pre.creditCents>0?'<p>Credit from '+fmtMD(pre.creditFromMs)+': <b class="nw">−'+Core.formatCents(pre.creditCents)+'</b></p>':'')+'<p>Amount for your card <b>'+Core.formatCents(pre.cardCents)+'</b></p></div><div class="stack"><button data-ic="primary" class="btn" type="button" data-checkout="paid">Pay '+Core.formatCents(pre.cardCents)+'</button><button class="btn ghost" type="button" data-checkout="cancel">Cancel</button></div></div>';
+  var h='<div class="sec"><h2>Your order</h2><div class="card lines"><p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, '+slotHtml(q.req.slot)+'</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+(q.req.notes&&String(q.req.notes).trim()?'<p>Notes: '+esc(q.req.notes)+'</p>':'')+(t.savingCents>0?'<p>'+esc("Volume discount ("+t.discountPercent+'% off '+t.discountMinItems+' or more items)')+': <b class="nw">−'+Core.formatCents(t.savingCents)+'</b></p>':'')+
+   '<p>Order total <b>'+Core.formatCents(t.totalCents)+'</b></p>'+(pre.creditCents>0?'<p>Store credit: <b class="nw">−'+Core.formatCents(pre.creditCents)+'</b></p>':'')+'<p>Amount for your card <b>'+Core.formatCents(pre.cardCents)+'</b></p></div><div class="btnrow"><button data-ic="primary" class="btn" type="button" data-checkout="paid">Pay '+Core.formatCents(pre.cardCents)+'</button><button class="btn ghost" type="button" data-checkout="cancel">Cancel</button></div></div>';
   $('#checkout-body').innerHTML=h;
 }
 function finishCheckout(result){
@@ -506,7 +505,7 @@ function renderMine(){
 function cancelMine(){
   var o=store.orders.filter(function(x){return x.token===mineToken})[0];
   var r=Core.runSync(Core.actionGen(store,{orderNumber:o.orderNumber,action:'cancel',token:mineToken},{now:Date.now}),fakeLock);
-  mineAsk=false;mineMsg=r.ok?okAlert('Order '+esc(r.order.orderNumber)+' cancelled and refunded.'):errAlert(r.message);render();
+  mineAsk=false;mineMsg=r.ok?okAlert('Order '+esc(r.order.orderNumber)+' cancelled: '+cancelMoney(r.order)):errAlert(r.message);render();
 }
 /* ---------- users and access (owner) ---------- */
 function roleChecks(u,over){var mine=over||Core.userRoles(u);return '<div class="roles" role="group" aria-label="Roles of '+esc(u.name)+'">'+Core.STAFF_ROLES.map(function(r){return '<label><input type="checkbox" data-roles-email="'+esc(u.email)+'" value="'+r+'"'+(mine.indexOf(r)>-1?' checked':'')+'><span>'+Core.ROLE_LABELS[r]+'</span></label>'}).join('')+'</div>'}
@@ -593,7 +592,7 @@ function basketInner(e,menu){
   else if(rule.on&&t.units>0)h+='<tr><td colspan="2" class="note">Add '+(rule.minItems-t.units)+' more item'+(rule.minItems-t.units===1?'':'s')+' for '+rule.percent+'% off.</td></tr>';
   h+='<tr class="tot"><td>Total</td><td>'+Core.formatCents(t.totalCents)+'</td></tr>';
   var pi=payInfo(e,menu);
-  if(pi.credit>0)h+='<tr><td>Credit from '+fmtMD(pi.fromMs)+'</td><td>−'+Core.formatCents(pi.credit)+'</td></tr><tr class="tot"><td>To pay by card</td><td>'+Core.formatCents(pi.card)+'</td></tr>';
+  if(pi.credit>0)h+='<tr><td>Store credit</td><td>−'+Core.formatCents(pi.credit)+'</td></tr><tr class="tot"><td>To pay by card</td><td>'+Core.formatCents(pi.card)+'</td></tr>';
   return h+'</tbody></table></div>';
 }
 function confirmHtml(){
@@ -824,7 +823,7 @@ function renderCounter(){
   else if(counterTab==='missed'){heads=[['Name'],['Order','','m'],['Pickup time'],['Items'],['Outcome'],['Actions']];
     row=function(o){var ps=Core.payState(o);return '<td>'+esc(o.name)+'</td><td>'+onum(o.orderNumber)+'</td><td>'+slotHtml(o.slot)+'</td><td>'+itemsHtml(o)+'</td><td>'+(ps==='refunded'?'Refunded':ps==='credit'?'Store credit':'')+'</td><td>'+(ps==='refunded'?'<span class="sub">Refunded'+(o.refundedAt?' on '+fmtMDY(Date.parse(o.refundedAt)):'')+'</span>':locked?'':'<button class="btn ghost" data-act="undo" data-num="'+o.orderNumber+'">Undo</button>')+'</td>'}}
   else{heads=[['Name'],['Order','','m'],['Pickup time'],['Items'],['Actions','','x']];
-    row=function(o){var se=slotEnded(o),op=!!ctrOpen[o.orderNumber]&&arrived&&se;return '<td>'+(locked||!arrived||!se?esc(o.name):'<button class="rowtoggle" type="button" data-rowopen="'+esc(o.orderNumber)+'" aria-expanded="'+op+'" aria-label="'+(op?'Hide':'Show')+' more actions for '+esc(o.name)+'">'+esc(o.name)+'</button>')+'</td><td>'+onum(o.orderNumber)+'</td><td>'+slotHtml(o.slot)+'</td><td>'+items(o)+'</td><td>'+(locked?'':arrived?'<button data-ic="primary" class="btn" data-act="collect" data-num="'+o.orderNumber+'">Mark picked up</button>':noact)+'</td>'+(op&&!locked?'</tr><tr class="panelrow"><td colspan="5" class="cpanel"><div data-ic="form" class="card form panel"><div class="btnrow"><button class="btn ghost" data-act="noshow" data-num="'+o.orderNumber+'">Mark not picked up</button></div></div></td>':'')}}
+    row=function(o){var se=slotEnded(o),op=!!ctrOpen[o.orderNumber]&&arrived&&se;return '<td>'+(locked||!arrived||!se?esc(o.name):'<button class="rowtoggle" type="button" data-rowopen="'+esc(o.orderNumber)+'" aria-expanded="'+op+'" aria-label="'+(op?'Hide':'Show')+' more actions for '+esc(o.name)+'">'+esc(o.name)+'</button>')+'</td><td>'+onum(o.orderNumber)+'</td><td>'+slotHtml(o.slot)+'</td><td>'+items(o)+'</td><td>'+(locked?'':arrived?'<button data-ic="primary" class="btn" data-act="collect" data-num="'+o.orderNumber+'">Mark picked up</button>':noact)+'</td>'+(op&&!locked?'</tr><tr class="panelrow"><td colspan="5" class="cpanel"><div data-ic="form" class="card form panel">'+(npAsk===o.orderNumber?npDialog(o):'<div class="btnrow"><button class="btn ghost" data-act="noshow" data-num="'+o.orderNumber+'">Mark not picked up</button></div>')+'</div></td>':'')}}
   h+='<div class="sec"><h2>'+ttl+'</h2>'+(list.length?table(heads,list.map(function(o){return '<tr>'+row(o)+'</tr>'}),true):'<p data-ic="list">None.</p>')+'</div>';
   if(counterTab==='ready'){
     [['waiting','Waiting for baking',wait,'npOpen'],['topack','Ready to pack',topack,'tpOpen']].forEach(function(x){if(!x[2].length)return;var op=x[0]==='waiting'?npOpen:tpOpen;
@@ -848,25 +847,28 @@ function noshowCard(o,inner){
   if(rec)return h+reopenLink(e)+'</div>';
   return h+'<div class="stack"><button data-ic-opens data-ic="primary" class="btn" type="button" data-payask="refund:'+esc(o.orderNumber)+'">Change to refund</button><button data-ic-opens class="btn ghost" type="button" data-reason-ask="uncredit:'+esc(o.orderNumber)+'">Undo</button></div></div>';
 }
+var npAsk='';
+/** Confirm before Mark not picked up, naming where the money goes under the owner's setting. */
+function npDialog(o){var m=store.getNoshowPolicy()==='refund'?cancelMoney(o):Core.formatCents(o.totalCents)+' kept as store credit for '+o.name+'.';return '<div role="dialog" aria-label="Confirm" class="card ask"><div class="stk"><p class="wl">Mark '+esc(o.orderNumber)+' not picked up?</p><p>'+esc(m)+'</p><div class="btnrow"><button data-ic="primary" class="btn" type="button" data-act="noshow" data-sure="1" data-num="'+esc(o.orderNumber)+'">Mark not picked up</button><button class="btn ghost" type="button" data-np-no="1">Cancel</button></div></div></div>'}
 function doAction(num,action,method,note){
-  payAsk=null;
+  payAsk=null;npAsk='';
   var r=Core.runSync(Core.actionGen(store,{orderNumber:num,action:action,note:note,actor:session},{now:Date.now}),fakeLock);
-  if(r.ok){staffMsg='';toast({pack:'Order '+num+': ready for pickup.',collect:'Order '+num+' marked picked up.',noshow:'Order '+num+' marked not picked up. '+({credit:'Kept as store credit.',refund:'Refunded.'}[store.getNoshowPolicy()]),refund:'Order '+num+' changed to a refund.',undo:'Order '+num+': back to '+backWord(store.getOrder(num))+'.',unpack:'Order '+num+': back to Ready to pack.',uncredit:'Order '+num+': back to '+backWord(store.getOrder(num))+'.',cancel:'Order '+num+' cancelled and refunded.'}[action]||'Order '+num+' saved.')}
+  if(r.ok){staffMsg='';toast({pack:'Order '+num+': ready for pickup.',collect:'Order '+num+' marked picked up.',noshow:'Order '+num+' marked not picked up. '+({credit:'Kept as store credit.',refund:'Refunded.'}[store.getNoshowPolicy()]),refund:'Order '+num+' changed to a refund.',undo:'Order '+num+': back to '+backWord(store.getOrder(num))+'.',unpack:'Order '+num+': back to Ready to pack.',uncredit:'Order '+num+': back to '+backWord(store.getOrder(num))+'.',cancel:'Order '+num+' cancelled: '+cancelMoney(store.getOrder(num))}[action]||'Order '+num+' saved.')}
   else return fail('Not done:',[{message:r.message}]);
   render();
 }
 
 function kpi(n,l){return '<div class="card kpi" data-ic="tile"><span class="kpin" data-ic-num>'+n+'</span><span class="kpil" data-ic-label>'+l+'</span></div>'}
-function daySummaryHtml(x){
-  var done=x.status==='done',sm=done&&x.summary?x.summary:Core.daySummary(store.orders,store.menu,x.id);
-  var h='<div data-ic="form" class="card form panel" id="daysum-panel"><h3>Day summary: '+esc(x.name)+'</h3><div class="sumlines">'+[['Items sold',sm.sold],['Picked up',sm.collected],['Not picked up',sm.notCollected],['Waste at menu price',Core.formatCents(sm.wasteCents)],['Net sales',Core.formatCents(sm.netSalesCents),'net-sales-'+x.id],['Card',mm(sm.cardNetCents),'card-'+x.id],['Store credit',mm(sm.creditNetCents)]].map(function(r){return '<p><span>'+r[0]+'</span><b>'+(r[2]?fig(r[2],r[1]):r[1])+'</b></p>'}).join('')+'</div>';
+function daySummaryHtml(x,ro){
+  var done=x.status==='done',sm=done&&x.summary?x.summary:Core.daySummary(store.orders,store.menu,x.id),hide=ro?'<button class="btn ghost" type="button" data-day-cancel="1">Cancel</button>':'<button class="btn ghost" type="button" data-daysum-close="1">Hide summary</button>';
+  var h=(ro?'<h4>Day summary</h4>':'<div data-ic="form" class="card form panel" id="daysum-panel"><h3>Day summary: '+esc(x.name)+'</h3>')+'<div class="sumlines">'+[['Items sold',sm.sold],['Picked up',sm.collected],['Not picked up',sm.notCollected],['Waste at menu price',Core.formatCents(sm.wasteCents)],['Net sales',Core.formatCents(sm.netSalesCents),'net-sales-'+x.id],['Card',mm(sm.cardNetCents),'card-'+x.id],['Store credit',mm(sm.creditNetCents)]].map(function(r){return '<p><span>'+r[0]+'</span><b>'+(r[2]?fig(r[2],r[1]):r[1])+'</b></p>'}).join('')+'</div>';
   h+='';
   if(done)h+=infoBox('<b>This day is closed.</b> Closed on '+fmtDay(Date.parse(x.closedAt))+'.');
   else if(confirmClose)h+='<div role="dialog" aria-label="Confirm" class="card ask"><div><p class="wl">Close '+fmtMD(x.pickup)+'?</p><div class="stack"><button data-ic="primary" class="btn" type="button" data-closeday-yes="'+x.id+'">Close day</button><button class="btn ghost" type="button" data-closeday-no="1">Cancel</button></div></div></div>';
   else{var why=Core.closeDayCheck(x,store.orders.filter(function(o){return o.eventId===x.id}),store.getMenu(x.id),Date.now(),store.getRecon(x.id));
     if(why)h+=anLine(ownerOnly('<button class="linkbtn" type="button" data-goto="'+closeGoto(x.id,why)+'">'+esc(why)+'</button>',esc(why)),'close-why');
-    return h+'<div class="btnrow"><button data-ic-opens data-ic="primary" class="btn" type="button" data-closeday="'+x.id+'">Close day</button><button class="btn ghost" type="button" data-daysum-close="1">Hide summary</button></div></div>'}
-  return h+'<div class="btnrow"><button class="btn ghost" type="button" data-daysum-close="1">Hide summary</button></div></div>';
+    return h+'<div class="btnrow"><button data-ic-opens data-ic="primary" class="btn" type="button" data-closeday="'+x.id+'">Close day</button>'+hide+'</div>'+(ro?'':'</div>')}
+  return h+'<div class="btnrow">'+hide+'</div>'+(ro?'':'</div>');
 }
 /** Where the step that unblocks Close day lives. */
 function closeGoto(id,why){return /waiting order/.test(why)?'office:orders:'+id:/^Reconcile/.test(why)?'reports:recon:'+id:'office:dates:'+id}
@@ -884,9 +886,9 @@ function focusables(){return [].slice.call(document.querySelectorAll('input:not(
 function keepTab(id){var dir=lastTab;render();if(dir){var l=focusables(),i=l.indexOf(document.getElementById(id)),n=l[i+dir];if(n)n.focus()}}
 var ordPb=null,tpOpen=false,ctrOpen={},nameEdit=false,ordPer='all',ordFrom='',ordTo='',ordErr='',ordFilter='',ordOpenS={},reasonAsk=null,histLog={};
 function histItems(o){var out=[{at:Date.parse(o.createdAt),text:'Placed and paid by '+o.name+'.'}];
-  if(o.packedAt)out.push({at:Date.parse(o.packedAt),text:'Marked ready for pickup.'});
-  if(o.collectedAt&&o.status==='collected')out.push({at:Date.parse(o.collectedAt),text:'Marked picked up.'});
-  if(o.status==='no-show')out.push({at:Date.parse(o.noshowAt)||Date.parse(o.collectedAt)||Date.parse(o.createdAt),text:(Core.payState(o)==='refunded'?'Marked not picked up. Refunded.':'Marked not picked up. Kept as store credit.')});
+  if(o.packedAt)out.push({at:Date.parse(o.packedAt),text:'Marked ready for pickup by '+(o.packedBy||'Rafael Costa')+'.'});
+  if(o.collectedAt&&o.status==='collected')out.push({at:Date.parse(o.collectedAt),text:'Marked picked up by '+(o.collectedBy||'Tariq Nolan')+'.'});
+  if(o.status==='no-show')out.push({at:Date.parse(o.noshowAt)||Date.parse(o.collectedAt)||Date.parse(o.createdAt),text:'Marked not picked up by '+(o.noshowBy||'Tariq Nolan')+'. '+(Core.payState(o)==='refunded'?'Refunded.':'Kept as store credit.')});
   if(o.refundedAt&&Core.payState(o)==='refunded')out.push({at:Date.parse(o.refundedAt),text:/^Automatic/.test(o.refundedBy||'')?'Refunded automatically.':'Refunded'+(o.refundedBy?' by '+o.refundedBy:'')+'.'});
   (histLog[o.orderNumber]||[]).forEach(function(x){out.push(x)});
   return out.sort(function(a,b){return a.at-b.at})}
@@ -901,6 +903,7 @@ function staffPanel(o){
     var lab={cancel:'Cancel order',uncredit:'Undo'}[reasonAsk.action];
     h+='<div role="dialog" aria-label="Confirm" class="card ask"><div data-ic="form" class="reasonbox"><p class="wl">'+lab+(reasonAsk.action==='cancel'?' ':' for ')+esc(num)+'?</p><p>'+(reasonAsk.action==='cancel'?esc(cancelMoney(o)):'The order goes back to '+esc(backWord(o))+'.')+'</p><div class="field"><label for="ord-reason">Reason (required)</label><input type="text" id="ord-reason" maxlength="200" autocomplete="off"'+fa('ord-reason')+'>'+fm('ord-reason')+'</div><div class="btnrow"><button data-ic="primary" class="btn" type="button" data-reason-yes="1">'+lab+'</button><button class="btn ghost" type="button" data-reason-no="1">'+(reasonAsk.action==='cancel'?'Keep order':'Cancel')+'</button></div></div></div>';
   }else if(locked(e)){if(Core.orderStage(o)==='noshow')h+='<p>'+esc(noshowWords(o))+'</p>';h+=reopenLink(e)}
+  else if(o.status==='new'&&npAsk===o.orderNumber)h+=npDialog(o);
   else if(o.status==='new')h+='<div class="btnrow">'+(isPastEv(e)?'<button data-ic="primary" class="btn" type="button" data-act="noshow" data-num="'+num+'">Mark not picked up</button>':'')+'<button data-ic-opens class="btn ghost" type="button" data-reason-ask="cancel:'+num+'">Cancel order</button></div>';
   else if(Core.orderStage(o)==='noshow')h+=noshowCard(o,true);
   var hi=histItems(o);
@@ -920,7 +923,7 @@ function dayForm(x){
   var st=x?evState(x):'draft',slots=x?x.slots.map(function(q){return q.label+': '+q.capacity}).join('\n'):'9:00 am to 10:00 am: 6\n10:00 am to 11:00 am: 6';
   var done=x&&x.status==='done';
   var err='';
-  if(x&&locked(x))return '<div data-ic="form" class="card form panel" id="dd-panel"><h3>'+esc(x.name)+'</h3><div class="stk"><p>Pickup day: '+fmtDay(x.pickup)+'</p><p>Order cutoff: '+fmtDay(Core.toMs(x.cutoff))+', '+fmtTime(Core.toMs(x.cutoff))+'</p><p>Pickup times: '+esc(slots.split('\n').join('; '))+'</p><p>'+(done?'Day closed.':'Reconciled.')+'</p>'+reopenLink(x)+'</div><div class="btnrow"><button data-ic="primary" class="btn" type="button" data-daysum="'+x.id+'">Day summary</button><button class="btn ghost" type="button" data-day-cancel="1">Cancel</button></div></div>';
+  if(x&&locked(x))return '<div data-ic="form" class="card form panel" id="dd-panel"><h3>'+esc(x.name)+'</h3><div class="stk"><p>Pickup day: '+fmtDay(x.pickup)+'</p><p>Order cutoff: '+fmtDay(Core.toMs(x.cutoff))+', '+fmtTime(Core.toMs(x.cutoff))+'</p><p>Pickup times: '+esc(x.slots.map(function(q){return q.label+' ('+q.capacity+' order'+(q.capacity===1?'':'s')+')'}).join('; '))+'</p>'+(done?'':'<p>Reconciled.</p>')+reopenLink(x)+'</div>'+daySummaryHtml(x,true)+'</div>';
   return '<div data-ic="form" class="card form panel" id="dd-panel"><h3>'+(x?'Edit '+esc(x.name):'Add a pickup day')+'</h3>'+err+
    '<div class="field"><label for="dd-name">Name</label><input type="text" id="dd-name" value="'+esc(v('name',x?x.name:''))+'" autocomplete="off"'+fa('dd-name')+'>'+fm('dd-name')+'</div>'+
    '<div class="field"><label for="dd-pickup">Pickup day</label><input type="text" autocomplete="off" id="dd-pickup" value="'+esc(v('pickup',x?fmtMDY(x.pickup):''))+'"'+fa('dd-pickup')+'>'+fm('dd-pickup')+'</div>'+
@@ -956,7 +959,7 @@ function daySave(which){
   dayEdit=null;dayDraft=null;dayErrs=[];toast(which==='new'?'Pickup day added: '+dayName(x)+'.':(x._chg&&x._chg.length?x.name+"'s "+joinList(x._chg)+' updated.':'No changes to save.'));delete x._chg;renderOffice();
 }
 function menuForm(m,ix){
-  var d=menuDraft&&menuDraft.ix===ix?menuDraft:null,v=function(k,def){return d?d[k]:def},pre=m?'me':'ma',has=m?editSrc(m.sku)!=='':false;
+  var d=menuDraft&&menuDraft.ix===(m?ix:null)?menuDraft:null,v=function(k,def){return d?d[k]:def},pre=m?'me':'ma',has=m?editSrc(m.sku)!=='':false;
   var f='<div data-ic="form" class="card form panel" id="'+pre+'-panel"><h3>'+(m?'Edit '+esc(m.name):'Add a menu item')+'</h3>'+
    '<div class="field"><label for="'+pre+'-name">Name</label><input type="text" id="'+pre+'-name" value="'+esc(v('name',m?m.name:''))+'"'+fa(pre+'-name')+'>'+fm(pre+'-name')+'</div>'+
    '<div class="field"><label for="'+pre+'-desc">Description (optional)</label><input type="text" id="'+pre+'-desc" maxlength="80" value="'+esc(v('desc',m?m.description||'':''))+'"></div>'+
@@ -1265,7 +1268,7 @@ document.addEventListener('click',function(e0){
   if(t.dataset.nameChange){readForm();nameEdit=true;render();var nf=$('#f-name');if(nf)nf.focus();return}
   if(t.dataset.signinCustomer){custSignin=true;signMsg='';return render()}
   if(t.id==='cs-back'){custSignin=false;signMsg='';return render()}
-  if(t.id==='cs-go'){var ce=($('#cs-email').value||'').trim();custEmailIn=ce;if(!ce){signMsg='Enter your email address.';return render()}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ce)){signMsg='Enter a valid email, like name@example.com.';return render()}custSignin=false;custEmailIn='';return signInCustomer(ce.toLowerCase())}
+  if(t.id==='cs-go'){var ce=($('#cs-email').value||'').trim();custEmailIn=ce;if(!ce){signMsg='Enter a valid email, like name@example.com.';return render()}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ce)){signMsg='Enter a valid email, like name@example.com.';return render()}custSignin=false;custEmailIn='';return signInCustomer(ce.toLowerCase())}
   if(t.dataset.signin)return signInAs(t.dataset.signin);
   if(t.dataset.mine){mineToken=t.dataset.mine;mineAsk=false;mineMsg='';return go('mine')}
   if(t.dataset.vieworders){if(custEmail){var n=t.dataset.num;go('orders');ordOpen={};ordFocus=n;render();var rw=document.getElementById('ord-'+n);if(rw){rw.scrollIntoView({block:'center'});rw.querySelector('summary').focus({preventScroll:true})}return}mineToken=t.dataset.vieworders;mineAsk=false;mineMsg='';return go('mine')}
@@ -1277,7 +1280,7 @@ document.addEventListener('click',function(e0){
   if(t.dataset.mineYes)return cancelMine();
   if(t.dataset.remove){if(!guard('users'))return;confirmRemove=t.dataset.remove;return renderUsers()}
   if(t.dataset.removeNo){confirmRemove='';return renderUsers()}
-  if(t.dataset.removeYes)return usersOp('remove',{email:t.dataset.removeYes});
+  if(t.dataset.removeYes){var urm=Core.findUser(store.users,t.dataset.removeYes);return usersOp('remove',{email:t.dataset.removeYes},urm?'Access removed: '+urm.name+'.':'')}
   if(t.id==='send-invite'){inviteForm={name:$('#u-name').value,email:$('#u-email').value,roles:[].map.call(document.querySelectorAll('input[name=u-roles]:checked'),function(x){return x.value})};return usersOp('invite',inviteForm)}
   if(t.dataset.order){currentEvent=t.dataset.order;return go('order')}
   if(t.dataset.another){confirmation=null;banner=null;fieldErrors={};summaryErrors=[];render();var mh=$('#menu-h');if(mh){mh.scrollIntoView({block:'start'})}return}
@@ -1324,7 +1327,7 @@ document.addEventListener('click',function(e0){
   if(t.dataset.inviteOpen){inviteOpen=true;userEdit='';clearFail();return render()}
   if(t.dataset.inviteCancel){inviteOpen=false;clearFail();return render()}
   if(t.dataset.userEdit){userErr='';userDraft=null;userEdit=t.dataset.userEdit;inviteOpen=false;clearFail();return render()}
-  if(t.dataset.userRestore){var ur=Core.findUser(store.users,t.dataset.userRestore);userEdit='';return usersOp('restore',{email:t.dataset.userRestore,roles:ur?Core.userRoles(ur):['kitchen']})}
+  if(t.dataset.userRestore){var ur=Core.findUser(store.users,t.dataset.userRestore);userEdit='';return usersOp('restore',{email:t.dataset.userRestore,roles:ur?Core.userRoles(ur):['kitchen']},ur?'Access restored: '+ur.name+'.':'')}
   if(t.dataset.userCancel){userEdit='';userDraft=null;clearFail();return render()}
   if(t.dataset.rolesSave){var em=t.dataset.rolesSave,u1=Core.findUser(store.users,em),gone1=!!u1&&u1.status==='removed',nm1=($('#ue-name')||{value:''}).value.trim(),em1=($('#ue-email')||{value:em}).value.trim().toLowerCase();
     var rs1=[].map.call(document.querySelectorAll('input[data-roles-email]:checked'),function(x){return x.dataset.rolesEmail===em?x.value:null}).filter(Boolean);userErr='';
@@ -1333,13 +1336,15 @@ document.addEventListener('click',function(e0){
     clearFail();userDraft=null;
     var oldE=String(em).toLowerCase(),ch=[];if(nm1!==u1.name)ch.push('name');if(em1!==oldE)ch.push('email');if(rs1.slice().sort().join()!==Core.userRoles(u1).slice().sort().join())ch.push('roles');
     u1.name=nm1;if(em1!==oldE){if(oldE===String(session).toLowerCase())session=em1;u1.email=em1}userEdit='';
-    if(gone1)return usersOp('restore',{email:em1,roles:rs1});
+    if(gone1)return usersOp('restore',{email:em1,roles:rs1},'Access restored: '+nm1+'.');
     var cm=ch.length>1?ch.slice(0,-1).join(', ')+' and '+ch[ch.length-1]:ch[0];
     return usersOp('setRoles',{email:em1,roles:rs1},ch.length===0?'No changes to save.':(ch.length===1&&ch[0]==='roles'?'':nm1+"'s "+cm+' updated.'))}
   if(t.dataset.tile){ordFilter=t.dataset.tile==='clear'||ordFilter===t.dataset.tile?'':t.dataset.tile;if(ordFilter)secOpen['o-'+ordFilter]=true;return render()}
   if(t.dataset.reasonAsk){var ra=t.dataset.reasonAsk.split(':');reasonAsk={action:ra[0],num:ra[1]};ordOpenS[ra[1]]=true;payAsk=null;return render()}
   if(t.dataset.reasonNo){reasonAsk=null;ferr={};sum=null;return render()}
   if(t.dataset.reasonYes){var rs=($('#ord-reason').value||'').trim();if(!rs){return fail('',[{id:'ord-reason',message:'Enter a reason.'}])}var ra2=reasonAsk;reasonAsk=null;var nm=ra2.num;doAction(nm,ra2.action);histLog[nm]=(histLog[nm]||[]).concat([{at:Date.now(),text:({cancel:'Cancelled by '+(me()?me().name:'staff'),uncredit:'Credit undone by '+(me()?me().name:'staff')})[ra2.action]+'. Reason: '+rs}]);return render()}
+  if(t.dataset.npNo){npAsk='';return render()}
+  if(t.dataset.act==='noshow'&&!t.dataset.sure){npAsk=t.dataset.num;return render()}
   if(t.dataset.act)return doAction(t.dataset.num,t.dataset.act);
   if(t.id==='allcols'){ownerAll=!ownerAll;return renderOffice()}
   if(t.id==='place')return submit();
@@ -1347,11 +1352,11 @@ document.addEventListener('click',function(e0){
   if(t.dataset.jump){var je=ev('E1');if(!je)return;var jd=new __RD(je.pickup);jd.setHours(20,0,0,0);if(t.dataset.jump==='after')jd.setDate(jd.getDate()+1);window.__setPretend(jd.getTime());var pin=$('#pretend');if(pin)pin.value=fmtMDY(jd.getTime());$('#e-pretend').hidden=true;staffEvent=defaultStaffDay();return go(view)}
   if(t.id==='reset'){userImgs={};try{localStorage.removeItem('ss-images')}catch(x){}imgMsg='';resetState();setTrace('');$('#demo-tools').open=false;toast('Demo data reset.');return render()}
   if(t.dataset.dayAdd){dayEdit='new';dayDraft=null;dayErrs=[];clearFail();return renderOffice()}
-  if(t.dataset.dayEdit){dayEdit=dayEdit===t.dataset.dayEdit?null:t.dataset.dayEdit;dayDraft=null;dayErrs=[];clearFail();return renderOffice()}
+  if(t.dataset.dayEdit){dayEdit=dayEdit===t.dataset.dayEdit?null:t.dataset.dayEdit;daySel='';confirmClose=false;dayDraft=null;dayErrs=[];clearFail();return renderOffice()}
   if(t.dataset.dayCancel){dayEdit=null;dayDraft=null;dayErrs=[];clearFail();return renderOffice()}
   if(t.dataset.daySave)return daySave(t.dataset.daySave);
   if(t.dataset.announce){if(!guard('office'))return;return announceEvent(t.dataset.announce)}
-  if(t.dataset.daysum){if(!guard('office'))return;daySel=t.dataset.daysum;confirmClose=false;staffMsg='';return renderOffice()}
+  if(t.dataset.daysum){if(!guard('office'))return;daySel=t.dataset.daysum;dayEdit=null;confirmClose=false;staffMsg='';return renderOffice()}
   if(t.dataset.daysumClose){daySel='';confirmClose=false;return renderOffice()}
   if(t.dataset.closeday){var cx=ev(t.dataset.closeday),why=Core.closeDayCheck(cx,store.orders.filter(function(o){return o.eventId===cx.id}),store.getMenu(cx.id),Date.now(),store.getRecon(cx.id));if(why){confirmClose=false;renderOffice();var cw=$('#close-why');if(cw){cw.setAttribute('tabindex','-1');cw.scrollIntoView({block:'center'});cw.focus()}return}confirmClose=true;return renderOffice()}
   if(t.dataset.closedayNo){confirmClose=false;return renderOffice()}
@@ -1364,7 +1369,7 @@ document.addEventListener('change',function(e){
   if(t.type==='checkbox'&&t.closest&&t.closest('.roles')&&[].some.call(t.closest('.roles').querySelectorAll('input:checked'),function(x){return true})){clearErr('u-role-kitchen');clearErr('ue-roles')}
   if(t.id==='o-from'){ordPer='custom';ordFrom=t.value;ordFilter='';return keepTab(t.id)}
   if(t.id==='o-to'){ordPer='custom';ordTo=t.value;ordFilter='';return keepTab(t.id)}
-  if(t.id==='k-date'||t.id==='p-date'||t.id==='c-date'||t.id==='o-date'){staffEvent=t.value;staffMsg='';return render()}
+  if(t.id==='k-date'||t.id==='p-date'||t.id==='c-date'||t.id==='o-date'){if(t.id==='o-date'&&$('#ma-name')){menuDraft=menuRead('ma');menuDraft.ix=null}staffEvent=t.value;staffMsg='';return render()}
   if(t.id==='r-day'){reportDay=t.value;return render()}
   if(t.id==='r-from'){periodAuto=false;period='custom';custFrom=t.value;reportDay='all';return keepTab(t.id)}
   if(t.id==='r-to'){periodAuto=false;period='custom';custTo=t.value;reportDay='all';return keepTab(t.id)}
@@ -1402,7 +1407,7 @@ function icMark(){if(window.__icNoNet)return;var q=function(sel,f){[].forEach.ca
   q('.alert.err',function(b){var h=b.querySelector('b');if(/^Action needed: \d/.test(b.textContent.replace('⚠','').trim())){ic(b,'error-summary');if(h)h.setAttribute('data-ic-heading','')}else ic(b,'action-needed')});
   q('.alert.info',function(b){ic(b,'info')});
   q('.fe[id^="e-"]',function(b){ic(b,'field-error');var k=b.id.slice(2),t=FIELD_ID[k]||k;if(!b.hasAttribute('data-ic-for'))b.setAttribute('data-ic-for',t)});
-  q('.card.form, .steps, .reasonbox',function(b){ic(b,'form')});
+  q('.card.form, .card.steps, .reasonbox',function(b){ic(b,'form')});
   q('.card.form .btn:not(.ghost), .card.form button.btn:not(.ghost), .steps .btn:not(.ghost)',function(b){ic(b,'primary')});
   q('[data-menu-add],[data-day-add],[data-user-edit],[data-day-edit],[data-menu-edit],[data-invite-open]',function(b){b.setAttribute('data-ic-opens','')});
 }
