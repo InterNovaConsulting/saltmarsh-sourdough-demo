@@ -1461,7 +1461,11 @@ function signInAs(email){inviteOpen=false;inviteForm={name:'',email:'',roles:[]}
 /* ---------- My orders (signed-in customer) ---------- */
 function stepsHtml(o){if(o.status==='new'&&isPastEv(ev(o.eventId)))return '';var p=Core.orderProgress(o,store.orders,store.menu);
   if(p.ended)return '';
-  return '<ol class="steps" aria-label="Progress of order '+esc(o.orderNumber)+'">'+p.steps.map(function(x){return '<li class="'+(x.done?'done':x.current?'cur':'todo')+'"'+(x.current?' aria-current="step"':'')+'><span class="mk" aria-hidden="true">'+(x.done?'✓':x.current?'●':'○')+'</span><span>'+esc(x.label)+(x.done?'<span class="sr"> (done)</span>':x.current?' (next step)':'')+'</span></li>'}).join('')+'</ol>'}
+  var done=p.steps.filter(function(x){return x.done}).length;
+  return '<p>'+done+' of '+p.steps.length+' done</p><ol class="steps" data-ic="steps" aria-label="Progress of order '+esc(o.orderNumber)+'">'+p.steps.map(function(x){
+    var state=x.done?'done':x.current?'current':'todo';
+    return '<li data-ic="step" data-ic-state="'+state+'" class="'+(x.done?'done':x.current?'cur':'todo')+'"'+(x.current?' aria-current="step"':'')+'><span class="mk" aria-hidden="true">'+(x.done?'✓':x.current?'●':'○')+'</span><span>'+esc(x.label)+(x.done?'<span class="sr"> (done)</span>':x.current?' (next step)':'')+'</span></li>'
+  }).join('')+'</ol>'}
 function stageWord(o){
   var g=Core.orderStage(o);
   if(g==='cancelled')return ['closed','✕ Cancelled'];

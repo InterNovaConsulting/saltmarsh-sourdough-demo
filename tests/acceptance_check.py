@@ -555,10 +555,27 @@ async def round11(b):
     await pg.click('#sec-past > summary'); await pg.click('[data-day-edit=E0]'); await pg.wait_for_timeout(80)
     ro = await pg.inner_text('#dd-panel')
     check(one == 1 and await pg.locator('#dd-panel [data-daysum]').count() == 0 and 'Net sales' in ro and ro.count('closed') + ro.count('Closed') <= 1 and '(6 orders)' in ro, f'pickup days: one panel per row, read-only panel holds the summary {one} {ro[-200:]!r}')
-    # UNMARKED: the progress list is a list, not a form
+    # Order progress uses the steps contract and never doubles as a form.
     await pg.evaluate("__demo.signInCustomer()"); await pg.click('nav [data-go=orders]'); await pg.wait_for_timeout(100); await open_all(pg)
-    kinds = await pg.evaluate("[...document.querySelectorAll('ol.steps')].map(e => e.getAttribute('data-ic'))")
-    check(kinds and set(kinds) == {None}, f'progress lists are not marked as forms (no MARKUP type fits a step list inside a row) {set(kinds)}')
+    progress = await pg.evaluate("""[...document.querySelectorAll('ol.steps')].map(list => ({
+        kind: list.dataset.ic,
+        row: !!list.closest('[data-ic="row"]'),
+        count: list.previousElementSibling?.textContent.trim(),
+        items: [...list.children].map(li => [
+            li.matches('li[data-ic="step"]'), li.dataset.icState, li.getAttribute('aria-current'),
+            li.classList.contains('done'), li.classList.contains('cur')
+        ])
+    }))""")
+    check(bool(progress), 'My orders has progress lists')
+    for row in progress:
+        items = row['items']
+        n = sum(item[3] for item in items)
+        check(row.get('kind') == 'steps' and row['row'], 'order progress is a steps list inside a row')
+        check(len(items) == 4 and row.get('count') == f'{n} of 4 done', 'progress count matches completed steps')
+        for i, (tag, state, current, done, active) in enumerate(items):
+            expected = 'done' if i < n else 'current' if i == n else 'todo'
+            check(tag and state == expected and done == (i < n) and active == (i == n)
+                  and current == ('step' if i == n else None), f'order step {i + 1} has the correct state and current marker')
     await ctx.close()
     # POLISH: history says who; Demo checkout buttons side by side with no Info; trick name; role switch closes Add a user; Mark not picked up asks
     ctx, pg, logs = await as_owner_past(b); await open_all(pg)
