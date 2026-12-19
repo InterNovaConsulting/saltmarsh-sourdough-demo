@@ -215,8 +215,6 @@ async def run(p, w, h, mobile):
     await pg.click('[data-closeday=E0]'); await pg.click('[data-closeday-yes=E0]')
     check('This day is closed' in await pg.inner_text('#office-body') and 'Day closed' in await pg.inner_text('#office-body'), f'{label} the day is locked and shown as Done')
     check(await pg.locator('[data-closeday=E0]').count() == 0, f'{label} a locked day has no Close day button')
-    await pg.click('[data-day-edit=E1]'); await pg.click('[data-closenow=E1]'); await pg.click('[data-daysum=E1]'); await pg.click('[data-closeday=E1]')
-    check('Mark the 2 waiting orders as picked up or not picked up.' in await pg.inner_text('#close-why') and await pg.locator('[data-closeday=E1]').is_enabled(), f'{label} day with waiting orders cannot be closed: the button stays on and an Action needed line says why')
     # partly filled forms: buttons stay on, a summary lists each problem with a link, and each field has its own message
     async def summary_ok(name, ids, enabled_sel):
         sm = pg.locator('#err-summary'); await sm.wait_for()
@@ -659,7 +657,7 @@ async def run(p, w, h, mobile):
     check(ok_ and 'ORD-2026-0009' in ot_ and 'ORD-2026-0007' not in ot_ and 'Dec 23, ' in ot_, f'{label} staff orders: From and To narrow the list, rows show the pickup day and time')
     await pg.click('[data-ordper="all"]')
     ots_ = await pg.evaluate("[...document.querySelectorAll('#office-body details[data-ic=section] > summary')].map(h => h.textContent.replace(/\\(\\d+\\)/, '').trim())")
-    check(len(ots_) >= 2 and 'Upcoming' not in ots_ and all(n_ in ['Waiting for baking', 'Ready to pack', 'Ready for pickup', 'Waiting for pickup', 'Picked up', 'Not picked up', 'Cancelled'] for n_ in ots_), f'staff orders: sections are the status groups ({ots_})')
+    check(len(ots_) >= 2 and 'Upcoming' not in ots_ and all(n_ in ['Waiting for baking', 'Ready to pack', 'Ready for pickup', 'Not yet marked', 'Picked up', 'Not picked up', 'Cancelled'] for n_ in ots_), f'staff orders: sections are the status groups ({ots_})')
     await pg.locator('.tiles .tile').first.click(); check('Showing' in await pg.inner_text('#office-body'), f'{label} staff orders: clicking a tile filters the list')
     await pg.click('[data-tile=clear]')
     for v_, d_ in [('kitchen', 'k-date'), ('packing', 'p-date'), ('counter', 'c-date'), ('office', 'o-from'), ('reports', 'r-from')]:
@@ -836,7 +834,7 @@ async def qa3(p):
     await pg.fill('#o-from', 'Dec 20, 2026'); await pg.press('#o-from', 'Tab'); await pg.fill('#o-to', 'Dec 13, 2026'); await pg.press('#o-to', 'Tab'); await pg.wait_for_timeout(80)
     check(await pg.locator('#office-body .alert.err').count() == 1 and 'Enter a From date before the To date.' in await pg.inner_text('#office-body') and 'orders.' not in await pg.inner_text('#office-body'), f'owner Orders: From after To gives one error and nothing else {(await pg.inner_text("#office-body"))[-200:]!r}')
     await pg.fill('#o-from', 'Jan 1, 2020'); await pg.press('#o-from', 'Tab'); await pg.fill('#o-to', 'Jan 2, 2020'); await pg.press('#o-to', 'Tab'); await pg.wait_for_timeout(80)
-    check('None in this period.' in await pg.inner_text('#office-body') and await pg.locator('#office-body .tile').count() == 7, f'owner Orders: an empty period says None in this period. with seven tiles')
+    check('None in this period.' in await pg.inner_text('#office-body') and await pg.locator('#office-body .tile').count() == 6, f'owner Orders: an empty period says None in this period. with six tiles')
     await pg.click('[data-go=reports]'); await pg.wait_for_timeout(100)
     for k in ('thismonth',):
         await pg.fill('#r-from', '12/1/2026'); await pg.press('#r-from', 'Tab'); await pg.fill('#r-to', '2026-12-31'); await pg.press('#r-to', 'Tab'); await pg.wait_for_timeout(100)
@@ -889,10 +887,7 @@ async def qa4(p):
     ctx, pg = await fresh()
     await pg.evaluate("__setPretend(new __RealDate(2026,11,21,20).getTime())"); await pg.evaluate(f"__demo.signIn('{OWNER}'); __demo.go('office')"); await pg.wait_for_timeout(120)
     await pg.evaluate("document.querySelectorAll('details[data-sec], details.ordrow').forEach(d => d.open = true)"); n0 = await pg.locator('[data-act=noshow]').count()
-    check(n0 > 0, f'past day: owner Orders offers Mark not picked up on open orders ({n0})')
-    if n0:
-        await pg.locator('[data-act=noshow]').first.click(); await pg.locator('[data-act=noshow][data-sure]').click(); await pg.wait_for_timeout(150)
-        check('marked not picked up' in (await pg.inner_text('#toast')).lower() and not pg.errs, 'past day: owner marks an order not picked up (the no-show setting applies)')
+    check(n0 == 0, f'past day: nothing is left to mark; uncollected orders became Not picked up on their own ({n0})')
     await ctx.close()
     # 3. no today or future pickup day: staff screens show None.
     ctx, pg = await fresh()

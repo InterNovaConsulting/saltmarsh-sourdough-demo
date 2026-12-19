@@ -543,14 +543,14 @@ var Core = (function () {
     var st = order.status;
     if (st === 'cancelled') return { ok: false, message: 'This order was cancelled. It cannot be changed.' };
     if (action === 'pack') {
-      if (st !== 'new') return { ok: false, message: 'Only an order still waiting for pickup can be packed.' };
+      if (st !== 'new') return { ok: false, message: 'Only an order not yet picked up can be packed.' };
       if (order.packedAt) return { ok: false, message: 'This order is already packed.' };
       if (opts.bakedGate) return { ok: false, message: opts.bakedGate };
       return { ok: true, fields: { packedAt: new Date(opts.now || Date.now()).toISOString() } };
     }
     if (action === 'unpack') {
       if (st === 'collected') return { ok: false, message: 'This order was already picked up, so it cannot be unpacked.' };
-      if (st !== 'new') return { ok: false, message: 'Only an order still waiting for pickup can be unpacked.' };
+      if (st !== 'new') return { ok: false, message: 'Only an order not yet picked up can be unpacked.' };
       if (!order.packedAt) return { ok: false, message: 'This order is not packed.' };
       return { ok: true, fields: { packedAt: '' } };
     }
@@ -560,18 +560,22 @@ var Core = (function () {
     }
     if (action === 'collect') {
       if (st === 'collected') return { ok: false, message: 'This order is already picked up.' };
-      if (st === 'no-show') return { ok: false, message: 'This order is marked not picked up. Press Undo first.' };
+      if (st === 'no-show') {
+        // Fixes a pickup the counter forgot to record: the order is picked up after all, so any store credit goes back.
+        if (payState(order) === 'refunded') return { ok: false, message: 'This payment was already refunded, so the order cannot be marked picked up.' };
+        return { ok: true, fields: { status: 'collected', collectedAt: new Date(opts.now || Date.now()).toISOString(), noshowAt: '', payment: basePayment(order), payNote: '' } };
+      }
       if (st === 'new' && !order.packedAt) return { ok: false, message: 'This order is not packed yet. Packing marks it packed first.' };
       return { ok: true, fields: { status: 'collected', collectedAt: new Date(opts.now || Date.now()).toISOString() } };
     }
     if (action === 'noshow') {
-      if (st !== 'new') return { ok: false, message: 'Only an order still waiting for pickup can be marked not picked up.' };
+      if (st !== 'new') return { ok: false, message: 'Only an order not yet picked up can be marked not picked up.' };
       // The owner's no-show setting decides. The customer already paid, so the money is kept as credit or refunded.
       if (opts.policy === 'refund') return { ok: true, fields: { status: 'no-show', collectedAt: '', noshowAt: new Date(opts.now || Date.now()).toISOString(), payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: 'Automatic (no-show setting)', payNote: '' } };
       return { ok: true, fields: { status: 'no-show', collectedAt: '', noshowAt: new Date(opts.now || Date.now()).toISOString(), payment: 'Card online (credit)', payNote: '' } };
     }
     if (action === 'undo') {
-      if (st === 'new') return { ok: false, message: 'This order is still waiting for pickup. There is nothing to undo.' };
+      if (st === 'new') return { ok: false, message: 'This order is not yet picked up. There is nothing to undo.' };
       if (payState(order) === 'refunded') return { ok: false, message: 'This payment was already refunded, so the order cannot go back to Ready for pickup.' };
       if (payState(order) === 'credit') return { ok: true, fields: { status: 'new', collectedAt: '', payment: basePayment(order), payNote: '' } };
       return { ok: true, fields: { status: 'new', collectedAt: '' } };
@@ -582,7 +586,7 @@ var Core = (function () {
       return { ok: true, fields: { payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: opts.by || '', payNote: String(opts.note || '').trim().slice(0, 200) } };
     }
     if (action === 'cancel') {
-      if (st !== 'new') return { ok: false, message: 'Only an order still waiting for pickup can be cancelled. Press Undo first.' };
+      if (st !== 'new') return { ok: false, message: 'Only an order not yet picked up can be cancelled. Press Undo first.' };
       // The card part is refunded. Credit used on the order goes back on the customer's balance.
       if (order.paidCents > 0) return { ok: true, fields: { status: 'cancelled', payment: 'Card online (refunded)', refundedAt: new Date(opts.now || Date.now()).toISOString(), refundedBy: opts.by || 'Customer', collectedAt: '' } };
       return { ok: true, fields: { status: 'cancelled', collectedAt: '' } };

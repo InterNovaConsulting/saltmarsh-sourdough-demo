@@ -252,10 +252,15 @@ test('two counter devices collecting the same order at once: paid once', () => {
   assert.strictEqual(out.results.filter(x => x.result.ok).length, 1); assert.strictEqual(s.getOrder(a.orderNumber).paymentMethod, 'Card');
   assert.ok(/already picked up/.test(out.results[1].result.message));
 });
+test('a forgotten pickup: Mark picked up works on a not picked up order and gives the credit back', () => {
+  const { s, a } = two();
+  assert.ok(act(s, a.orderNumber, 'noshow').ok);
+  assert.ok(act(s, a.orderNumber, 'collect').ok);
+  const o = s.getOrder(a.orderNumber); assert.strictEqual(o.status, 'collected'); assert.ok(!/credit/i.test(o.payment || ''));
+});
 test('not picked up, undo, and cancel follow the rules', () => {
   const { s, a, b } = two();
   assert.ok(act(s, a.orderNumber, 'noshow').ok); assert.strictEqual(s.getOrder(a.orderNumber).status, 'no-show');
-  assert.ok(!act(s, a.orderNumber, 'collect', 'Cash').ok);                       // must undo first
   assert.ok(act(s, a.orderNumber, 'undo').ok); assert.strictEqual(s.getOrder(a.orderNumber).status, 'new');
   assert.ok(!act(s, a.orderNumber, 'undo').ok);                                  // nothing to undo
   act(s, b.orderNumber, 'collect', 'Cash'); assert.ok(!act(s, b.orderNumber, 'cancel').ok);   // collected cannot be cancelled
