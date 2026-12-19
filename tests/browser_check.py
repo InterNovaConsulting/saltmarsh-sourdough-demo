@@ -106,7 +106,8 @@ async def run(p, w, h, mobile):
         who = ROLE_FOR[view]
         if cur['who'] != who: await sign_in(who); cur['who'] = who
         # the Counter hands orders over only on the pickup day, so pretend it is Dec 19 there
-        await pg.evaluate("__setPretend(new __RealDate(2026,11,19,20).getTime())" if view == 'counter' else "__setPretend(null)")
+        # only a pickup day that has come can be reconciled, so Reports run on the evening of Dec 19 too
+        await pg.evaluate("__setPretend(new __RealDate(2026,11,19,20).getTime())" if view in ('counter', 'reports') else "__setPretend(null)")
         if view == 'admin' or view == 'users':
             await pg.click('nav [data-go=admin]')
             if view == 'users': await pg.click('.subnav [data-go=users]')
@@ -300,7 +301,7 @@ async def run(p, w, h, mobile):
     for _ in range(4): await pg.click('[data-inc=COUNTRY]')
     await pg.check('input[value="10:00 am to 11:00 am"]')
     bk = await pg.inner_text('.basket')
-    check('Credit from Dec 5' in bk and '−$7.25' in bk and 'To pay by card' in bk and '$18.75' in bk and await pg.locator('#place').inner_text() == 'Place order and pay by card', f'{label} order: remaining credit then card ({bk!r})')
+    check('Credit from Dec 5' in bk and '−$7.25' in bk and 'To pay by card' in bk and '$18.75' in bk and await pg.locator('#place').inner_text() == 'Place order', f'{label} order: remaining credit then card ({bk!r})')
     n_before = await pg.evaluate('__demo.store().orders.length')
     await pg.click('#place'); await pg.wait_for_timeout(300)
     ck = await pg.inner_text('#checkout-body')
@@ -410,7 +411,7 @@ async def run(p, w, h, mobile):
     check('Country loaf: 2 of 3 baked' in await pg.evaluate("document.querySelector('#toast').textContent"), f'{label} kitchen: a short confirmation names the item and the count')
     await pg.click('[data-bakeby="COUNTRY:1"]')
     await pg.fill('[data-bake=RYE]', '9'); await pg.press('[data-bake=RYE]', 'Tab')
-    check('Baked must be a whole number from 0 to 1' in await pg.inner_text('#kitchen-body'), f'{label} kitchen: too many baked gives a plain message')
+    check('Enter a whole number from 0 to 1 for Baked.' in await pg.inner_text('#kitchen-body'), f'{label} kitchen: too many baked gives a plain message')
     await summary_ok('kitchen bake count', ['b-RYE'], '[data-bakeby="RYE:-1"]')
     await pg.click('[data-bakeby="BUN:-1"]')
     check('already 0' in await pg.inner_text('#err-summary') and await pg.locator('[data-bakeby="BUN:-1"]').is_enabled(), f'{label} kitchen: the minus button at 0 stays on and says why')
@@ -493,9 +494,10 @@ async def run(p, w, h, mobile):
     check(await pg.locator('#counter-body tr:has-text("Zed Test"):has-text("Refunded")').count() == 1 and 'Refund' in await pg.inner_text('#counter-body'), f'{label} counter: with the setting on Refund, Not picked up refunds automatically')
     await nav('admin'); await pg.click('[data-sub=\"o:settings\"]'); await pg.click('[data-set-edit=pol]'); await pg.select_option('#pol', 'credit'); await pg.click('#pol-save')
     await nav('counter'); await pg.click('[data-sub="c:ready"]'); await pg.locator('[data-act=collect]').first.click()
+    await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'new').forEach(o => { o.status = 'collected'; o.collectedAt = new Date().toISOString() })")
     await nav('reports')
     rt = await pg.inner_text('#reports-body')
-    check('Payment reconciliation' in rt and 'By pickup day' not in rt and 'Period' in rt and 'This quarter' in rt and 'Reconcile Sat' not in rt and 'Dec 1 to Dec 31, 2026:' in rt and 'reconciled' in rt and 'takings' not in rt.lower(), f'{label} takings: headline names the period, period control, per-day table, next open day selected')
+    check('Reconciliation' in rt and 'By pickup day' not in rt and 'Period' in rt and 'This quarter' in rt and 'Reconcile Sat' not in rt and 'Dec 1 to Dec 31, 2026:' in rt and 'reconciled' in rt and 'takings' not in rt.lower(), f'{label} takings: headline names the period, period control, per-day table, next open day selected')
     check(await pg.locator('#rec').count() == 0, f'{label} reconciliation: no day is open until View is pressed')
     vb = pg.locator('[data-takeday=E1]:visible').first; await vb.click(); await pg.wait_for_timeout(120)
     dt_ = await pg.inner_text('#rec')
@@ -523,7 +525,7 @@ async def run(p, w, h, mobile):
     await pg.click('[data-period=thisquarter]')
     check('Dec 5, 2026' in await pg.inner_text('#reports-body'), f'{label} reports: this quarter holds the Dec 5 pickup day')
     await pg.fill('#r-from', '12/10/2026'); await pg.press('#r-from', 'Tab'); await pg.wait_for_timeout(100); await pg.fill('#r-to', '12/01/2026'); await pg.press('#r-to', 'Tab'); await pg.wait_for_timeout(100)
-    check('The From date must be before the To date.' in await pg.inner_text('#reports-body'), f'{label} reports: To before From gives a plain message')
+    check('Enter a From date before the To date.' in await pg.inner_text('#reports-body'), f'{label} reports: To before From gives a plain message')
     await pg.fill('#r-from', '12/01/2026'); await pg.press('#r-from', 'Tab'); await pg.wait_for_timeout(100); await pg.fill('#r-to', '12/07/2026'); await pg.press('#r-to', 'Tab'); await pg.wait_for_timeout(100)
     await pg.fill('#r-from', 'Dec 5, 2026'); await pg.press('#r-from', 'Tab'); await pg.wait_for_timeout(100)
     check('Type the' not in await pg.inner_text('#reports-body'), f'{label} reports: Dec 5, 2026 typed in US style is accepted')
@@ -539,14 +541,11 @@ async def run(p, w, h, mobile):
     await pg.click('[data-sub="r:waste"]')
     wt_ = await pg.inner_text('#reports-body')
     check('Seeded rye' in wt_ and 'Not picked up (% of ordered)' in wt_  and 'Share' not in wt_, f'{label} reports: waste lists the missed items')
-    # while orders are open, the reconcile block names the time and links to the pickup day
-    await pg.click('[data-sub="r:recon"]'); await pg.click('[data-period=thismonth]'); await pg.locator('[data-takeday=E1]:visible').click()
-    why = await pg.inner_text('#rec-why')
-    check(re.search(r'Orders close \w{3} \d+, \d{4}, \d+:\d\d (am|pm)\. Reconcile after that\.', why) is not None and await pg.locator('#rec-why [data-goto="office:dates"]').count() == 1 and await pg.locator('#take-save').is_enabled(), f'{label} takings: open orders give a reason that names the time, with a link, and the button stays on ({why!r})')
-    await pg.click('#take-save'); check('Reconcile after that' in await pg.inner_text('#err-summary') or 'Close orders for' in await pg.inner_text('#err-summary'), f'{label} takings: pressing Mark reconciled while orders are open shows a summary {(await pg.inner_text("#err-summary"))!r}')
-    await pg.click('#rec-why [data-goto="office:dates"]'); check('Maintain pickup days' in await pg.inner_text('#p-office'), f'{label} takings: the link opens the pickup days'); await nav('reports')
+    # a pickup day still to come shows Upcoming and offers no Reconcile
+    await pg.click('[data-sub="r:recon"]'); await pg.click('[data-period=thismonth]'); await pg.wait_for_timeout(80)
+    upr = pg.locator('#rec-E2:visible, #recl-E2:visible').first
+    check('Upcoming' in await upr.inner_text() and await upr.locator('[data-takeday]').count() == 0, f'{label} takings: a future pickup day shows Upcoming and no Reconcile')
     # takings for this week's day: close orders, count, mismatch, note, reconcile
-    await pg.evaluate("__demo.store().getEvent('E1').cutoff = new Date(Date.now() - 1000).toISOString()")
     await pg.click('[data-sub="r:recon"]'); await pg.click('[data-period=thismonth]'); await pg.locator('[data-takeday=E1]:visible').click()
     check(await pg.inner_text('#t-exp-val') == '$11.50' and 'Net sales' in await pg.inner_text('#reports-body') and '$11.50' in await pg.inner_text('#reports-body'), f'{label} takings: Expected payout starts at the net takings')
     await pg.fill('#t-rec', '10.25')
@@ -570,7 +569,7 @@ async def run(p, w, h, mobile):
     await summary_ok('reopen reconciliation', ['reopen-reason'], '#reopen-yes')
     await pg.fill('#reopen-reason', 'Counted the payout twice'); await pg.click('#reopen-yes'); await pg.wait_for_timeout(100)
     await pg.wait_for_timeout(250); rt2 = await pg.inner_text('#reports-body')
-    check((await pg.evaluate("document.querySelector('#toast').textContent")).endswith(' reopened.') and await pg.locator('#take-save').count() == 1 and 'Counted the payout twice' in rt2 and 'Olivia Brandt reopened this' in rt2, f'{label} takings: reopened with the reason logged and shown, and the day can be entered again {rt2[:300]!r}')
+    check((await pg.evaluate("document.querySelector('#toast').textContent")).startswith('✓ Day reopened: ') and await pg.locator('#take-save').count() == 1 and 'Counted the payout twice' in rt2 and 'Olivia Brandt reopened this' in rt2, f'{label} takings: reopened with the reason logged and shown, and the day can be entered again {rt2[:300]!r}')
     check(await pg.input_value('#t-rec') == '' and await pg.locator('#tn-note').count() == 0, f'{label} takings: reopening clears the received amount and the reason for difference')
     await pg.fill('#t-rec', '11.00'); await pg.fill('#tn-note', 'Counted again'); await pg.click('#take-save'); await pg.wait_for_timeout(100)
     rt3 = await pg.inner_text('#reports-body')
@@ -585,7 +584,7 @@ async def run(p, w, h, mobile):
     dt = await pg.inner_text('#office-body')
     check('5% off 6 or more items' in dt, f'{label} discounts: the row shows the rule')
     await pg.click('[data-set-edit=disc]'); await pg.fill('#d-pct', '60'); await pg.click('#disc-save')
-    check('The % off must be a whole number from 1 to 50.' in await pg.inner_text('#office-body'), f'{label} discounts: bad percent gives a plain message')
+    check('Enter a whole number from 1 to 50 for % off.' in await pg.inner_text('#office-body'), f'{label} discounts: bad percent gives a plain message')
     await pg.click('[data-sub="o:menu"]'); await pg.click('[data-sub="o:settings"]')
     check('The % off' not in await pg.inner_text('#office-body'), f'{label} discounts: the plain message is gone after changing tab')
     await pg.click('[data-set-edit=disc]'); await pg.fill('#d-pct', '60'); await pg.click('#disc-save'); await pg.fill('#d-pct', '60')
@@ -619,7 +618,7 @@ async def run(p, w, h, mobile):
     await pg.click('[data-sub="o:menu"]'); await pg.select_option('#o-date', 'E3')
     await set_all_active(True)
     await pg.click('[data-sub="o:dates"]'); await pg.click('[data-announce=E3]')
-    check('now open for orders' in await pg.evaluate("document.querySelector('#toast').textContent"), f'{label} office: announce works once checks pass')
+    check('Day published: ' in await pg.evaluate("document.querySelector('#toast').textContent"), f'{label} office: announce works once checks pass')
     # Maintain pickup days: Add a pickup day, one Edit per row, row actions inside the opened row
     await pg.click('[data-sub="o:dates"]') if not await pg.locator('[data-day-add]').count() else None
     check(await pg.locator('[data-day-add]').inner_text() == 'Add a pickup day' and await pg.locator('#office-body tbody tr:not(.panelrow) .btn').count() == await pg.locator('#office-body tbody tr:not(.panelrow)').count(), f'{label} pickup days: Add a pickup day, and one button (Edit) per row')
@@ -774,6 +773,7 @@ async def run(p, w, h, mobile):
     await nav('reports'); await pg.click('[data-sub="r:recon"]'); await pg.wait_for_timeout(100)
     rcn = await pg.inner_text('#reports-body')
     check(re.search(r'Store credit owed at [A-Z][a-z]{2} \d+, \d{4}: \$\d+\.\d\d', rcn) is not None, f'{label} credit: Reports show the store credit owed to customers')
+    await pg.evaluate("__setPretend(new __RealDate(2026,11,24,20).getTime()); __demo.go('reports')"); await pg.wait_for_timeout(100); await pg.click('[data-sub="r:recon"]')
     await pg.locator('[data-takeday=E2]:visible').first.click(); await pg.wait_for_timeout(100)
     rcn2 = re.sub(r'\s+', ' ', await pg.inner_text('#reports-body'))
     check('Card' in rcn2 and 'Store credit' in rcn2 and 'Paid with' in rcn2, f'{label} credit: the reconciliation shows the Card and Store credit split and how each order was paid')
@@ -833,9 +833,9 @@ async def qa3(p):
         tx = await pg.evaluate("document.querySelector('#office-body').textContent")
         check('ORD-2026-0007' in tx and 'ORD-2026-0009' not in tx and 'ORD-2026-0001' not in tx and await pg.locator('#office-body .alert.err').count() == 0, f'owner Orders: From/To accepts {lbl}')
     await pg.fill('#o-from', 'Dec 20, 2026'); await pg.press('#o-from', 'Tab'); await pg.fill('#o-to', 'Dec 13, 2026'); await pg.press('#o-to', 'Tab'); await pg.wait_for_timeout(80)
-    check(await pg.locator('#office-body .alert.err').count() == 1 and 'The From date must be before the To date.' in await pg.inner_text('#office-body') and 'orders.' not in await pg.inner_text('#office-body'), f'owner Orders: From after To gives one error and nothing else {(await pg.inner_text("#office-body"))[-200:]!r}')
+    check(await pg.locator('#office-body .alert.err').count() == 1 and 'Enter a From date before the To date.' in await pg.inner_text('#office-body') and 'orders.' not in await pg.inner_text('#office-body'), f'owner Orders: From after To gives one error and nothing else {(await pg.inner_text("#office-body"))[-200:]!r}')
     await pg.fill('#o-from', 'Jan 1, 2020'); await pg.press('#o-from', 'Tab'); await pg.fill('#o-to', 'Jan 2, 2020'); await pg.press('#o-to', 'Tab'); await pg.wait_for_timeout(80)
-    check('None.' in await pg.inner_text('#office-body'), f'owner Orders: an empty period says None. {(await pg.inner_text("#office-body"))[-200:]!r}')
+    check('None in this period.' in await pg.inner_text('#office-body') and await pg.locator('#office-body .tile').count() == 7, f'owner Orders: an empty period says None in this period. with seven tiles')
     await pg.click('[data-go=reports]'); await pg.wait_for_timeout(100)
     for k in ('thismonth',):
         await pg.fill('#r-from', '12/1/2026'); await pg.press('#r-from', 'Tab'); await pg.fill('#r-to', '2026-12-31'); await pg.press('#r-to', 'Tab'); await pg.wait_for_timeout(100)

@@ -72,7 +72,7 @@ async def round7(b):
         await owner(pg, 'office'); await open_all(pg); await scan(pg, f'{w} owner Orders', heads)
         await owner(pg, 'admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('#sec-past > summary'); await pg.locator('[data-day-edit=E0]').click(); await pg.wait_for_timeout(120)
         await scan(pg, f'{w} Maintain pickup days, closed day open', heads)
-        await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]'); await pg.locator('[data-takeday=E1]:visible').first.click(); await pg.wait_for_timeout(120)
+        await pretend(pg, 2026, 11, 20); await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'new').forEach(o => { o.status = 'collected'; o.collectedAt = new Date().toISOString() })"); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]'); await pg.locator('[data-takeday=E1]:visible').first.click(); await pg.wait_for_timeout(120)
         await scan(pg, f'{w} Reconciliation', heads)
         await owner(pg, 'users'); await scan(pg, f'{w} Maintain users', heads)
         check('Action' not in heads, f'{w}: every action column is headed "Actions" {sorted(set(heads))}')
@@ -132,7 +132,7 @@ async def round7(b):
     await row.locator('button', has_text=re.compile(r'^Reopen Dec')).click(); await pg.wait_for_timeout(150)
     check(await pg.locator('#reopen-reason').is_visible(), 'pickup days: Reopen goes to the reopen dialog')
     await pg.fill('#reopen-reason', 'Wrong payout'); await pg.click('#reopen-yes'); await pg.wait_for_timeout(150)
-    check((await text(pg, '#toast')) == '✓ Dec 5 reopened.', f'reopen toast names what happened only {await text(pg, "#toast")!r}')
+    check((await text(pg, '#toast')) == '✓ Day reopened: Saturday Loaf Day, Dec 5.', f'reopen toast names what happened only {await text(pg, "#toast")!r}')
     await ctx.close()
     # P1 Counter's pickup-day field sits where Kitchen's and Packing's do; P2 tile numbers line up; Expand all sits below the Period filters
     ctx, pg, logs = await fresh(b); tops = []
@@ -283,7 +283,7 @@ async def round8(b):
     check('Waiting for pickup' in dt and 'Ready for pickup' not in dt and 'back to Waiting for pickup' in tt, f'owner Undo on a past day: dialog and toast say Waiting for pickup {dt!r} {tt!r}')
     await ctx.close()
     # R4 the Reconciliation row button reads Reconcile; R5 deductions with a minus; polish a b c d e
-    ctx, pg, logs = await fresh(b); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
+    ctx, pg, logs = await fresh(b); await owner(pg, 'reports'); await pretend(pg, 2026, 11, 20); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
     btns = await pg.evaluate("[...document.querySelectorAll('#reports-body [data-takeday]')].filter(x => x.getClientRects().length && x.closest('tr,.drow')).map(x => x.textContent)")
     check('View' not in btns and 'Reconcile' in btns, f'Reconciliation rows: Reconcile, not View {btns}')
     check(await pg.locator('#reports-body h3', has_text='By pickup day').count() == 0, 'Payment reconciliation: one heading')
@@ -437,9 +437,117 @@ async def round9(b):
     check(int(n) == items, f'change log: the count matches the entries listed ({n} vs {items})')
     await ctx.close()
 
+async def round10(b):
+    TOAST_DAY = r'^✓ Day (reconciled|closed|reopened): [A-Z][A-Za-z ]+, [A-Z][a-z]{2} \d{1,2}\.$'
+    # R1 owner Orders on an empty period: seven zero tiles, the summary says None in this period. once and no second None.
+    for w in (1280, 390):
+        ctx, pg, logs = await fresh(b, w=w); await owner(pg, 'office')
+        await pg.fill('#o-from', 'Jan 1, 2020'); await pg.press('#o-from', 'Tab'); await pg.fill('#o-to', 'Jan 2, 2020'); await pg.press('#o-to', 'Tab'); await pg.wait_for_timeout(100)
+        tiles = await pg.evaluate("[...document.querySelectorAll('#office-body .tile')].map(t => t.querySelector('.tn').textContent)")
+        ot = await pg.inner_text('#office-body')
+        check(tiles == ['0'] * 7, f'{w} owner Orders, empty period: seven tiles showing zeros {tiles}')
+        check((await pg.inner_text('#office-body [data-ic=summary]')).strip() == 'None in this period.' and ot.count('None in this period.') == 1 and 'None.' not in ot, f'{w} owner Orders, empty period: one "None in this period." and no second None. {ot[-160:]!r}')
+        await ctx.close()
+    # R2 the Reconcile panel: field groups 16px apart, the Expected payout value never touches the next label
+    for w in (1280, 390):
+        ctx, pg, logs = await as_owner_past(b, w)
+        await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'new').forEach(o => { o.status = 'collected'; o.collectedAt = new Date().toISOString() })")
+        await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]'); await pg.locator('[data-takeday=E1]:visible').first.click(); await pg.wait_for_timeout(100)
+        gaps = await pg.evaluate("[...document.querySelector('#rec .recform').children].filter(e => e.tagName !== 'H4' && e.getBoundingClientRect().height > 0).map(e => e.getBoundingClientRect()).reduce((a, r, i, l) => i ? a.concat(Math.round(r.top - l[i - 1].bottom)) : a, [])")
+        g2 = await pg.evaluate("Math.round(document.querySelector('label[for=t-rec]').getBoundingClientRect().top - document.querySelector('#t-exp-val').getBoundingClientRect().bottom)")
+        check(gaps and all(g == 16 for g in gaps) and g2 == 16, f'{w} Reconcile panel: field groups 16px apart {gaps}, value to next label {g2}')
+        # POLISH words, not dashes
+        cells = await pg.evaluate("[...document.querySelectorAll('#reports-body td, #reports-body .d3, #bar-diff')].filter(e => e.getClientRects().length).map(e => e.textContent.trim())")
+        check(not [c for c in cells if c == '-' or c.endswith(': -') or ' -;' in c or c.endswith(' -')], f'{w} Reconciliation: no "-" placeholders {[c for c in cells if "-" in c][:6]}')
+        check(any('not yet received' in c.lower() for c in cells) and any(c == 'Not refunded' for c in cells), f'{w} Reconciliation: "Not yet received" and "Not refunded" in words')
+        exp = await pg.evaluate("Number(document.querySelector('#t-exp-val').textContent.replace(/[^0-9.]/g, ''))")
+        await pg.fill('#t-rec', f'{exp:.2f}'); await pg.click('#take-save'); await pg.wait_for_timeout(150)
+        tt = await text(pg, '#toast')
+        check(re.match(TOAST_DAY, tt) is not None and tt.startswith('✓ Day reconciled: Saturday Loaf Day, Dec 19.'), f'{w} toast: Day reconciled: <name>, <Mon d>. {tt!r}')
+        await pg.locator('#rec button', has_text='Close day').click(); await pg.wait_for_timeout(120)
+        await pg.click('#daysum-panel [data-closeday=E1]'); await pg.click('[data-closeday-yes=E1]'); await pg.wait_for_timeout(150)
+        tt = await text(pg, '#toast')
+        check(tt == '✓ Day closed: Saturday Loaf Day, Dec 19.', f'{w} toast: Day closed names the day the same way {tt!r}')
+        # Maintain menu for a closed day: no live availability pills
+        await owner(pg, 'admin'); await pg.click('[data-sub="o:menu"]'); await pg.select_option('#o-date', 'E1'); await pg.wait_for_timeout(100)
+        check(await pg.locator('#office-body table .pill').count() == 0, f'{w} Maintain menu, closed day: no live availability pills')
+        await ctx.close()
+    # Maintain menu for a past day that is still open to changes: no live availability pills either
+    ctx, pg, logs = await as_owner_past(b); await owner(pg, 'admin'); await pg.click('[data-sub="o:menu"]'); await pg.select_option('#o-date', 'E1'); await pg.wait_for_timeout(100)
+    check(await pg.locator('#office-body table .pill').count() == 0 and await pg.locator('#office-body table').count() == 1, 'Maintain menu, past day: no live availability pills')
+    await pg.select_option('#o-date', 'E2'); await pg.wait_for_timeout(80)
+    check(await pg.locator('#office-body table .pill').count() >= 1, 'Maintain menu, upcoming day: availability pills stay')
+    await ctx.close()
+    # Reconcile not offered on future days: the row says Upcoming, and the script refuses
+    for w in (1280, 390):
+        ctx, pg, logs = await fresh(b, w=w); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]'); await pg.wait_for_timeout(80)
+        sel = '#rec-E2' if w == 1280 else '#recl-E2'
+        row = pg.locator(sel)
+        check(await row.locator('[data-takeday]').count() == 0 and 'Upcoming' in await row.inner_text(), f'{w} Reconciliation: a future day shows Upcoming and no Reconcile {await row.inner_text()!r}')
+        await ctx.close()
+    ctx, pg, logs = await fresh(b)
+    res = await pg.evaluate("(() => { const st = __demo.store(); st.orders.filter(o => o.eventId === 'E2' && o.status === 'new').forEach(o => { o.status = 'cancelled' }); st.getEvent('E2').cutoff = new Date(Date.now() - 1000).toISOString(); const r = Core.runSync(Core.reconcileGen(st, {eventId: 'E2', actor: '" + OWNER + "', expectedCents: 0, receivedCents: 0, note: ''}, {now: Date.now}), {waitLock(){}, releaseLock(){}}); return r.ok ? 'ok' : r.message })()")
+    check(res != 'ok' and 'after the pickup day' in res, f'script: a future day cannot be reconciled ({res})')
+    await ctx.close()
+    # reopen toast names the day the same way
+    ctx, pg, logs = await fresh(b); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
+    await pg.locator('[data-takeday=E0]:visible').first.click(); await pg.wait_for_timeout(100)
+    await pg.fill('#reopen-reason', 'Counted twice'); await pg.click('#reopen-yes'); await pg.wait_for_timeout(150)
+    tt = await text(pg, '#toast')
+    check(re.match(TOAST_DAY, tt) is not None and 'Day reopened' in tt, f'toast: Day reopened names the day the same way {tt!r}')
+    check((await pg.inner_text('#reports-body h2')).strip() == 'Reconciliation' and (await pg.inner_text('[data-sub="r:recon"]')).strip() == 'Reconciliation', 'Reconciliation: the sub-tab and heading use the same name')
+    await ctx.close()
+    # unchanged volume discount; field errors start with Enter or Select
+    ctx, pg, logs = await fresh(b); await owner(pg, 'admin'); await pg.click('[data-sub="o:settings"]')
+    await pg.click('[data-set-edit=disc]'); await pg.click('#disc-save'); await pg.wait_for_timeout(120)
+    check(await text(pg, '#toast') == '✓ No changes to save.', f'volume discount: an unchanged save says No changes to save. {await text(pg, "#toast")!r}')
+    await pg.click('[data-set-edit=disc]'); await pg.fill('#d-pct', '60'); await pg.fill('#d-min', '1'); await pg.click('#disc-save'); await pg.wait_for_timeout(120)
+    fe = await pg.evaluate("[...document.querySelectorAll('#office-body [data-ic=field-error]')].map(e => e.textContent)")
+    check('Enter a whole number from 1 to 50 for % off.' in fe and all(re.match(r'^(Enter|Select) ', x) for x in fe), f'field errors start with Enter or Select {fe}')
+    await owner(pg, 'reports'); await pg.fill('#r-from', 'Dec 20, 2026'); await pg.press('#r-from', 'Tab'); await pg.fill('#r-to', 'Dec 10, 2026'); await pg.press('#r-to', 'Tab'); await pg.wait_for_timeout(100)
+    fe = await pg.evaluate("[...document.querySelectorAll('#reports-body [data-ic=field-error]')].map(e => e.textContent)")
+    check(fe == ['Enter a From date before the To date.'], f'reports: From after To says "Enter a From date before the To date." {fe}')
+    # last active in words
+    await owner(pg, 'users'); await pg.click('[data-invite-open]'); await pg.fill('#u-name', 'Priya Nair'); await pg.fill('#u-email', 'priya.nair@example.com'); await pg.check('#u-role-packing'); await pg.click('#send-invite'); await pg.wait_for_timeout(120)
+    await pg.click('[data-user-edit="priya.nair@example.com"]'); await pg.wait_for_timeout(80)
+    ut = await pg.inner_text('#users-body')
+    check('Last active: Never' in ut and 'Last active: -' not in ut, 'users: a user who never signed in shows Last active: Never')
+    await ctx.close()
+    # Publish errors sit inside the edit form
+    ctx, pg, logs = await fresh(b); await owner(pg, 'admin'); await pg.click('[data-sub="o:dates"]'); await pg.click('[data-day-add]')
+    await pg.fill('#dd-name', 'Sunday Bake'); await pg.fill('#dd-pickup', 'Dec 27, 2026'); await pg.fill('#dd-cutoff', 'Dec 26, 2026, 10:00 am'); await pg.locator('#dd-panel .btn:not(.ghost)').click(); await pg.wait_for_timeout(120)
+    nid = await pg.evaluate("__demo.store().events.filter(e => e.name === 'Sunday Bake')[0].id")
+    await pg.click(f'[data-day-edit={nid}]'); await pg.click(f'[data-announce={nid}]'); await pg.wait_for_timeout(120)
+    check(await pg.locator('#dd-panel [data-ic=error-summary]').count() == 1 and await pg.locator('[data-ic=error-summary]').count() == 1, 'Publish: the error summary sits inside the edit form')
+    await ctx.close()
+    # Place order keeps one label; notes on checkout and confirmation
+    ctx, pg, logs = await fresh(b)
+    labels = [await pg.inner_text('#place')]
+    await pg.click('[data-inc]'); labels.append(await pg.inner_text('#place'))
+    await pg.fill('#f-name', 'Maya Torres'); await pg.fill('#f-email', 'maya@example.com'); await pg.fill('#f-notes', 'Please slice the rye.')
+    await pg.locator('input[name=slot]:not([disabled])').first.click(); labels.append(await pg.inner_text('#place'))
+    await pg.click('#place'); labels.append(await pg.evaluate("(document.querySelector('#place') || {}).textContent || 'Place order'")); await pg.wait_for_timeout(1300)
+    check(set(x.strip() for x in labels) == {'Place order'}, f'Place order keeps one label {labels}')
+    check('Please slice the rye.' in await pg.inner_text('#checkout-body'), 'checkout: shows the customer notes')
+    await pg.click('[data-checkout=paid]'); await pg.wait_for_timeout(1300)
+    check('Please slice the rye.' in await pg.inner_text('#confirm'), 'confirmation: shows the customer notes')
+    await ctx.close()
+    # typing a far-off pretend date rebuilds the sample data, like ?today=
+    ctx, pg, logs = await fresh(b); await pg.click('#demo-tools summary')
+    await pg.fill('#pretend', 'Jun 15, 2027'); await pg.press('#pretend', 'Tab'); await pg.wait_for_timeout(300)
+    near = await pg.evaluate("__demo.store().events.filter(e => e.pickup > Date.now() && e.pickup < Date.now() + 14 * 864e5).length")
+    opn = await pg.locator('input[data-event]:not([disabled])').count()
+    check(near >= 1 and opn >= 1 and not logs, f'pretend: a far-off typed date rebuilds the sample data ({near} days near, {opn} open) {logs}')
+    await pg.click('#pretend-reset'); await pg.wait_for_timeout(300)
+    near = await pg.evaluate("__demo.store().events.filter(e => e.pickup > Date.now() && e.pickup < Date.now() + 14 * 864e5).length")
+    check(near >= 1, f'pretend: Use real date rebuilds the sample data again ({near})')
+    await ctx.close()
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
+        if os.environ.get('ONLY_ROUND10'):
+            await round10(b); await b.close(); print(f'{len(fails)} failed' if fails else 'acceptance: all ok'); raise SystemExit(1 if fails else 0)
         if os.environ.get('ONLY_ROUND9'):
             await round9(b); await b.close(); print(f'{len(fails)} failed' if fails else 'acceptance: all ok'); raise SystemExit(1 if fails else 0)
         if os.environ.get('ONLY_ROUND8'):
@@ -468,7 +576,7 @@ async def main():
         check('Enter the date, like Dec 30, 2026.' in await text(pg, '#office-body'), 'orders: one wording for a bad date')
         await pg.fill('#o-from', 'Jan 1, 2020'); await pg.press('#o-from', 'Tab'); await pg.fill('#o-to', 'Jan 2, 2020'); await pg.press('#o-to', 'Tab'); await pg.wait_for_timeout(80)
         ot = await pg.inner_text('#office-body')
-        check('None in this period.' in ot and 'None.' in ot, f'orders: an empty period has a summary and None. {ot[:200]!r}')
+        check('None in this period.' in ot and await pg.locator('#office-body .tile').count() == 7, f'orders: an empty period has a summary and seven tiles {ot[:200]!r}')
         await ctx.close()
         # a past day with orders still waiting shows a Check on Orders and the reconciliation row; links open the exact row
         ctx, pg, logs = await fresh(b); await owner(pg, 'office'); await pretend(pg, 2026, 11, 20)
@@ -580,7 +688,7 @@ async def main():
         await ctx.close()
         # Reconcile panel opens inside its row with a standard heading; closed days reopen with a reason
         for w, where in [(1280, 'tr.panelrow'), (390, '.dlist')]:
-            ctx, pg, logs = await fresh(b, w=w); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
+            ctx, pg, logs = await fresh(b, w=w); await owner(pg, 'reports'); await pretend(pg, 2026, 11, 20); await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'new').forEach(o => { o.status = 'collected'; o.collectedAt = new Date().toISOString() })"); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
             await pg.locator('[data-takeday=E1]:visible').first.click(); await pg.wait_for_timeout(150)
             inside = await pg.evaluate("(w) => { const r = document.querySelector('#rec'); const row = r && (r.closest('tr.panelrow') ? r.closest('tr.panelrow').previousElementSibling : r.previousElementSibling); return !!r && !!r.closest(w) && !!row && /^recl?-E1$/.test(row.id) && r.querySelector('h3').textContent.startsWith('Reconcile ') && document.querySelectorAll('#rec').length === 1 }", where)
             check(inside, f'{w}px: the Reconcile panel opens directly under its row with a Reconcile heading')
@@ -589,7 +697,7 @@ async def main():
         ctx, pg, logs = await fresh(b); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
         await pg.locator('[data-takeday=E0]:visible').first.click(); await pg.wait_for_timeout(100)
         await pg.fill('#reopen-reason', 'Counted twice'); await pg.click('#reopen-yes'); await pg.wait_for_timeout(150)
-        check((await text(pg, '#toast')) == '✓ Dec 5 reopened.' and await pg.locator('#t-rec').count() == 1, 'reconciled day: Reopen with a reason opens the amounts again')
+        check((await text(pg, '#toast')) == '✓ Day reopened: Saturday Loaf Day, Dec 5.' and await pg.locator('#t-rec').count() == 1, 'reconciled day: Reopen with a reason opens the amounts again')
         await ctx.close()
         ctx, pg, logs = await fresh(b); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
         await pg.evaluate("(() => { const s = __demo.store(); const e = s.getEvent('E0'); e.status = 'done'; e.closedAt = new Date().toISOString(); e.summary = { orders: 1, sold: 1, collected: 1, notCollected: 0, waiting: 0, wasteCents: 0, netSalesCents: 100, cardNetCents: 100, creditNetCents: 0 }; })()")
@@ -603,7 +711,7 @@ async def main():
         await ctx.close()
         # one date style per screen at every width: Reports uses "Dec 19, 2026" everywhere, with or without a day open
         for w in (1280, 1024, 390):
-            ctx, pg, logs = await fresh(b, w=w); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
+            ctx, pg, logs = await fresh(b, w=w); await owner(pg, 'reports'); await pretend(pg, 2026, 11, 20); await pg.evaluate("__demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'new').forEach(o => { o.status = 'collected'; o.collectedAt = new Date().toISOString() })"); await owner(pg, 'reports'); await pg.click('[data-sub="r:recon"]')
             await pg.locator('[data-takeday=E1]:visible').first.click(); await pg.wait_for_timeout(150)
             rt = await text(pg, '#reports-body')
             check(re.search(r'\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d', rt) is None, f'{w}px reports: one date style (no weekday dates) {re.findall(r"[A-Z][a-z]{2}, [A-Z][a-z]{2} .{0,8}", rt)[:2]}')
@@ -611,6 +719,7 @@ async def main():
         await round7(b)
         await round8(b)
         await round9(b)
+        await round10(b)
         await b.close()
     print(f'{len(fails)} failed' if fails else 'acceptance: all ok')
     raise SystemExit(1 if fails else 0)

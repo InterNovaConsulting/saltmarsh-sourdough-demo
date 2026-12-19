@@ -39,6 +39,9 @@ async def NS(pg, name=None):
     if (await tg.get_attribute('aria-expanded')) != 'true': await tg.click()
     await pg.locator(row + ' + tr.panelrow [data-act=noshow]' if name else 'tr.panelrow [data-act=noshow]').first.click()
 async def DAY(pg):
+    # only a pickup day that has come can be reconciled: pretend it is the day after, with every order handed over
+    await pg.evaluate("__setPretend(new __RealDate(2026,11,20,20).getTime()); __demo.store().orders.filter(o => o.eventId === 'E1' && o.status === 'new').forEach(o => { o.status = 'collected'; o.collectedAt = new Date().toISOString() }); __demo.go('reports')"); await pg.wait_for_timeout(120)
+    if await pg.locator('[data-sub="r:recon"]').count(): await pg.click('[data-sub="r:recon"]')
     if not await pg.locator('#t-rec').count(): await pg.locator('[data-takeday=E1]:visible').first.click()
 async def FILL(pg,sel,v):
     if await pg.locator(sel).count(): await pg.fill(sel,v)

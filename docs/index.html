@@ -111,7 +111,7 @@ input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true]{b
 .bakestep{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}.bakestep .fe{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}table.g td .bakestep .btn{width:auto;padding:0 var(--s3);flex:none;font-size:var(--fs-body)}table.g td .bakestep input{width:64px;flex:none}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-field-field)}.pair.three{grid-template-columns:repeat(3,1fr)}.pair .field input,.pair .field select{max-width:none}@media(max-width:640px){.pair{grid-template-columns:1fr}}
 .half{max-width:320px}.dtab{display:block}.dlist{display:none}.drow{font:inherit;color:var(--ink);text-align:left;background:#fff;border:1px solid var(--a35);border-radius:8px;padding:var(--s3) var(--s4);min-height:44px;cursor:pointer;display:flex;flex-direction:column;gap:var(--s2);width:100%}.drow.sel{border:2px solid var(--navy);background:var(--a15)}.drow .btn{align-self:flex-start}.drow .d1,.drow .d2{display:flex;justify-content:space-between;align-items:center;gap:var(--s3)}.drow .d2{justify-content:flex-start}.drow .amt{font-family:'Open Sans',sans-serif;font-variant-numeric:lining-nums tabular-nums}.sub{display:block;font-size:var(--fs-small);color:rgba(0,0,0,.7)}.dif{display:block;font-size:var(--fs-small);text-align:right;margin-top:var(--s1)}.takenline{margin:0}.stickybar{position:sticky;bottom:0;z-index:5;background:#fff;border:1px solid var(--a35);border-radius:8px;padding:var(--s3) var(--s4);display:flex;gap:var(--s4);align-items:center;justify-content:space-between;box-shadow:0 -2px 8px rgba(17,29,54,.12)}@media(max-width:640px){.subtabs.periods{grid-template-columns:repeat(6,1fr)}.subtabs.periods .subtab{grid-column:span 2;padding:var(--s2) var(--s1)}.subtabs.periods .subtab:nth-child(4){grid-column:2/4}.subtabs.periods .subtab:nth-child(5){grid-column:4/6}}@media(max-width:759px){
-table.g .roles{grid-template-columns:1fr;gap:var(--s1,4px)}.dtab{display:none}.dlist{display:flex;flex-direction:column;gap:var(--s2)}}.offer{background:var(--stardust);border:0;border-left:6px solid var(--nebula);border-radius:8px;padding:var(--s3) var(--s4);color:var(--nebula)}.offer b{color:var(--nebula)}.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s2)}.steps li{display:flex;gap:var(--s2);align-items:center}.steps .mk{width:24px;text-align:center;color:var(--teal);font-weight:700}.steps li.cur{font-weight:700}.steps li.todo{color:rgba(0,0,0,.7)}.sm{display:none}@media(max-width:640px){.lg{display:none}.sm{display:inline}}.pay-opts{display:grid;gap:var(--s2)}.pay-opts label{display:flex;align-items:center;gap:var(--s3);border:1px solid var(--a35);border-radius:8px;background:#fff;padding:var(--s3) var(--s4);cursor:pointer}.card.form{display:flex;flex-direction:column;gap:var(--gap-field-field)}.card.lines{display:flex;flex-direction:column;gap:var(--s2)}.periods .subtab{font-size:var(--fs-hint);height:44px}
+table.g .roles{grid-template-columns:1fr;gap:var(--s1,4px)}.dtab{display:none}.dlist{display:flex;flex-direction:column;gap:var(--s2)}}.offer{background:var(--stardust);border:0;border-left:6px solid var(--nebula);border-radius:8px;padding:var(--s3) var(--s4);color:var(--nebula)}.offer b{color:var(--nebula)}.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s2)}.steps li{display:flex;gap:var(--s2);align-items:center}.steps .mk{width:24px;text-align:center;color:var(--teal);font-weight:700}.steps li.cur{font-weight:700}.steps li.todo{color:rgba(0,0,0,.7)}.sm{display:none}@media(max-width:640px){.lg{display:none}.sm{display:inline}}.pay-opts{display:grid;gap:var(--s2)}.pay-opts label{display:flex;align-items:center;gap:var(--s3);border:1px solid var(--a35);border-radius:8px;background:#fff;padding:var(--s3) var(--s4);cursor:pointer}.card.form{display:flex;flex-direction:column;gap:var(--gap-field-field)}.recform{display:flex;flex-direction:column;gap:var(--gap-field-field)}#take-warn:empty{display:none}.card.lines{display:flex;flex-direction:column;gap:var(--s2)}.periods .subtab{font-size:var(--fs-hint);height:44px}
 table.g tr.tot td{font-weight:700;background:var(--stardust)}
 .pill.available,.pill.open{background:var(--a15);color:var(--teal);border-color:var(--teal)}
 .pill.low{background:var(--gold20);color:var(--navy);border-color:var(--gold)}
@@ -352,7 +352,7 @@ var Core = (function () {
     var errs = [];
     var name = String(req.name || '').trim();
     if (!name) errs.push({ field: 'name', message: 'Enter your name.' });
-    else if (name.length > MAX_NAME) errs.push({ field: 'name', message: 'Shorten your name to ' + MAX_NAME + ' letters or fewer.' });
+    else if (name.length > MAX_NAME) errs.push({ field: 'name', message: 'Enter a name of ' + MAX_NAME + ' letters or fewer.' });
     var email = String(req.email || '').trim();
     if (!email) errs.push({ field: 'email', message: 'Enter your email.' });
     else if (!EMAIL_RE.test(email)) errs.push({ field: 'email', message: 'Enter a valid email, like name@example.com.' });
@@ -360,8 +360,8 @@ var Core = (function () {
     var slotOk = false;
     for (var i = 0; i < slots.length; i++) if (slots[i].label === req.slot) slotOk = true;
     if (!req.slot) errs.push({ field: 'slot', message: 'Select a pickup time.' });
-    else if (!slotOk) errs.push({ field: 'slot', message: 'That pickup time is not on offer for this pickup day. Choose another.' });
-    if (String(req.notes || '').length > MAX_NOTES) errs.push({ field: 'notes', message: 'Shorten your note to ' + MAX_NOTES + ' characters or fewer.' });
+    else if (!slotOk) errs.push({ field: 'slot', message: 'Select a pickup time on offer for this pickup day.' });
+    if (String(req.notes || '').length > MAX_NOTES) errs.push({ field: 'notes', message: 'Enter a note of ' + MAX_NOTES + ' characters or fewer.' });
     var lines = req.lines || [], any = false, seen = {};
     for (var j = 0; j < lines.length; j++) {
       var l = lines[j], q = l.qty;
@@ -372,7 +372,7 @@ var Core = (function () {
       if (seen[l.sku]) { errs.push({ field: 'items', message: '' + m.name + ' appears twice. Combine it into one line.' }); continue; }
       seen[l.sku] = true;
       if (typeof q !== 'number' || q !== Math.floor(q) || q < 0) { errs.push({ field: 'items', sku: l.sku, message: 'Enter a whole number for ' + m.name + '.' }); continue; }
-      if (q > m.maxPerOrder) { errs.push({ field: 'items', sku: l.sku, message: 'Max per order for ' + m.name + ' is ' + m.maxPerOrder + '. Lower the number.' }); continue; }
+      if (q > m.maxPerOrder) { errs.push({ field: 'items', sku: l.sku, message: 'Enter ' + m.maxPerOrder + ' or fewer for ' + m.name + ' (Max per order).' }); continue; }
       any = true;
     }
     if (!any && !errs.some(function (e) { return e.field === 'items'; })) errs.push({ field: 'items', message: 'Select at least one item.' });
@@ -696,7 +696,7 @@ var Core = (function () {
       if (!rl) probs.push({ field: 'role', message: 'Select at least one role.' });
       if (probs.length) return { ok: false, message: probs[0].message, field: probs[0].field, problems: probs };
       u = findUser(users, email);
-      if (u && u.status !== 'removed') return { ok: false, field: 'email', message: '' + u.email + ' already has access. Use Edit instead.' };
+      if (u && u.status !== 'removed') return { ok: false, field: 'email', message: 'Enter another email. ' + u.email + ' already has access.' };
       if (u) { u.name = safeCell(name); u.roles = rl; delete u.role; u.status = 'invited'; u.lastActive = ''; return { ok: true, user: u, message: 'User added: ' + u.name + '.' }; }
       u = { name: safeCell(name), email: email, roles: rl, status: 'invited', lastActive: '' };
       users.push(u);
@@ -805,7 +805,7 @@ var Core = (function () {
     if (!row) return { ok: false, code: 'NOT_FOUND', message: 'Nobody has ordered that item for this pickup day.' };
     var n = Number(req.baked);
     if (req.baked === '' || req.baked == null || !isFinite(n) || n !== Math.floor(n) || n < 0 || n > row.qty)
-      return { ok: false, code: 'VALUE', message: 'Baked must be a whole number from 0 to ' + row.qty + '.' };
+      return { ok: false, code: 'VALUE', message: 'Enter a whole number from 0 to ' + row.qty + ' for Baked.' };
     yield { op: 'write', what: 'saves how many are baked' };
     store.setBaked(req.eventId, req.sku, n);
     return { ok: true, baked: n, qty: row.qty, status: bakeStatus(row.qty, n) };
@@ -869,14 +869,14 @@ var Core = (function () {
   /** Plain plain message, or '' when the discount rule is fine. */
   function discountProblems(r) {
     var p = Number(r.percent), n = Number(r.minItems), out = [];
-    if (r.percent === '' || r.percent == null || !isFinite(p) || p !== Math.floor(p) || p < 1 || p > 50) out.push({ field: 'percent', message: 'The % off must be a whole number from 1 to 50.' });
-    if (r.minItems === '' || r.minItems == null || !isFinite(n) || n !== Math.floor(n) || n < 2 || n > 99) out.push({ field: 'minItems', message: 'The number of items must be a whole number, 2 or more.' });
+    if (r.percent === '' || r.percent == null || !isFinite(p) || p !== Math.floor(p) || p < 1 || p > 50) out.push({ field: 'percent', message: 'Enter a whole number from 1 to 50 for % off.' });
+    if (r.minItems === '' || r.minItems == null || !isFinite(n) || n !== Math.floor(n) || n < 2 || n > 99) out.push({ field: 'minItems', message: 'Enter a whole number from 2 to 99 for the number of items.' });
     return out;
   }
   function checkDiscountRule(r) {
     var p = Number(r.percent), n = Number(r.minItems);
-    if (r.percent === '' || r.percent == null || !isFinite(p) || p !== Math.floor(p) || p < 1 || p > 50) return 'The % off must be a whole number from 1 to 50.';
-    if (r.minItems === '' || r.minItems == null || !isFinite(n) || n !== Math.floor(n) || n < 2 || n > 99) return 'The number of items must be a whole number, 2 or more.';
+    if (r.percent === '' || r.percent == null || !isFinite(p) || p !== Math.floor(p) || p < 1 || p > 50) return 'Enter a whole number from 1 to 50 for % off.';
+    if (r.minItems === '' || r.minItems == null || !isFinite(n) || n !== Math.floor(n) || n < 2 || n > 99) return 'Enter a whole number from 2 to 99 for the number of items.';
     return '';
   }
   /** Owner changes the multi-buy discount. New orders use it; existing orders keep what they were placed with. Logged. */
@@ -973,6 +973,7 @@ var Core = (function () {
     if (!ev) return { ok: false, code: 'NOT_FOUND', message: 'That pickup day was not found.' };
     if (String(ev.status).toLowerCase() === 'done' || store.getRecon(req.eventId)) return { ok: false, code: 'LOCKED', message: 'This day is already reconciled.' };
     if (String(ev.status).toLowerCase() === 'draft' || isOpen(ev, nowMs)) return { ok: false, code: 'STATE', message: 'Close orders for ' + ev.name + ' before you reconcile its payments.' };
+    if (toMs(ev.pickup) > nowMs) return { ok: false, code: 'STATE', message: 'Reconcile ' + ev.name + ' after the pickup day.' };
     var waiting = store.getOrders(req.eventId).filter(function (o) { return o.status === 'new'; }).length;
     if (waiting) return { ok: false, code: 'WAITING', message: waitingMessage(waiting) };
     var r = reconcile(takings(store.getOrders(req.eventId), req.eventId), req);
@@ -1059,6 +1060,7 @@ var Core = (function () {
   function reconcileBlock(event, orders, nowMs, cutText) {
     if (!event) return { text: '', link: '' };
     if (String(event.status).toLowerCase() === 'draft') return { text: 'This pickup day has not opened for orders yet.', link: 'dates' };
+    if (toMs(event.pickup) > nowMs) return { text: 'Reconcile after the pickup day.', link: 'dates', upcoming: true };
     if (isOpen(event, nowMs)) return { text: 'Orders close ' + cutText + '. Reconcile after that.', link: 'dates' };
     var n = orders.filter(function (o) { return o.eventId === event.id && o.status === 'new'; }).length;
     if (n) return { text: waitingMessage(n), link: 'orders' };
@@ -1144,7 +1146,7 @@ var Core = (function () {
       var re = /^(\d{4})-(\d{2})-(\d{2})$/, fa = re.exec(String(fromStr || '')), fb = re.exec(String(toStr || ''));
       if (!fa || !fb) return { ok: false, message: 'Enter a From date and a To date.' };
       a = new Date(+fa[1], +fa[2] - 1, +fa[3]); b = new Date(+fb[1], +fb[2] - 1, +fb[3]);
-      if (b < a) return { ok: false, message: 'The From date must be before the To date.' };
+      if (b < a) return { ok: false, message: 'Enter a From date before the To date.' };
     }
     var end = new Date(b); end.setHours(23, 59, 59, 999);
     return { ok: true, from: a.getTime(), to: end.getTime() };
@@ -1272,6 +1274,7 @@ var dayEdit=null,dayDraft=null,dayErrs=[],userErr='',custSignin=false,custEmail=
 var fakeLock={waitLock:function(){},releaseLock:function(){}};
 /* ---------- dates ---------- */
 function fmtDay(ms){return new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(new Date(ms))}
+function dayName(e){return e.name+', '+fmtMD(e.pickup)}
 function fmtMD(ms){return new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric'}).format(new Date(ms))}
 function fmtMDY(ms){return new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric'}).format(new Date(ms))}
 function fmtTime(ms){return new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(ms)).replace(/\s?(AM|PM)/,function(x,a){return ' '+a.toLowerCase()})}
@@ -1279,8 +1282,11 @@ function DS(ms){return view==='reports'?fmtMDY(ms):fmtDay(ms)}
 function fmtStamp(iso){var m=Date.parse(iso);return DS(m)+', '+fmtTime(m)}
 
 /* ---------- invented data (dates are relative to today so the demo is always open) ---------- */
+var seedAt=0;
+/** A pretend date far from the sample data rebuilds it around that date, the same as ?today= does. */
+function reseedIfFar(){if(Math.abs(Date.now()-seedAt)<=21*86400000)return;var ss=session;resetState();session=ss}
 function seed(){
-  var now=new Date();
+  var now=new Date();seedAt=now.getTime();
   function sat(extra){var d=new Date(now);var add=(6-d.getDay()+7)%7;if(add===0)add=7;d.setDate(d.getDate()+add+extra);d.setHours(0,0,0,0);return d}
   function cut(d){var c=new Date(d);c.setDate(c.getDate()-2);c.setHours(18,0,0,0);return c.toISOString()}
   var p1=sat(0),p2=new Date(sat(0));p2.setDate(p2.getDate()+4);var p3=sat(7);
@@ -1493,7 +1499,7 @@ function cancelFromList(num){
 function renderCheckout(){
   var q=checkoutReq,pre=q.pre,t=pre.totals,e=ev(q.id);
   var h='<div class="sec"><div data-ic="info" class="alert info"><span class="ic" aria-hidden="true">ℹ</span><div><p><b>Demo checkout.</b></p></div></div></div>';
-  h+='<div class="sec"><h2>Your order</h2><div class="card lines"><p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, '+slotHtml(q.req.slot)+'</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+(t.savingCents>0?'<p>'+esc("Volume discount ("+t.discountPercent+'% off '+t.discountMinItems+' or more items)')+': <b class="nw">−'+Core.formatCents(t.savingCents)+'</b></p>':'')+
+  h+='<div class="sec"><h2>Your order</h2><div class="card lines"><p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, '+slotHtml(q.req.slot)+'</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+(q.req.notes&&String(q.req.notes).trim()?'<p>Notes: '+esc(q.req.notes)+'</p>':'')+(t.savingCents>0?'<p>'+esc("Volume discount ("+t.discountPercent+'% off '+t.discountMinItems+' or more items)')+': <b class="nw">−'+Core.formatCents(t.savingCents)+'</b></p>':'')+
    '<p>Order total <b>'+Core.formatCents(t.totalCents)+'</b></p>'+(pre.creditCents>0?'<p>Credit from '+fmtMD(pre.creditFromMs)+': <b class="nw">−'+Core.formatCents(pre.creditCents)+'</b></p>':'')+'<p>Amount for your card <b>'+Core.formatCents(pre.cardCents)+'</b></p></div><div class="stack"><button data-ic="primary" class="btn" type="button" data-checkout="paid">Pay '+Core.formatCents(pre.cardCents)+'</button><button class="btn ghost" type="button" data-checkout="cancel">Cancel</button></div></div>';
   $('#checkout-body').innerHTML=h;
 }
@@ -1520,7 +1526,7 @@ function cancelMine(){
 /* ---------- users and access (owner) ---------- */
 function roleChecks(u,over){var mine=over||Core.userRoles(u);return '<div class="roles" role="group" aria-label="Roles of '+esc(u.name)+'">'+Core.STAFF_ROLES.map(function(r){return '<label><input type="checkbox" data-roles-email="'+esc(u.email)+'" value="'+r+'"'+(mine.indexOf(r)>-1?' checked':'')+'><span>'+Core.ROLE_LABELS[r]+'</span></label>'}).join('')+'</div>'}
 function userPill(u){return u.status==='removed'?'<span data-ic="pill" class="pill closed">✕ Removed</span>':u.status==='invited'?'<span data-ic="pill" class="pill draft">○ Invited</span>':'<span data-ic="pill" class="pill open">✓ Active</span>'}
-function lastSeen(u){return u.lastActive?fmtMDY(Date.parse(u.lastActive)):'-'}
+function lastSeen(u){return u.lastActive?fmtMDY(Date.parse(u.lastActive)):'Never'}
 var userEdit='',userDraft=null;
 function renderUsers(){
   var all=store.users,live=all.filter(function(u){return u.status!=='removed'}),nInv=all.filter(function(u){return u.status==='invited'}).length;
@@ -1587,7 +1593,7 @@ function renderOrder(){
      '<div class="row"><div class="stepper" role="group" aria-label="Quantity of '+esc(m.name)+'"><button type="button" data-dec="'+m.sku+'" aria-label="One fewer '+esc(m.name)+'"'+'>−</button><output aria-live="polite">'+q+'</output><button type="button" data-inc="'+m.sku+'" aria-label="One more '+esc(m.name)+'"'+'>+</button></div>'+
      (stepMsg[m.sku]?'<span class="stepinfo" data-ic="info" role="status">'+esc(stepMsg[m.sku])+'</span>':left===0?'':'<span class="hint">Max '+m.maxPerOrder+' per order</span>')+'</div></div></div>'});
   h+='</div></div>';
-  h+='<div class="step"><h2><span class="sn" aria-hidden="true">4</span>Notes and basket</h2><div class="stepbody"><div class="field"><label for="f-notes">Notes (optional)</label><textarea id="f-notes" maxlength="400"'+dis+'>'+esc(form.notes)+'</textarea>'+fe('notes')+'</div><div class="basket"><h3>Your basket</h3>'+basketInner(e,menu)+'</div><div><button data-ic="primary" class="btn wide" id="place"'+(pending?' aria-busy="true"':'')+'>'+(pending?'<span class="spin" aria-hidden="true"></span>Saving your order...':payInfo(e,menu).card>0?'Place order and pay by card':'Place order')+'</button>'+(closed?'<p class="hint">Ordering has closed for this pickup day. Choose another pickup day above.</p>':'')+'</div></div></div></div></div>';
+  h+='<div class="step"><h2><span class="sn" aria-hidden="true">4</span>Notes and basket</h2><div class="stepbody"><div class="field"><label for="f-notes">Notes (optional)</label><textarea id="f-notes" maxlength="400"'+dis+'>'+esc(form.notes)+'</textarea>'+fe('notes')+'</div><div class="basket"><h3>Your basket</h3>'+basketInner(e,menu)+'</div><div><button data-ic="primary" class="btn wide" id="place"'+(pending?' aria-busy="true"':'')+'>'+(pending?'<span class="spin" aria-hidden="true"></span>':'')+'Place order'+'</button>'+(closed?'<p class="hint">Ordering has closed for this pickup day. Choose another pickup day above.</p>':'')+'</div></div></div></div></div>';
   $('#order-body').innerHTML=h;
 }
 /** Credit the signed-in customer can spend, only when the email on the form is their own. */
@@ -1610,7 +1616,7 @@ function confirmHtml(){
   return '<div data-ic="document" class="card confirm" role="status" id="confirm" tabindex="-1"><h2>'+(c.duplicate?'Duplicate order':'Order confirmed')+'</h2>'+
    (c.duplicate?'<p>Duplicate order. Nothing was added.</p>':'')+
    '<p>Order number</p><div class="onum">'+esc(o.orderNumber)+'</div>'+
-   '<p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, <b>'+esc(o.slot)+'</b>.</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+
+   '<p>'+esc(e.name)+', pickup <b>'+fmtDay(e.pickup)+'</b>, <b>'+esc(o.slot)+'</b>.</p><ul>'+t.lines.map(function(l){return '<li>'+l.qty+' × '+esc(l.name)+'</li>'}).join('')+'</ul>'+(o.notes&&String(o.notes).trim()?'<p>Notes: '+esc(o.notes)+'</p>':'')+
    (o.discountCents>0?'<p>'+esc(discLine(o))+': <b class="nw">−'+Core.formatCents(o.discountCents)+'</b></p>':'')+
    '<p>Total <b>'+fig('total-'+o.orderNumber,Core.formatCents(o.totalCents))+'</b>. '+paidLine(o)+'</p>'+
    '<div class="btnrow"><button data-ic="primary" class="btn" type="button" data-another="1">Place new order</button><button class="btn ghost" type="button" data-vieworders="'+esc(o.token)+'" data-num="'+esc(o.orderNumber)+'">'+(custEmail?'View my orders':'View or cancel this order')+'</button></div></div>';
@@ -1744,7 +1750,7 @@ function ownerCan(){return Core.canView(role(),'office')}
 function ownerOnly(btn,text){return ownerCan()?btn:text+' Ask the owner.'}
 function probLink(p){if(!ownerCan())return esc(p.message)+' Ask the owner.';return '<button class="linkbtn" type="button" data-goto="office:'+probTab(p)+':'+esc(p.eventId||'')+'">'+esc(p.message)+'</button>'}
 function errAlert(m,id){return '<div data-ic="error-summary" class="alert err" role="alert"><span class="ic" aria-hidden="true">⚠</span><div><p><b data-ic-heading>'+checkLead(1)+'</b></p><ul><li>'+(id?'<a href="#'+id+'" data-focus="'+id+'">'+esc(m)+'</a>':esc(m))+'</li></ul></div></div>'}
-function sumHtml(){if(!sum)return '';return '<div data-ic="error-summary" class="alert err" role="alert" id="err-summary" tabindex="-1"><span class="ic" aria-hidden="true">⚠</span><div><p><b data-ic-heading>'+esc(sum.lead)+'</b></p><ul>'+sum.items.map(function(i){var m=esc(i.message);return '<li>'+(i.id?'<a href="#'+i.id+'" data-focus="'+i.id+'">'+m+'</a>':i.goto?(ownerCan()?'<button class="linkbtn" type="button" data-goto="'+esc(i.goto)+'">'+m+'</button>':m+' Ask the owner.'):m)+'</li>'}).join('')+'</ul></div></div>'}
+function sumHtml(){if(!sum)return '';return '<div data-ic="error-summary" class="alert err" role="alert" id="err-summary" tabindex="-1"'+(sum.form?' data-in="'+sum.form+'"':'')+'><span class="ic" aria-hidden="true">⚠</span><div><p><b data-ic-heading>'+esc(sum.lead)+'</b></p><ul>'+sum.items.map(function(i){var m=esc(i.message);return '<li>'+(i.id?'<a href="#'+i.id+'" data-focus="'+i.id+'">'+m+'</a>':i.goto?(ownerCan()?'<button class="linkbtn" type="button" data-goto="'+esc(i.goto)+'">'+m+'</button>':m+' Ask the owner.'):m)+'</li>'}).join('')+'</ul></div></div>'}
 function fm(id){return ferr[id]?'<div class="fe" data-ic="field-error" data-ic-for="'+id+'" id="e-'+id+'">'+esc(ferr[id])+'</div>':''}
 function fa(id){return ferr[id]?' aria-invalid="true" aria-describedby="e-'+id+'"':''}
 function focusSummary(){var x=$('#err-summary');if(x){x.scrollIntoView({block:'center'});x.focus()}}
@@ -1882,7 +1888,7 @@ function closeGoto(id,why){return /waiting order/.test(why)?'office:orders:'+id:
 function closeTheDay(id){
   var r=Core.runSync(Core.closeDayGen(store,{eventId:id,actor:session},{now:Date.now}),fakeLock);
   confirmClose=false;
-  if(r.ok)staffMsg=okAlert('Day closed: '+ev(id).name+'.');
+  if(r.ok)staffMsg=okAlert('Day closed: '+dayName(ev(id))+'.');
   else if(r.code==='NO_ACCESS')return go('start');
   else return fail('',[{goto:closeGoto(id,r.message),message:r.message}],renderOffice);
   renderOffice();
@@ -1953,7 +1959,7 @@ function daySave(which){
   if(!d.name.trim())errs.push({id:'dd-name',message:'Enter a name for the pickup day.'});
   if(isNaN(pk))errs.push({id:'dd-pickup',message:'Enter the date, like Dec 30, 2026.'});
   if(isNaN(ct))errs.push({id:'dd-cutoff',message:'Enter the date and time, like Dec 28, 2026, 6:00 pm.'});
-  else if(!isNaN(pk)&&ct>=pk)errs.push({id:'dd-cutoff',message:'The order cutoff must be before the pickup day.'});
+  else if(!isNaN(pk)&&ct>=pk)errs.push({id:'dd-cutoff',message:'Enter an order cutoff before the pickup day.'});
   d.slots.split('\n').forEach(function(l){l=l.trim();if(!l)return;var m=l.match(/^(.+):\s*(\d+)$/);if(!m||Number(m[2])<1)errs.push({id:'dd-slots',message:'Enter each pickup time like 9:00 am to 10:00 am: 6.'});else slots.push({label:m[1].trim(),capacity:Number(m[2])})});
   if(!slots.length&&!errs.some(function(e){return /pickup time like/.test(e.message)}))errs.push({id:'dd-slots',message:'Enter at least one pickup time, like 9:00 am to 10:00 am: 6.'});
   if(errs.length){dayDraft=d;return fail('',errs,renderOffice)}
@@ -1962,7 +1968,7 @@ function daySave(which){
   if(which==='new'){var n=store.events.reduce(function(a,e){var k=+String(e.id).replace(/\D/g,'');return k>a?k:a},0)+1;x={id:'E'+n,name:d.name.trim(),pickup:pk,cutoff:new Date(ct).toISOString(),status:'draft',slots:slots};store.events.push(x);store.events.sort(function(a,b){return a.pickup-b.pickup})}
   else{x=ev(which);var chd=[],ncut=new Date(ct).toISOString();if(x.name!==d.name.trim())chd.push('name');if(x.pickup!==pk)chd.push('pickup day');if(Core.toMs(x.cutoff)!==Core.toMs(ncut))chd.push('order cutoff');if(JSON.stringify(x.slots)!==JSON.stringify(slots))chd.push('pickup times');
     x.name=d.name.trim();x.pickup=pk;x.cutoff=ncut;x.slots=slots;x._chg=chd}
-  dayEdit=null;dayDraft=null;dayErrs=[];toast(which==='new'?'Pickup day added: '+x.name+', '+fmtMD(x.pickup)+'.':(x._chg&&x._chg.length?x.name+"'s "+joinList(x._chg)+' updated.':'No changes to save.'));delete x._chg;renderOffice();
+  dayEdit=null;dayDraft=null;dayErrs=[];toast(which==='new'?'Pickup day added: '+dayName(x)+'.':(x._chg&&x._chg.length?x.name+"'s "+joinList(x._chg)+' updated.':'No changes to save.'));delete x._chg;renderOffice();
 }
 function menuForm(m,ix){
   var d=menuDraft&&menuDraft.ix===ix?menuDraft:null,v=function(k,def){return d?d[k]:def},pre=m?'me':'ma',has=m?editSrc(m.sku)!=='':false;
@@ -2032,11 +2038,11 @@ function renderOffice(){
   var h=msgSec()+(isAdmin?'<div class="sec">'+adminBand(officeTab)+'</div>':'')+(od?ordCtl():'')+(officeTab==='menu'?'<div class="sec">'+dateField('o-date',staffEvent,false,true)+'</div>':'')+needsBox(box[0],box[1])+(officeTab==='orders'?pastWaitingChecks():'')+(officeTab==='menu'?probAlerts(probs.filter(function(p){return probTab(p)==='menu'&&(!p.eventId||p.eventId===staffEvent)})):'');
   if(officeTab==='menu'&&!staffEvent){h+='<div class="sec"><p data-ic="list">None.</p></div>'}
   else if(officeTab==='menu'){
-    var menu=store.menu.filter(function(m){return m.eventId===staffEvent}),sold=soldFor(staffEvent),mlk=locked(ev(staffEvent));if(mlk){menuEdit=null;menuAdd=false}
+    var menu=store.menu.filter(function(m){return m.eventId===staffEvent}),sold=soldFor(staffEvent),mlk=locked(ev(staffEvent)),mpast=mlk||isPastEv(ev(staffEvent));if(mlk){menuEdit=null;menuAdd=false}
     h+='<div class="sec"><div id="menu-err" aria-live="polite">'+(imgMsg?errAlert(imgMsg):'')+'</div></div>';
-    h+='<div class="sec">'+(mlk?reopenLink(ev(staffEvent)):'<div class="addrow"><button data-ic-opens data-ic="primary" class="btn" type="button" data-menu-add="1">Add a menu item</button></div>'+(menuAdd?menuForm(null):''));var cutAt=h.length;h+='<div class="tw"><table class="g"><thead><tr><th data-w="v3">Item</th><th data-w="n" class="r">Price</th><th data-w="n" class="c">Stock</th><th data-w="k4" class="c" title="Most one customer can order">Max per order</th><th data-w="i">Availability</th>'+(mlk?'':'<th data-w="m">Actions</th>')+'</tr></thead><tbody>';
+    h+='<div class="sec">'+(mlk?reopenLink(ev(staffEvent)):'<div class="addrow"><button data-ic-opens data-ic="primary" class="btn" type="button" data-menu-add="1">Add a menu item</button></div>'+(menuAdd?menuForm(null):''));var cutAt=h.length;h+='<div class="tw"><table class="g"><thead><tr><th data-w="v3">Item</th><th data-w="n" class="r">Price</th><th data-w="n" class="c">Stock</th><th data-w="k4" class="c" title="Most one customer can order">Max per order</th>'+(mpast?'<th data-w="i" class="c">Sold</th>':'<th data-w="i">Availability</th>')+''+(mlk?'':'<th data-w="m">Actions</th>')+'</tr></thead><tbody>';
     menu.forEach(function(m){var left=Core.stockLeft(m.stock,sold[m.sku]||0),st=Core.itemStatus(left),ix=store.menu.indexOf(m);
-      h+='<tr><td><span class="pcell">'+thumb(m.sku)+'<span>'+esc(m.name)+(m.active?'':' <span class="hint">(hidden)</span>')+'</span></span></td><td class="r">'+Core.formatCents(m.priceCents)+'</td><td class="c">'+m.stock+'</td><td class="c">'+m.maxPerOrder+'</td><td>'+pillHtml(st.key,st.label).replace('class="pill ','class="pill cmp ')+'</td>'+(mlk?'':'<td><button data-ic-opens class="btn ghost" type="button" data-menu-edit="'+ix+'" aria-label="Edit '+esc(m.name)+'">Edit</button></td>')+'</tr>';
+      h+='<tr><td><span class="pcell">'+thumb(m.sku)+'<span>'+esc(m.name)+(m.active?'':' <span class="hint">(hidden)</span>')+'</span></span></td><td class="r">'+Core.formatCents(m.priceCents)+'</td><td class="c">'+m.stock+'</td><td class="c">'+m.maxPerOrder+'</td>'+(mpast?'<td class="c">'+(sold[m.sku]||0)+'</td>':'<td>'+pillHtml(st.key,st.label).replace('class="pill ','class="pill cmp ')+'</td>')+(mlk?'':'<td><button data-ic-opens class="btn ghost" type="button" data-menu-edit="'+ix+'" aria-label="Edit '+esc(m.name)+'">Edit</button></td>')+'</tr>';
       if(menuEdit===ix)h+='<tr class="panelrow"><td colspan="6" class="cpanel">'+menuForm(m,ix)+'</td></tr>'});
     h+='</tbody></table></div><input type="file" id="img-file" accept="image/jpeg,image/png" class="hidden" aria-label="Choose a product image"></div>';if(!menu.length)h=h.slice(0,cutAt)+'<p data-ic="list">None.</p><input type="file" id="img-file" accept="image/jpeg,image/png" class="hidden" aria-label="Choose a product image"></div>';
   }
@@ -2049,7 +2055,7 @@ function renderOffice(){
     h+='<div class="sec"><div class="addrow"><button data-ic-opens data-ic="primary" class="btn" type="button" data-day-add="1">Add a pickup day</button></div>'+(dayEdit==='new'?dayForm(null):'')+'<h2>Upcoming</h2>'+dHead+curE.map(rowD).join('')+'</tbody></table></div></div>';
     if(pastE.length)h+=secD('past','Past',pastE.length,dHead+pastE.map(rowD).join('')+'</tbody></table></div>');
   }
-  if(officeTab==='orders'&&(ordErr||!od.list.length)){if(!ordErr)h+='<div class="sec"><p data-ic="list">None.</p></div>'}
+  if(officeTab==='orders'&&ordErr){}
   else if(officeTab==='orders'){
     var allO=od.list;
     h+='<div class="sec"><div class="tiles" style="--n:'+od.tl.length+'">'+od.tl.map(function(t){return '<button type="button" data-ic="tile" class="tile" data-tile="'+t[0]+'" aria-pressed="'+(ordFilter===t[0])+'"><span class="tn" data-ic-num>'+od.cnt[t[0]]+'</span><span class="tl" data-ic-label>'+t[1]+'</span></button>'}).join('')+'</div></div>';
@@ -2081,10 +2087,10 @@ function ownerEdit(t){
   var ix=+t.dataset.m,k=t.dataset.k,m=store.menu[ix],box=$('#menu-err'),msg='';
   var me_=ev(m.eventId);if(me_&&locked(me_))return lockRefuse(me_);
   if(k==='active'){m.active=t.checked;renderOffice();$('#menu-err').innerHTML=okAlert(esc('Saved: '+m.name+(m.active?' is shown on the menu':' is hidden from the menu')));return}
-  if(k==='name'){if(!t.value.trim())msg='The name cannot be empty.';else m.name=t.value.trim()}
-  if(k==='price'){var c=Core.toCents(t.value);if(isNaN(c)||c<1)msg='Write the price like 6.50 (numbers and one dot only).';else m.priceCents=c}
-  if(k==='stock'){var n=Number(t.value);if(t.value===''||!isFinite(n)||n!==Math.floor(n)||n<0)msg='Stock must be a whole number, 0 or more.';else{m.stock=n}}
-  if(k==='max'){var x=Number(t.value);if(t.value===''||!isFinite(x)||x!==Math.floor(x)||x<1)msg='Max per order must be a whole number, 1 or more.';else m.maxPerOrder=x}
+  if(k==='name'){if(!t.value.trim())msg='Enter a name for the item.';else m.name=t.value.trim()}
+  if(k==='price'){var c=Core.toCents(t.value);if(isNaN(c)||c<1)msg='Enter a price like 6.50, with numbers and one dot only.';else m.priceCents=c}
+  if(k==='stock'){var n=Number(t.value);if(t.value===''||!isFinite(n)||n!==Math.floor(n)||n<0)msg='Enter stock as a whole number, 0 or more.';else{m.stock=n}}
+  if(k==='max'){var x=Number(t.value);if(t.value===''||!isFinite(x)||x!==Math.floor(x)||x<1)msg='Enter Max per order as a whole number, 1 or more.';else m.maxPerOrder=x}
   if(msg){var fid='m-'+ix+'-'+k;sum={lead:'Not saved:',items:[{id:fid,message:msg}]};box.innerHTML=sumHtml();t.setAttribute('aria-invalid','true');focusSummary();return}
   var keep='';
   if(k==='stock'){var sold=soldFor(m.eventId)[m.sku]||0;if(m.stock<sold)keep='<div data-ic="info" class="alert info"><span class="ic" aria-hidden="true">\u2139</span><div>Stock ('+m.stock+') is below the quantity sold ('+sold+').</div></div>'}
@@ -2095,9 +2101,9 @@ function ownerEdit(t){
 
 function announceEvent(id){
   var e=ev(id),probs=Core.checkSetup([e],store.menu);
-  if(probs.length)return fail('',probs.map(function(p){return {goto:'office:'+probTab(p)+':'+(p.eventId||''),message:p.message}}),renderOffice);
+  if(probs.length){ferr={};sum={lead:checkLead(probs.length),items:probs.map(function(p){return {goto:'office:'+probTab(p)+':'+(p.eventId||''),message:p.message}}),form:'dd-panel'};renderOffice();return focusSummary()}
   clearFail();  e.status='open';var n=subscribers.filter(function(s){return s.yes}).length;
-  staffMsg=okAlert('<b>'+esc(e.name)+'</b> is now open for orders. Email sent to '+n+' subscribers.');renderOffice();
+  staffMsg=okAlert('Day published: '+esc(dayName(e))+'. Email sent to '+n+' subscribers.');renderOffice();
 }
 
 function fmtSigned(c){return (c>0?'+':c<0?'−':'')+'$'+(Math.abs(c)/100).toFixed(2)}
@@ -2131,7 +2137,7 @@ function anLine(html,id){return '<div data-ic="action-needed" class="alert err a
 function takeWarn(id,r){if(r.diffCents===null||r.diffCents===0)return '';
   return '<div data-ic="action-needed" class="alert err" role="alert"><span class="ic" aria-hidden="true">⚠</span><div class="stk"><p><b>The amounts do not match.</b> Write a short note before you mark the day reconciled.</p><div class="field"><label for="tn-note">Reason for the '+Core.formatCents(Math.abs(r.diffCents))+' difference</label><input type="text" id="tn-note" data-take="note" value="'+esc(takeState(id).note||'')+'" autocomplete="off"'+fa('tn-note')+'>'+fm('tn-note')+'</div></div></div>'}
 function updateTake(){var id=recDay,r=takeCalc(id),d=$('#t-diff');if(d)d.textContent=difWords(r);
-  var bd=$('#bar-diff');if(bd)bd.textContent=r.diffCents===null?'Difference: -':'Difference: '+(r.diffCents===0?'$0.00':fmtSigned(r.diffCents));
+  var bd=$('#bar-diff');if(bd)bd.textContent=r.diffCents===null?'Difference: not known':'Difference: '+(r.diffCents===0?'$0.00':fmtSigned(r.diffCents));
   var w=$('#take-warn'),sig=String(r.diffCents);if(w&&w.dataset.sig!==sig){w.dataset.sig=sig;w.innerHTML=takeWarn(id,r)}}
 function periodWord(){return {thismonth:' this month',lastmonth:' last month',thisquarter:' this quarter',thisyear:' this year'}[period]||''}
 var REPTABS=[['recon','Reconciliation'],['sales','Sales'],['best','Best sellers'],['waste','Waste']];
@@ -2141,7 +2147,7 @@ function itemKey(sku){return 'item-net-'+sku+(reportDay==='all'?'':'-'+reportDay
 function recCount(ids){var done=0,bad=[];ids.forEach(function(i){var r=store.getRecon(i);if(r){done++;if(r.diffCents!==0)bad.push(i)}});
   return done+' of '+ids.length+' reconciled'+(bad.length?', '+ownerOnly('<button class="linkbtn dark" type="button" data-goto="reports:recon:'+bad[0]+'">'+bad.length+' to check</button>',bad.length+' to check'):'')}
 function renderTakings(rg,evs,ctl){
-  if(recDay&&!evs.some(function(x){return x.id===recDay}))recDay='';var tid=rg.ok?recDay:'';
+  var upc=function(x){return x.pickup>Date.now()&&!store.getRecon(x.id)};if(recDay&&!evs.some(function(x){return x.id===recDay&&!upc(x)}))recDay='';var tid=rg.ok?recDay:'';
   var days=evs.slice().sort(function(a,b){return a.pickup-b.pickup}).map(function(x){var tk=Core.takings(store.orders,x.id),rec=store.getRecon(x.id);return {e:x,tk:tk,rec:rec,state:rec?(rec.diffCents===0?'ok':'diff'):'not'}});
   var tot={orders:0,paid:0,gross:0,disc:0,ref:0,net:0,rcv:0,dif:0,done:0,bad:0};days.forEach(function(d){tot.orders+=d.tk.orders;tot.paid+=d.tk.paidOrders;tot.gross+=d.tk.grossCents;tot.disc+=d.tk.discountCents;tot.ref+=d.tk.refundCents;tot.net+=d.tk.netCents;if(d.rec){tot.done++;tot.rcv+=d.rec.receivedCents||0;tot.dif+=d.rec.diffCents||0;if(d.rec.diffCents!==0)tot.bad++}});
   var big,decide='';
@@ -2150,16 +2156,16 @@ function renderTakings(rg,evs,ctl){
   var h=msgSec()+ctl+needsBox(big,decide);
   h+='<div class="sec">'+subtabs('r',REPTABS,reportTab)+'</div>';
   if(rg.ok){
-    var chip=function(d){return d.state==='ok'?'<span data-ic="pill" class="pill wide available">✓ Reconciled</span>':d.state==='diff'?'<span data-ic="pill" class="pill wide low">⚠ Check difference</span>':isPastEv(d.e)&&store.orders.some(function(o){return o.eventId===d.e.id&&o.status==='new'})?'<span data-ic="pill" class="pill wide problem">⚠ Orders waiting</span>':'<span data-ic="pill" class="pill wide closed">○ Not yet</span>'};
+    var chip=function(d){return upc(d.e)?'<span data-ic="pill" class="pill wide closed">○ Upcoming</span>':d.state==='ok'?'<span data-ic="pill" class="pill wide available">✓ Reconciled</span>':d.state==='diff'?'<span data-ic="pill" class="pill wide low">⚠ Check difference</span>':isPastEv(d.e)&&store.orders.some(function(o){return o.eventId===d.e.id&&o.status==='new'})?'<span data-ic="pill" class="pill wide problem">⚠ Orders waiting</span>':'<span data-ic="pill" class="pill wide closed">○ Not yet</span>'};
     var closedRow=function(d){return !!d.rec&&Core.canDo(role(),'reopen')};
     var wideRec=window.innerWidth>1180,PM='<!--PANEL-->';
     var m2=function(c){return (c<0?'−':'')+'$'+(Math.abs(c)/100).toFixed(2)};
     var sg=function(c){return c===0?'$0.00':(c<0?'−':'+')+'$'+(Math.abs(c)/100).toFixed(2)};
-    h+='<div class="sec"><h2>Payment reconciliation</h2>';
+    h+='<div class="sec"><h2>Reconciliation</h2>';
     if(days.length){
       var expOf=function(d){return d.rec?d.rec.expectedCents:d.tk.cardNetCents},tcr=days.reduce(function(a,d){return a+d.tk.creditNetCents},0),texp=days.reduce(function(a,d){return a+expOf(d)},0);
-      h+='<div class="dtab">'+table([['Pickup day','','z0'],['Paid orders','c','z1'],['Net sales','r','z2'],['Store credit','r','z2'],['Expected payout','r','z3'],['Received','r','z2'],['Difference','r','z2'],['Status','','k5'],['Actions','','k4']],days.map(function(d){return '<tr data-ic="row" id="rec-'+d.e.id+'"'+(d.e.id===tid?' class="sel"':'')+(closedRow(d)?' data-ic-closed':'')+'><td>'+fmtMDY(d.e.pickup)+'</td><td class="c">'+d.tk.paidOrders+'</td><td class="r"><b>'+fig('net-sales-'+d.e.id,m2(d.tk.netCents))+'</b></td><td class="r">'+m2(d.tk.creditNetCents)+'</td><td class="r">'+fig('card-'+d.e.id,m2(expOf(d)))+'</td><td class="r">'+(d.rec?m2(d.rec.receivedCents):'-')+'</td><td class="r">'+(d.rec?sg(d.rec.diffCents):'-')+'</td><td>'+chip(d)+'</td><td>'+(closedRow(d)?'<button class="btn ghost" type="button" data-takeday="'+d.e.id+'" data-reopen-now="1">Reopen '+fmtMD(d.e.pickup)+'</button>':'<button class="btn ghost" type="button" data-takeday="'+d.e.id+'" aria-pressed="'+(d.e.id===tid?'true':'false')+'" aria-label="Reconcile '+fmtDay(d.e.pickup)+'">Reconcile</button>')+'</td></tr>'}).reduce(function(a,r,i){a.push(r);if(wideRec&&days[i].e.id===tid)a.push('<tr class="panelrow"><td colspan="9" class="cpanel">'+PM+'</td></tr>');return a},[]).concat(['<tr class="tot"><td>Total</td><td class="c">'+tot.paid+'</td><td class="r"><b>'+fig('net-sales-'+days.map(function(d){return d.e.id}).join('+'),m2(tot.net))+'</b></td><td class="r">'+m2(tcr)+'</td><td class="r">'+m2(texp)+'</td><td class="r">'+(tot.done?m2(tot.rcv):'-')+'</td><td class="r">'+(tot.done?sg(tot.dif):'-')+'</td><td></td><td></td></tr>']),true)+'</div>';
-      h+='<div class="dlist" role="group" aria-label="Pickup days">'+days.map(function(d){return '<div data-ic="row" id="recl-'+d.e.id+'" class="drow'+(d.e.id===tid?' sel':'')+'"'+(closedRow(d)?' data-ic-closed':'')+'><span class="d1"><b>'+fmtMDY(d.e.pickup)+'</b><b class="amt">'+fig('net-sales-'+d.e.id,Core.formatCents(d.tk.netCents))+'</b></span><span class="d2">'+chip(d)+'<span>'+d.tk.paidOrders+' paid order'+(d.tk.paidOrders===1?'':'s')+'</span></span><span class="d3">Store credit '+m2(d.tk.creditNetCents)+'; expected payout '+m2(expOf(d))+'; received '+(d.rec?m2(d.rec.receivedCents):'-')+'; difference '+(d.rec?sg(d.rec.diffCents):'-')+'</span>'+(closedRow(d)?'<button class="btn ghost" type="button" data-takeday="'+d.e.id+'" data-reopen-now="1">Reopen '+fmtMD(d.e.pickup)+'</button>':'<button class="btn ghost" type="button" data-takeday="'+d.e.id+'" aria-pressed="'+(d.e.id===tid)+'" aria-label="Reconcile '+fmtDay(d.e.pickup)+'">Reconcile</button>')+'</div>'+(!wideRec&&d.e.id===tid?PM:'')}).join('')+'</div>';
+      h+='<div class="dtab">'+table([['Pickup day','','z0'],['Paid orders','c','z1'],['Net sales','r','z2'],['Store credit','r','z2'],['Expected payout','r','z3'],['Received','r','z2'],['Difference','r','z2'],['Status','','k5'],['Actions','','k4']],days.map(function(d){return '<tr data-ic="row" id="rec-'+d.e.id+'"'+(d.e.id===tid?' class="sel"':'')+(closedRow(d)?' data-ic-closed':'')+'><td>'+fmtMDY(d.e.pickup)+'</td><td class="c">'+d.tk.paidOrders+'</td><td class="r"><b>'+fig('net-sales-'+d.e.id,m2(d.tk.netCents))+'</b></td><td class="r">'+m2(d.tk.creditNetCents)+'</td><td class="r">'+fig('card-'+d.e.id,m2(expOf(d)))+'</td><td class="r">'+(d.rec?m2(d.rec.receivedCents):'Not yet received')+'</td><td class="r">'+(d.rec?sg(d.rec.diffCents):'Not known')+'</td><td>'+chip(d)+'</td><td>'+(upc(d.e)?'':closedRow(d)?'<button class="btn ghost" type="button" data-takeday="'+d.e.id+'" data-reopen-now="1">Reopen '+fmtMD(d.e.pickup)+'</button>':'<button class="btn ghost" type="button" data-takeday="'+d.e.id+'" aria-pressed="'+(d.e.id===tid?'true':'false')+'" aria-label="Reconcile '+fmtDay(d.e.pickup)+'">Reconcile</button>')+'</td></tr>'}).reduce(function(a,r,i){a.push(r);if(wideRec&&days[i].e.id===tid)a.push('<tr class="panelrow"><td colspan="9" class="cpanel">'+PM+'</td></tr>');return a},[]).concat(['<tr class="tot"><td>Total</td><td class="c">'+tot.paid+'</td><td class="r"><b>'+fig('net-sales-'+days.map(function(d){return d.e.id}).join('+'),m2(tot.net))+'</b></td><td class="r">'+m2(tcr)+'</td><td class="r">'+m2(texp)+'</td><td class="r">'+(tot.done?m2(tot.rcv):'Not yet received')+'</td><td class="r">'+(tot.done?sg(tot.dif):'Not known')+'</td><td></td><td></td></tr>']),true)+'</div>';
+      h+='<div class="dlist" role="group" aria-label="Pickup days">'+days.map(function(d){return '<div data-ic="row" id="recl-'+d.e.id+'" class="drow'+(d.e.id===tid?' sel':'')+'"'+(closedRow(d)?' data-ic-closed':'')+'><span class="d1"><b>'+fmtMDY(d.e.pickup)+'</b><b class="amt">'+fig('net-sales-'+d.e.id,Core.formatCents(d.tk.netCents))+'</b></span><span class="d2">'+chip(d)+'<span>'+d.tk.paidOrders+' paid order'+(d.tk.paidOrders===1?'':'s')+'</span></span><span class="d3">Store credit '+m2(d.tk.creditNetCents)+'; expected payout '+m2(expOf(d))+(d.rec?'; received '+m2(d.rec.receivedCents)+'; difference '+sg(d.rec.diffCents):'; not yet received')+'</span>'+(upc(d.e)?'':closedRow(d)?'<button class="btn ghost" type="button" data-takeday="'+d.e.id+'" data-reopen-now="1">Reopen '+fmtMD(d.e.pickup)+'</button>':'<button class="btn ghost" type="button" data-takeday="'+d.e.id+'" aria-pressed="'+(d.e.id===tid)+'" aria-label="Reconcile '+fmtDay(d.e.pickup)+'">Reconcile</button>')+'</div>'+(!wideRec&&d.e.id===tid?PM:'')}).join('')+'</div>';
     }else h+='<p data-ic="list">None.</p>';
     var asOf=rg.ok?Math.min(rg.to,Date.now()):Date.now(),ow=Core.creditOwed(store.orders,function(id){return ev(id)},asOf+86399999>Date.now()?Date.now():asOf+86399999);h+='<p class="owed">Store credit owed at '+fmtMDY(asOf)+': <b>'+fig('credit-owed-'+toYMD(asOf),Core.formatCents(ow.cents))+'</b>'+(ow.customers?' ('+ow.customers+' customer'+(ow.customers===1?'':'s')+')':'')+'.</p>';
     h+='</div>';
@@ -2168,7 +2174,7 @@ function renderTakings(rg,evs,ctl){
     var e=ev(tid),rec=store.getRecon(tid),st=takeState(tid),tn=takeNet(tid);
     var mainH=h;h='<div data-ic="form" class="card form panel wide" id="rec"><h3>Reconcile '+fmtMDY(e.pickup)+'</h3>';
     var po=store.orders.filter(function(x){return x.eventId===tid}).sort(function(a,b){return a.orderNumber<b.orderNumber?-1:1});
-    h+='<h4>Paid orders</h4>'+(po.length?table([['Order','','m'],['Customer','','e'],['Paid with','','e'],['Amount','r','f'],['Refunds','r','f'],['Refunded to','','e']],po.map(function(x){var back=x.status==='cancelled'||Core.payState(x)==='refunded',toCr=x.status==='no-show'&&Core.payState(x)==='credit',tot=x.totalCents||0;return '<tr><td>'+esc(x.orderNumber)+'</td><td>'+esc(x.name)+'</td><td>'+payWith(x)+'</td><td class="r">'+fig('total-'+x.orderNumber,Core.formatCents(tot))+'</td><td class="r">'+(back||toCr?'−'+Core.formatCents(tot):'$0.00')+'</td><td>'+(toCr?'Store credit':back?(x.paidCents>0?(x.creditUsedCents>0?'Card and store credit':'Card'):'Store credit'):'-')+'</td></tr>'}),true):'<p data-ic="list">None.</p>');
+    h+='<h4>Paid orders</h4>'+(po.length?table([['Order','','m'],['Customer','','e'],['Paid with','','e'],['Amount','r','f'],['Refunds','r','f'],['Refunded to','','e']],po.map(function(x){var back=x.status==='cancelled'||Core.payState(x)==='refunded',toCr=x.status==='no-show'&&Core.payState(x)==='credit',tot=x.totalCents||0;return '<tr><td>'+esc(x.orderNumber)+'</td><td>'+esc(x.name)+'</td><td>'+payWith(x)+'</td><td class="r">'+fig('total-'+x.orderNumber,Core.formatCents(tot))+'</td><td class="r">'+(back||toCr?'−'+Core.formatCents(tot):'$0.00')+'</td><td>'+(toCr?'Store credit':back?(x.paidCents>0?(x.creditUsedCents>0?'Card and store credit':'Card'):'Store credit'):'Not refunded')+'</td></tr>'}),true):'<p data-ic="list">None.</p>');
     var rl=store.getReopenLog(tid);
     if(rl.length)h+='<div class="stk"><p><b>Reopened before</b></p>'+rl.map(function(x){return '<p>'+esc(x.by)+' reopened this on '+fmtStamp(x.at)+'. Reason: '+esc(x.reason)+'</p>'}).join('')+'</div>';
     if(rec){
@@ -2190,7 +2196,7 @@ function renderTakings(rg,evs,ctl){
       h+='<div class="field half"><span class="lbl">Expected payout</span><p class="fig" id="t-exp-val">'+Core.formatCents(takeNet(tid).cardNetCents)+'</p></div>';
       h+='<div class="field half"><label for="t-rec">Amount received ($)</label><input type="text" inputmode="decimal" id="t-rec" data-take="received" class="num" value="'+esc(st.received)+'" autocomplete="off"'+fa('t-rec')+'>'+fm('t-rec')+'</div>';
       h+='<div id="take-warn" data-sig="">'+takeWarn(tid,r)+'</div>';
-      h+='<div class="stickybar"><span id="bar-diff" aria-live="polite">Difference: -</span><button data-ic="primary" class="btn" type="button" id="take-save">Mark reconciled</button></div>';
+      h+='<div class="stickybar"><span id="bar-diff" aria-live="polite">Difference: not known</span><button data-ic="primary" class="btn" type="button" id="take-save">Mark reconciled</button></div>';
       h+='</div>';}
     }
     h+='</div>';
@@ -2201,7 +2207,7 @@ function renderTakings(rg,evs,ctl){
 function takeSave(){
   var e=ev(recDay),st=takeState(e.id),cv=function(v){return String(v).trim()===''?null:Core.toCents(v)};
   var r=Core.runSync(Core.reconcileGen(store,{eventId:e.id,actor:session,expectedCents:cv(takeExp(e.id)),receivedCents:cv(st.received),note:st.note},{now:Date.now}),fakeLock);
-  if(r.ok){staffMsg='';toast('Day reconciled: '+fmtDay(ev(recDay).pickup)+'.')}else if(r.code==='NO_ACCESS')return go('start');else{var TI={expected:'t-exp',received:'t-rec',note:'tn-note'};return fail('Day not reconciled:',r.items&&r.items.length?r.items.map(function(x){return {id:TI[x.field],message:x.message}}):[{message:r.message}])}
+  if(r.ok){staffMsg='';toast('Day reconciled: '+dayName(ev(recDay))+'.')}else if(r.code==='NO_ACCESS')return go('start');else{var TI={expected:'t-exp',received:'t-rec',note:'tn-note'};return fail('Day not reconciled:',r.items&&r.items.length?r.items.map(function(x){return {id:TI[x.field],message:x.message}}):[{message:r.message}])}
   render();
 }
 function periodCtl(rg,badFmt,fi,ti,evs,withDay){
@@ -2312,7 +2318,7 @@ document.addEventListener('click',function(e0){
   if(t.id==='pol-save'){if(!guard('office'))return;polForm=$('#pol').value;var rp=Core.runSync(Core.setPolicyGen(store,{policy:polForm,actor:session},{now:Date.now}),fakeLock);
     if(rp.ok){polForm='';polMsg='';setEdit=null;toast(rp.policy==='refund'?'Not picked up orders are refunded.':'Not picked up orders are kept as store credit.');return renderOffice()}
     if(rp.code==='NO_ACCESS')return go('start');return fail('Setting not saved:',[{id:'pol',message:rp.message}],renderOffice)}
-  if(t.id==='disc-save'){if(!guard('office'))return;discForm={on:$('#d-on').value,percent:$('#d-pct').value,minItems:$('#d-min').value};
+  if(t.id==='disc-save'){if(!guard('office'))return;discForm={on:$('#d-on').value,percent:$('#d-pct').value,minItems:$('#d-min').value};var r0=store.getDiscountRule();if((discForm.on==='on')===!!r0.on&&String(discForm.percent).trim()===String(r0.percent)&&String(discForm.minItems).trim()===String(r0.minItems)){discForm=null;discMsg='';setEdit=null;clearFail();toast('No changes to save.');return renderOffice()}
     var rs=Core.runSync(Core.setDiscountGen(store,{on:discForm.on==='on',percent:discForm.percent,minItems:discForm.minItems,actor:session},{now:Date.now}),fakeLock);
     if(rs.ok){discForm=null;discMsg='';setEdit=null;toast('Volume discount saved: new orders use '+(rs.rule.on?rs.rule.percent+'% off '+rs.rule.minItems+' or more items':'full price')+'.')}else if(rs.code==='NO_ACCESS')return go('start');else{var DI={percent:'d-pct',minItems:'d-min'};return fail('Discount not saved:',(rs.problems||[{message:rs.message}]).map(function(x){return {id:DI[x.field],message:x.message}}),renderOffice)}
     return renderOffice()}
@@ -2322,7 +2328,7 @@ document.addEventListener('click',function(e0){
   if(t.dataset.reopen==='ask'){reopenAsk=true;reopenReason='';return render()}
   if(t.dataset.reopen==='no'){reopenAsk=false;return render()}
   if(t.id==='reopen-yes'){if(!guard('reports'))return;reopenReason=$('#reopen-reason').value;var rr=Core.runSync(Core.reopenGen(store,{eventId:recDay,reason:reopenReason,actor:session},{now:Date.now}),fakeLock);
-    if(rr.ok){reopenAsk=false;reopenReason='';delete takeIn[recDay];staffMsg=okAlert(fmtMD(ev(recDay).pickup)+' reopened.');return render()}
+    if(rr.ok){reopenAsk=false;reopenReason='';delete takeIn[recDay];staffMsg=okAlert('Day reopened: '+dayName(ev(recDay))+'.');return render()}
     if(rr.code==='NO_ACCESS')return go('start');return fail(fmtMD(ev(recDay).pickup)+' not reopened:',[{id:rr.field==='reason'?'reopen-reason':undefined,message:rr.message}])}
   if(t.dataset.menuAdd){menuAdd=true;menuEdit=null;menuDraft=null;imgPend={};clearFail();return render()}
   if(t.dataset.menuEdit!==undefined){menuEdit=+t.dataset.menuEdit;menuAdd=false;menuDraft=null;imgPend={};clearFail();return render()}
@@ -2337,7 +2343,7 @@ document.addEventListener('click',function(e0){
   if(t.dataset.userCancel){userEdit='';userDraft=null;clearFail();return render()}
   if(t.dataset.rolesSave){var em=t.dataset.rolesSave,u1=Core.findUser(store.users,em),gone1=!!u1&&u1.status==='removed',nm1=($('#ue-name')||{value:''}).value.trim(),em1=($('#ue-email')||{value:em}).value.trim().toLowerCase();
     var rs1=[].map.call(document.querySelectorAll('input[data-roles-email]:checked'),function(x){return x.dataset.rolesEmail===em?x.value:null}).filter(Boolean);userErr='';
-    var uerrs=[];if(!nm1)uerrs.push({id:'ue-name',message:'Enter a name.'});if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em1))uerrs.push({id:'ue-email',message:'Enter a valid email, like name@example.com.'});else if(em1!==String(em).toLowerCase()&&store.users.some(function(x){return String(x.email).toLowerCase()===em1}))uerrs.push({id:'ue-email',message:'That email already has access.'});if(!rs1.length)uerrs.push({id:'ue-roles',message:'Select at least one role.'});
+    var uerrs=[];if(!nm1)uerrs.push({id:'ue-name',message:'Enter a name.'});if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em1))uerrs.push({id:'ue-email',message:'Enter a valid email, like name@example.com.'});else if(em1!==String(em).toLowerCase()&&store.users.some(function(x){return String(x.email).toLowerCase()===em1}))uerrs.push({id:'ue-email',message:'Enter another email. That email already has access.'});if(!rs1.length)uerrs.push({id:'ue-roles',message:'Select at least one role.'});
     if(uerrs.length){userDraft={name:($('#ue-name')||{value:''}).value,email:($('#ue-email')||{value:''}).value,roles:rs1};return fail('',uerrs,renderUsers)}
     clearFail();userDraft=null;
     var oldE=String(em).toLowerCase(),ch=[];if(nm1!==u1.name)ch.push('name');if(em1!==oldE)ch.push('email');if(rs1.slice().sort().join()!==Core.userRoles(u1).slice().sort().join())ch.push('roles');
@@ -2365,7 +2371,7 @@ document.addEventListener('click',function(e0){
   if(t.dataset.closeday){var cx=ev(t.dataset.closeday),why=Core.closeDayCheck(cx,store.orders.filter(function(o){return o.eventId===cx.id}),store.getMenu(cx.id),Date.now(),store.getRecon(cx.id));if(why){confirmClose=false;renderOffice();var cw=$('#close-why');if(cw){cw.setAttribute('tabindex','-1');cw.scrollIntoView({block:'center'});cw.focus()}return}confirmClose=true;return renderOffice()}
   if(t.dataset.closedayNo){confirmClose=false;return renderOffice()}
   if(t.dataset.closedayYes){if(!guard('office'))return;return closeTheDay(t.dataset.closedayYes)}
-  if(t.dataset.closenow){if(!guard('office'))return;if(locked(ev(t.dataset.closenow)))return lockRefuse(ev(t.dataset.closenow));ev(t.dataset.closenow).cutoff=new Date(Date.now()-1000).toISOString();staffMsg='';toast('Pickup day closed: '+ev(t.dataset.closenow).name+', '+fmtDay(ev(t.dataset.closenow).pickup)+'.');return renderOffice()}
+  if(t.dataset.closenow){if(!guard('office'))return;if(locked(ev(t.dataset.closenow)))return lockRefuse(ev(t.dataset.closenow));ev(t.dataset.closenow).cutoff=new Date(Date.now()-1000).toISOString();staffMsg='';toast('Orders closed: '+dayName(ev(t.dataset.closenow))+'.');return renderOffice()}
 });
 document.addEventListener('change',function(e){
   var t=e.target;
@@ -2400,7 +2406,7 @@ function markFields(){[].forEach.call(document.querySelectorAll('#main .card.for
   if(l.querySelector('.req')||/\((required|optional)\)/.test(l.textContent)&&!/\(optional\)/.test(l.textContent))return;var f=document.getElementById(l.getAttribute('for'));if(!f||!/^(text|email|date|datetime-local|number)$/.test(f.type||f.tagName.toLowerCase())&&f.tagName!=='TEXTAREA')return;
   var opt=/\(optional\)/.test(l.textContent);if(opt)[].forEach.call(l.childNodes,function(n){if(n.nodeType===3)n.textContent=n.textContent.replace(/\s*\(optional\)/,'')});
   var sp=document.createElement('span');sp.className='req';sp.textContent=' ('+(opt?'optional':'required')+')';l.appendChild(sp)})}
-function moveSummary(){var sm=document.querySelector('.alert.err[data-ic=error-summary]');if(sm&&!sm.closest('[data-ic=form]')){var a1=sm.querySelector('a[data-focus]'),f1=a1&&document.getElementById(a1.getAttribute('data-focus')),fm1=f1&&f1.closest('[data-ic=form]');if(fm1){var hd=fm1.querySelector(':scope > h2, :scope > h3');if(hd)hd.insertAdjacentElement('afterend',sm);else fm1.insertBefore(sm,fm1.firstChild)}}}
+function moveSummary(){var sm=document.querySelector('.alert.err[data-ic=error-summary]');if(sm&&!sm.closest('[data-ic=form]')){var a1=sm.querySelector('a[data-focus]'),f1=a1&&document.getElementById(a1.getAttribute('data-focus')),fm1=sm.getAttribute('data-in')?document.getElementById(sm.getAttribute('data-in')):f1&&f1.closest('[data-ic=form]');if(fm1){var hd=fm1.querySelector(':scope > h2, :scope > h3');if(hd)hd.insertAdjacentElement('afterend',sm);else fm1.insertBefore(sm,fm1.firstChild)}}}
 function icMark(){if(window.__icNoNet)return;var q=function(sel,f){[].forEach.call(document.querySelectorAll(sel),f)},ic=function(e,v){if(!e.hasAttribute('data-ic')&&e.getAttribute('role')!=='dialog')e.setAttribute('data-ic',v)};
   if(document.body.getAttribute('data-ic-app')!=='Saltmarsh Sourdough')document.body.setAttribute('data-ic-app','Saltmarsh Sourdough');
   q('.rolebtn',function(b){ic(b,'role-option');b.setAttribute('data-ic-role',b.querySelector('b').textContent)});
@@ -2424,8 +2430,8 @@ function tidy(){fitTa();markFields();moveSummary();icMark();secBar();var b=docum
   var pi=document.getElementById('pretend'),pr=document.getElementById('pretend-reset');if(pr)pr.style.display=window.__isPretend()?'':'none';if(pi&&document.activeElement!==pi&&!window.__isPretend()&&pi.value)pi.value=''}
 new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true});
 go(parseHash());tidy();
-document.getElementById('pretend').addEventListener('change',function(e){var pe=document.getElementById('e-pretend'),v=usToIso(e.target.value);if(!e.target.value){pe.hidden=true;e.target.removeAttribute('aria-invalid');return}if(!v){pe.hidden=false;e.target.setAttribute('aria-invalid','true');return}pe.hidden=true;e.target.removeAttribute('aria-invalid');var p=v.split('-');window.__setPretend(new __RD(+p[0],+p[1]-1,+p[2],20,0,0).getTime());staffEvent=defaultStaffDay();go(view)});
-document.getElementById('pretend-reset').addEventListener('click',function(){window.__setPretend(null);document.getElementById('pretend').value='';staffEvent=defaultStaffDay();go(view)});
+document.getElementById('pretend').addEventListener('change',function(e){var pe=document.getElementById('e-pretend'),v=usToIso(e.target.value);if(!e.target.value){pe.hidden=true;e.target.removeAttribute('aria-invalid');return}if(!v){pe.hidden=false;e.target.setAttribute('aria-invalid','true');return}pe.hidden=true;e.target.removeAttribute('aria-invalid');var p=v.split('-');window.__setPretend(new __RD(+p[0],+p[1]-1,+p[2],20,0,0).getTime());reseedIfFar();staffEvent=defaultStaffDay();go(view)});
+document.getElementById('pretend-reset').addEventListener('click',function(){window.__setPretend(null);document.getElementById('pretend').value='';reseedIfFar();staffEvent=defaultStaffDay();go(view)});
 window.__demo={probLink:function(p){return probLink(p)},store:function(){return store},go:go,signIn:signInAs,signInCustomer:signInCustomer};
 })();
 </script>

@@ -74,7 +74,7 @@ test('sold out says so clearly', () => {
   const s = fresh({ countryStock: 1 }); place(s, req());
   const r = place(s, req()); assert.strictEqual(r.code, 'STOCK'); assert.ok(/is sold out/.test(r.message));
 });
-test('per-order limit enforced', () => { const r = place(fresh(), req({ lines: [{ sku: 'COUNTRY', qty: 5 }] })); assert.strictEqual(r.code, 'VALIDATION'); assert.ok(/Max per order for Country loaf is 4/.test(r.message)); });
+test('per-order limit enforced', () => { const r = place(fresh(), req({ lines: [{ sku: 'COUNTRY', qty: 5 }] })); assert.strictEqual(r.code, 'VALIDATION'); assert.ok(/Enter 4 or fewer for Country loaf \(Max per order\)/.test(r.message)); });
 test('cancelled orders give stock back', () => {
   const s = fresh({ countryStock: 1 }); const a = place(s, req()); a.order.status = 'cancelled';
   assert.ok(place(s, req()).ok);
@@ -507,7 +507,7 @@ test('bake progress: Not started, In progress (1 of 3), Baked, and the summary c
 });
 test('bake progress: whole numbers from 0 to the quantity, kitchen or owner only, nothing for items nobody ordered', () => {
   const { s } = kitchenDay();
-  ['-1', '4', '1.5', '', 'abc'].forEach(v => assert.ok(/Baked must be a whole number from 0 to 3/.test(bake(s, KITCHEN, 'COUNTRY', v).message), v));
+  ['-1', '4', '1.5', '', 'abc'].forEach(v => assert.ok(/Enter a whole number from 0 to 3 for Baked/.test(bake(s, KITCHEN, 'COUNTRY', v).message), v));
   assert.strictEqual(bake(s, COUNTER, 'COUNTRY', 1).code, 'NO_ACCESS'); assert.strictEqual(bake(s, '', 'COUNTRY', 1).code, 'NO_ACCESS');
   assert.strictEqual(bake(s, KITCHEN, 'NOPE', 1).code, 'NOT_FOUND'); assert.strictEqual(prog(s).bakedItems, 0);
 });
@@ -554,8 +554,8 @@ console.log('Discount rule and net sales');
 const setRule = (s, who, r) => Core.runSync(Core.setDiscountGen(s, Object.assign({ actor: who }, r), { now }), new MockLock());
 test('discount rule: owner only, with checks (1 to 50 %, 2 or more items)', () => {
   const s = fresh(); assert.strictEqual(setRule(s, COUNTER, { on: true, percent: 10, minItems: 4 }).code, 'NO_ACCESS'); assert.strictEqual(setRule(s, '', { on: true, percent: 10, minItems: 4 }).code, 'NO_ACCESS');
-  ['0', '51', '2.5', '', 'x'].forEach(v => assert.ok(/% off must be a whole number from 1 to 50/.test(setRule(s, OWNER, { on: true, percent: v, minItems: 6 }).message), v));
-  ['1', '', '2.5', 'x'].forEach(v => assert.ok(/2 or more/.test(setRule(s, OWNER, { on: true, percent: 5, minItems: v }).message), v));
+  ['0', '51', '2.5', '', 'x'].forEach(v => assert.ok(/Enter a whole number from 1 to 50 for % off/.test(setRule(s, OWNER, { on: true, percent: v, minItems: 6 }).message), v));
+  ['1', '', '2.5', 'x'].forEach(v => assert.ok(/from 2 to 99 for the number of items/.test(setRule(s, OWNER, { on: true, percent: 5, minItems: v }).message), v));
   assert.strictEqual(s.getDiscountRule().percent, 5);                       // refused changes leave the rule alone
   assert.ok(setRule(s, OWNER, { on: true, percent: 50, minItems: 2 }).ok); assert.ok(setRule(s, OWNER, { on: true, percent: 1, minItems: 99 }).ok);
 });
@@ -635,7 +635,7 @@ test('periods: this week, last week, this month, last month (weeks start Monday)
 });
 test('custom period: To before From is refused with a plain message; same day is fine', () => {
   const now = Date.now(), bad = Core.periodRange('custom', now, '2026-12-10', '2026-12-01');
-  assert.ok(!bad.ok && bad.message === 'The From date must be before the To date.');
+  assert.ok(!bad.ok && bad.message === 'Enter a From date before the To date.');
   assert.ok(!Core.periodRange('custom', now, '', '2026-12-01').ok);
   const one = Core.periodRange('custom', now, '2026-12-05', '2026-12-05'); assert.ok(one.ok && one.to > one.from);
 });
@@ -891,7 +891,7 @@ test('order numbers use the year of the order date, counted per year', () => {
   assert.strictEqual(a.orderNumber, 'ORD-2026-0001'); assert.strictEqual(b.orderNumber, 'ORD-2027-0001'); assert.strictEqual(c.orderNumber, 'ORD-2027-0002');
 });
 test('From after To gives the one plain message', () => {
-  const r = Core.periodRange('custom', Date.now(), '2026-12-20', '2026-12-10'); assert.strictEqual(r.ok, false); assert.strictEqual(r.message, 'The From date must be before the To date.');
+  const r = Core.periodRange('custom', Date.now(), '2026-12-20', '2026-12-10'); assert.strictEqual(r.ok, false); assert.strictEqual(r.message, 'Enter a From date before the To date.');
 });
 test('product images: every item has a file, and no file is unused', () => {
   const fs2 = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'assets', 'products'), dir2 = path.join(__dirname, '..', 'docs', 'assets', 'products');

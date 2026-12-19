@@ -78,7 +78,7 @@ var Core = (function () {
     var errs = [];
     var name = String(req.name || '').trim();
     if (!name) errs.push({ field: 'name', message: 'Enter your name.' });
-    else if (name.length > MAX_NAME) errs.push({ field: 'name', message: 'Shorten your name to ' + MAX_NAME + ' letters or fewer.' });
+    else if (name.length > MAX_NAME) errs.push({ field: 'name', message: 'Enter a name of ' + MAX_NAME + ' letters or fewer.' });
     var email = String(req.email || '').trim();
     if (!email) errs.push({ field: 'email', message: 'Enter your email.' });
     else if (!EMAIL_RE.test(email)) errs.push({ field: 'email', message: 'Enter a valid email, like name@example.com.' });
@@ -86,8 +86,8 @@ var Core = (function () {
     var slotOk = false;
     for (var i = 0; i < slots.length; i++) if (slots[i].label === req.slot) slotOk = true;
     if (!req.slot) errs.push({ field: 'slot', message: 'Select a pickup time.' });
-    else if (!slotOk) errs.push({ field: 'slot', message: 'That pickup time is not on offer for this pickup day. Choose another.' });
-    if (String(req.notes || '').length > MAX_NOTES) errs.push({ field: 'notes', message: 'Shorten your note to ' + MAX_NOTES + ' characters or fewer.' });
+    else if (!slotOk) errs.push({ field: 'slot', message: 'Select a pickup time on offer for this pickup day.' });
+    if (String(req.notes || '').length > MAX_NOTES) errs.push({ field: 'notes', message: 'Enter a note of ' + MAX_NOTES + ' characters or fewer.' });
     var lines = req.lines || [], any = false, seen = {};
     for (var j = 0; j < lines.length; j++) {
       var l = lines[j], q = l.qty;
@@ -98,7 +98,7 @@ var Core = (function () {
       if (seen[l.sku]) { errs.push({ field: 'items', message: '' + m.name + ' appears twice. Combine it into one line.' }); continue; }
       seen[l.sku] = true;
       if (typeof q !== 'number' || q !== Math.floor(q) || q < 0) { errs.push({ field: 'items', sku: l.sku, message: 'Enter a whole number for ' + m.name + '.' }); continue; }
-      if (q > m.maxPerOrder) { errs.push({ field: 'items', sku: l.sku, message: 'Max per order for ' + m.name + ' is ' + m.maxPerOrder + '. Lower the number.' }); continue; }
+      if (q > m.maxPerOrder) { errs.push({ field: 'items', sku: l.sku, message: 'Enter ' + m.maxPerOrder + ' or fewer for ' + m.name + ' (Max per order).' }); continue; }
       any = true;
     }
     if (!any && !errs.some(function (e) { return e.field === 'items'; })) errs.push({ field: 'items', message: 'Select at least one item.' });
@@ -422,7 +422,7 @@ var Core = (function () {
       if (!rl) probs.push({ field: 'role', message: 'Select at least one role.' });
       if (probs.length) return { ok: false, message: probs[0].message, field: probs[0].field, problems: probs };
       u = findUser(users, email);
-      if (u && u.status !== 'removed') return { ok: false, field: 'email', message: '' + u.email + ' already has access. Use Edit instead.' };
+      if (u && u.status !== 'removed') return { ok: false, field: 'email', message: 'Enter another email. ' + u.email + ' already has access.' };
       if (u) { u.name = safeCell(name); u.roles = rl; delete u.role; u.status = 'invited'; u.lastActive = ''; return { ok: true, user: u, message: 'User added: ' + u.name + '.' }; }
       u = { name: safeCell(name), email: email, roles: rl, status: 'invited', lastActive: '' };
       users.push(u);
@@ -531,7 +531,7 @@ var Core = (function () {
     if (!row) return { ok: false, code: 'NOT_FOUND', message: 'Nobody has ordered that item for this pickup day.' };
     var n = Number(req.baked);
     if (req.baked === '' || req.baked == null || !isFinite(n) || n !== Math.floor(n) || n < 0 || n > row.qty)
-      return { ok: false, code: 'VALUE', message: 'Baked must be a whole number from 0 to ' + row.qty + '.' };
+      return { ok: false, code: 'VALUE', message: 'Enter a whole number from 0 to ' + row.qty + ' for Baked.' };
     yield { op: 'write', what: 'saves how many are baked' };
     store.setBaked(req.eventId, req.sku, n);
     return { ok: true, baked: n, qty: row.qty, status: bakeStatus(row.qty, n) };
@@ -595,14 +595,14 @@ var Core = (function () {
   /** Plain plain message, or '' when the discount rule is fine. */
   function discountProblems(r) {
     var p = Number(r.percent), n = Number(r.minItems), out = [];
-    if (r.percent === '' || r.percent == null || !isFinite(p) || p !== Math.floor(p) || p < 1 || p > 50) out.push({ field: 'percent', message: 'The % off must be a whole number from 1 to 50.' });
-    if (r.minItems === '' || r.minItems == null || !isFinite(n) || n !== Math.floor(n) || n < 2 || n > 99) out.push({ field: 'minItems', message: 'The number of items must be a whole number, 2 or more.' });
+    if (r.percent === '' || r.percent == null || !isFinite(p) || p !== Math.floor(p) || p < 1 || p > 50) out.push({ field: 'percent', message: 'Enter a whole number from 1 to 50 for % off.' });
+    if (r.minItems === '' || r.minItems == null || !isFinite(n) || n !== Math.floor(n) || n < 2 || n > 99) out.push({ field: 'minItems', message: 'Enter a whole number from 2 to 99 for the number of items.' });
     return out;
   }
   function checkDiscountRule(r) {
     var p = Number(r.percent), n = Number(r.minItems);
-    if (r.percent === '' || r.percent == null || !isFinite(p) || p !== Math.floor(p) || p < 1 || p > 50) return 'The % off must be a whole number from 1 to 50.';
-    if (r.minItems === '' || r.minItems == null || !isFinite(n) || n !== Math.floor(n) || n < 2 || n > 99) return 'The number of items must be a whole number, 2 or more.';
+    if (r.percent === '' || r.percent == null || !isFinite(p) || p !== Math.floor(p) || p < 1 || p > 50) return 'Enter a whole number from 1 to 50 for % off.';
+    if (r.minItems === '' || r.minItems == null || !isFinite(n) || n !== Math.floor(n) || n < 2 || n > 99) return 'Enter a whole number from 2 to 99 for the number of items.';
     return '';
   }
   /** Owner changes the multi-buy discount. New orders use it; existing orders keep what they were placed with. Logged. */
@@ -699,6 +699,7 @@ var Core = (function () {
     if (!ev) return { ok: false, code: 'NOT_FOUND', message: 'That pickup day was not found.' };
     if (String(ev.status).toLowerCase() === 'done' || store.getRecon(req.eventId)) return { ok: false, code: 'LOCKED', message: 'This day is already reconciled.' };
     if (String(ev.status).toLowerCase() === 'draft' || isOpen(ev, nowMs)) return { ok: false, code: 'STATE', message: 'Close orders for ' + ev.name + ' before you reconcile its payments.' };
+    if (toMs(ev.pickup) > nowMs) return { ok: false, code: 'STATE', message: 'Reconcile ' + ev.name + ' after the pickup day.' };
     var waiting = store.getOrders(req.eventId).filter(function (o) { return o.status === 'new'; }).length;
     if (waiting) return { ok: false, code: 'WAITING', message: waitingMessage(waiting) };
     var r = reconcile(takings(store.getOrders(req.eventId), req.eventId), req);
@@ -785,6 +786,7 @@ var Core = (function () {
   function reconcileBlock(event, orders, nowMs, cutText) {
     if (!event) return { text: '', link: '' };
     if (String(event.status).toLowerCase() === 'draft') return { text: 'This pickup day has not opened for orders yet.', link: 'dates' };
+    if (toMs(event.pickup) > nowMs) return { text: 'Reconcile after the pickup day.', link: 'dates', upcoming: true };
     if (isOpen(event, nowMs)) return { text: 'Orders close ' + cutText + '. Reconcile after that.', link: 'dates' };
     var n = orders.filter(function (o) { return o.eventId === event.id && o.status === 'new'; }).length;
     if (n) return { text: waitingMessage(n), link: 'orders' };
@@ -870,7 +872,7 @@ var Core = (function () {
       var re = /^(\d{4})-(\d{2})-(\d{2})$/, fa = re.exec(String(fromStr || '')), fb = re.exec(String(toStr || ''));
       if (!fa || !fb) return { ok: false, message: 'Enter a From date and a To date.' };
       a = new Date(+fa[1], +fa[2] - 1, +fa[3]); b = new Date(+fb[1], +fb[2] - 1, +fb[3]);
-      if (b < a) return { ok: false, message: 'The From date must be before the To date.' };
+      if (b < a) return { ok: false, message: 'Enter a From date before the To date.' };
     }
     var end = new Date(b); end.setHours(23, 59, 59, 999);
     return { ok: true, from: a.getTime(), to: end.getTime() };
